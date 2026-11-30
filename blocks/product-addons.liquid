@@ -164,6 +164,14 @@
         if item_title contains 'stud'
           assign is_studs = true
         endif
+        assign is_sock = false
+        if item_title contains 'sock'
+          assign is_sock = true
+        endif
+        assign has_film = false
+        if is_studs or is_sock
+          assign has_film = true
+        endif
         assign stud_tint = 'black'
         assign stud_brand = 'Nike'
         if item_title contains 'adidas'
@@ -172,11 +180,13 @@
         endif
       -%}
       {%- capture tile_html -%}
-        <div class="pa-tile{% if is_studs %} pa-tile--studs{% endif %}">
+        <div class="pa-tile{% if is_studs %} pa-tile--studs{% elsif is_sock %} pa-tile--sock{% endif %}">
           <div class="pa-tile__frame">
           <a class="pa-tile__stage" href="{{ item.url }}" tabindex="-1" aria-hidden="true">
             {%- if is_studs -%}
-              {%- render 'stud-film', brand: stud_brand, tint: stud_tint -%}
+              {%- render 'addon-film', kind: 'studs', brand: stud_brand, tint: stud_tint -%}
+            {%- elsif is_sock -%}
+              {%- render 'addon-film', kind: 'sock' -%}
             {%- else -%}
               <span class="pa-tile__title">{{ item.title }}:</span>
               {%- if item.featured_image -%}
@@ -184,24 +194,25 @@
               {%- endif -%}
             {%- endif -%}
           </a>
-          {%- if is_studs and can_add -%}
+          {%- if has_film and can_add -%}
             {%- comment -%}
-              Always on, in the picture's bottom-right corner (outside its link): the one box the tube,
-              studs and cap never enter over the whole film. The button is a bigger, invisible tap
-              area; the foil pill inside is what shows. The studs' only Add to cart (data-pa-add,
+              Always on, in the one corner of the picture its film never enters (outside the
+              picture's link): bottom-right for the studs (the tube, studs and cap), bottom-left
+              under the title for the sock (the boot). The button is a bigger, invisible tap area;
+              the foil pill inside is what shows. The add-on's only Add to cart (data-pa-add,
               handled like the others)
             {%- endcomment -%}
-            <button type="button" class="stud-film__add" data-pa-add data-variant-id="{{ variant.id }}" aria-label="Add {{ item.title | escape }} to cart">
-              <span class="stud-film__pill oce-disk">
-                {%- render 'gicon', name: 'shopping_cart', class: 'stud-film__add-icon' -%}
-                <span>Add</span>
-                <span class="stud-film__add-plus" aria-hidden="true">+</span>
+            <button type="button" class="addon-film__add{% if is_sock %} addon-film__add--left{% endif %}" data-pa-add data-variant-id="{{ variant.id }}" aria-label="Add {{ item.title | escape }} to cart">
+              <span class="addon-film__pill oce-disk">
+                {%- render 'gicon', name: 'shopping_cart', class: 'addon-film__add-icon' -%}
+                <span data-pa-add-text>Add</span>
+                <span class="addon-film__add-plus" aria-hidden="true">+</span>
               </span>
             </button>
           {%- endif -%}
           </div>
-          {%- comment -%} The studs' Add to cart is the key over the picture, so no full-width one {%- endcomment -%}
-          {%- unless is_studs and can_add -%}
+          {%- comment -%} A film's Add to cart is the key over its picture, so no full-width one {%- endcomment -%}
+          {%- unless has_film and can_add -%}
             {{ card_html }}
           {%- endunless -%}
         </div>
@@ -240,7 +251,10 @@
         <span>In your cart</span>
       </p>
       <h2 class="pa-pop__title" id="pa-pop-title-{{ block.id }}">Add these also?</h2>
-      <div class="pa__list pa-pop__list">{{ cards }}</div>
+      {%- comment -%}
+        The same tiles as on the page; here their films play by themselves when the popup opens
+      {%- endcomment -%}
+      <div class="pa__list pa__list--tiles pa-pop__list">{{ tiles }}</div>
       <div class="pa-pop__actions">
         <button type="button" class="pa-pop__go" data-pa-pop-close>
           <span>Continue</span>
@@ -433,8 +447,16 @@
 
   .pa-pop .pa-pop__list {
     grid-template-columns: 1fr;
-    align-content: center;
-    gap: 10px;
+    align-content: start;
+    gap: 14px;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* In the popup the tiles' pictures get rounded corners to sit in the card */
+  .pa-pop__list .pa-tile__stage {
+    border-radius: 14px;
   }
 
   .pa-pop__list .pa__card {
@@ -662,7 +684,9 @@
     left: 7%;
     z-index: 1;
     max-width: 52%;
-    font-size: clamp(1.6rem, 7vw, 2.4rem);
+    /* Sized off the picture's width (its frame is a size container), so it keeps the same
+       proportion on the page and in the popup */
+    font-size: min(7.5cqw, 2.4rem);
     font-weight: 750;
     font-variation-settings: 'opsz' 32;
     letter-spacing: -0.04em;
@@ -700,16 +724,17 @@
     font-size: 0.95rem;
   }
 
-  /* The studs as real footage (snippets/stud-film.liquid): frames drawn on a canvas by scroll */
-  .stud-film {
+  /* An add-on's film (snippets/addon-film.liquid: the studs, the sock conversion): frames drawn on
+     a canvas, by scroll on the page and by themselves in the popup */
+  .addon-film {
     position: absolute;
     inset: 0;
     display: block;
     background: #fff;
   }
 
-  .stud-film__poster,
-  .stud-film__canvas {
+  .addon-film__poster,
+  .addon-film__canvas {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -717,24 +742,24 @@
     mix-blend-mode: multiply;
   }
 
-  .stud-film__poster {
+  .addon-film__poster {
     object-fit: cover;
   }
 
   /* The canvas covers the poster once its first frame is drawn */
-  .stud-film__canvas {
+  .addon-film__canvas {
     opacity: 0;
   }
 
-  .stud-film.is-ready .stud-film__canvas {
+  .addon-film.is-ready .addon-film__canvas {
     opacity: 1;
   }
 
-  .stud-film.is-ready .stud-film__poster {
+  .addon-film.is-ready .addon-film__poster {
     visibility: hidden;
   }
 
-  .stud-film__title {
+  .addon-film__title {
     transform-origin: 0 0;
     will-change: transform;
   }
@@ -749,7 +774,7 @@
     container-type: inline-size;
   }
 
-  .stud-film__add {
+  .addon-film__add {
     --sf-pad: 8px;
     position: absolute;
     right: calc(2% - var(--sf-pad));
@@ -767,8 +792,25 @@
     transition: filter 0.2s ease;
   }
 
+  /* The sock's: bottom-left, lined up with the title (the boot never comes within ~27% of that
+     side) */
+  .addon-film__add--left {
+    right: auto;
+    left: calc(7% - var(--sf-pad));
+  }
+
+  /* Added from the popup: the pill says so and stops responding */
+  .addon-film__add.is-added {
+    pointer-events: none;
+  }
+
+  .addon-film__add.is-added::before,
+  .addon-film__add.is-added .addon-film__add-plus {
+    display: none;
+  }
+
   /* The halo: a soft foil-lilac ring that swells out from the pill and fades, on a loop */
-  .stud-film__add::before {
+  .addon-film__add::before {
     content: '';
     position: absolute;
     inset: var(--sf-pad);
@@ -778,7 +820,7 @@
     pointer-events: none;
   }
 
-  .stud-film__pill {
+  .addon-film__pill {
     display: inline-flex;
     align-items: center;
     gap: min(0.9cqw, 6px);
@@ -798,52 +840,52 @@
   }
 
   /* The foil's own glint (assets/base.css parks it off to the left), swept across every few seconds */
-  .stud-film__pill::after {
+  .addon-film__pill::after {
     animation: sf-glint 4.2s cubic-bezier(0.3, 0.7, 0.3, 1) 1.2s infinite;
   }
 
   @media (hover: hover) {
-    .stud-film__add:hover {
+    .addon-film__add:hover {
       filter: drop-shadow(0 5px 9px rgb(90 70 190 / 0.42)) drop-shadow(0 1px 1px rgb(40 30 100 / 0.25));
     }
 
-    .stud-film__add:hover .stud-film__pill {
+    .addon-film__add:hover .addon-film__pill {
       scale: 1.06;
     }
   }
 
-  .stud-film__add:active {
+  .addon-film__add:active {
     filter: drop-shadow(0 1px 2px rgb(90 70 190 / 0.3));
   }
 
-  .stud-film__add:active .stud-film__pill {
+  .addon-film__add:active .addon-film__pill {
     scale: 0.95;
   }
 
-  .stud-film__add:focus-visible {
+  .addon-film__add:focus-visible {
     outline: none;
   }
 
-  .stud-film__add:focus-visible .stud-film__pill {
+  .addon-film__add:focus-visible .addon-film__pill {
     outline: 2px solid #121212;
     outline-offset: 2px;
   }
 
-  .stud-film__add[disabled] {
+  .addon-film__add[disabled] {
     cursor: default;
   }
 
-  .stud-film__add[disabled] .stud-film__pill {
+  .addon-film__add[disabled] .addon-film__pill {
     opacity: 0.6;
   }
 
-  .stud-film__add-icon {
+  .addon-film__add-icon {
     width: min(4.2cqw, 19px);
     height: min(4.2cqw, 19px);
     fill: currentColor;
   }
 
-  .stud-film__add-plus {
+  .addon-film__add-plus {
     font-size: 1.15em;
     margin-left: -0.05em;
   }
@@ -871,32 +913,32 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .stud-film__add::before,
-    .stud-film__pill::after {
+    .addon-film__add::before,
+    .addon-film__pill::after {
       animation: none;
     }
 
-    .stud-film__add,
-    .stud-film__pill {
+    .addon-film__add,
+    .addon-film__pill {
       transition: none;
     }
   }
 </style>
 
 <script type="module">
-  /* The studs as real footage (snippets/stud-film.liquid): scroll position picks the frame, smoothed
-     (lerp 0.14 per animation frame) so a flick still glides; 257 frames over ~0.4 of a screen, under
-     2px of scroll per frame. Black for Nike, the same footage recoloured green for Adidas. The frames
-     load once the tile is within a screen of view: ends first, then coarse to fine, and until a frame
-     is in, the nearest loaded one stands in. Reduced motion: the last frame, still. */
-  if (!customElements.get('stud-film')) {
+  /* An add-on's film (snippets/addon-film.liquid: the studs, the sock conversion). On the page the
+     scroll position picks the frame, smoothed (lerp 0.14 per animation frame) so a flick still
+     glides; 257 frames over ~0.4 of a screen, under 2px of scroll per frame. In the popup it plays
+     through once when the popup opens ('pa:pop-open'), at the frames' own rate. The frames load once
+     the tile is within a screen of view: ends first, then coarse to fine, and until a frame is in,
+     the nearest loaded one stands in. Reduced motion: the last frame, still. */
+  if (!customElements.get('addon-film')) {
     const clamp = (v) => Math.min(1, Math.max(0, v));
     const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
-    // Frames 0-66 are the camera pull-back; the title shrinks with it
-    const ZOOM_END = 66;
-    const TITLE_FROM = 1.35;
+    // In the popup a film plays at this rate (the frames' own timing) once it opens
+    const FPS = 72;
 
-    class StudFilm extends HTMLElement {
+    class AddonFilm extends HTMLElement {
       connectedCallback() {
         this.urls = (this.dataset.frames || '').split('|').filter(Boolean);
         this.last = this.urls.length - 1;
@@ -904,9 +946,13 @@
         this.canvas = this.querySelector('canvas');
         this.ctx = this.canvas.getContext('2d');
         this.label = this.querySelector('[data-sf-title]');
+        // The frames of the camera's pull-back, over which the title shrinks from titleFrom to 1
+        this.zoomEnd = Number(this.dataset.zoomEnd) || 1;
+        this.titleFrom = Number(this.dataset.titleFrom) || 1;
+        this.pop = this.closest('[data-pa-pop]');
         this.imgs = new Array(this.urls.length);
         this.still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        this.shown = this.still ? 1 : this.target();
+        this.shown = this.still ? 1 : this.pop ? 0 : this.target();
         this.drawn = -1;
 
         this.sizer = new ResizeObserver(() => this.size());
@@ -924,6 +970,12 @@
         this.loader.observe(this);
 
         if (this.still) return;
+        // In the popup: no scrolling, it plays through once each time the popup opens
+        if (this.pop) {
+          this.onOpen = () => this.play();
+          this.pop.addEventListener('pa:pop-open', this.onOpen);
+          return;
+        }
         this.onScroll = () => this.kick();
         window.addEventListener('scroll', this.onScroll, { passive: true });
         window.addEventListener('resize', this.onScroll, { passive: true });
@@ -932,6 +984,7 @@
       disconnectedCallback() {
         window.removeEventListener('scroll', this.onScroll);
         window.removeEventListener('resize', this.onScroll);
+        this.pop?.removeEventListener('pa:pop-open', this.onOpen);
         this.sizer?.disconnect();
         this.loader?.disconnect();
         cancelAnimationFrame(this.frame);
@@ -984,6 +1037,26 @@
         return clamp((vh - r.bottom) / Math.max(200, vh * 0.9 - r.height));
       }
 
+      // Popup: from the first frame to the last at the film's own rate, after the popup has
+      // settled in; frames still loading are stood in for by the nearest loaded one
+      play() {
+        cancelAnimationFrame(this.frame);
+        this.shown = 0;
+        this.drawn = -1;
+        this.render(0);
+        const dur = (this.last / FPS) * 1000;
+        const delay = 450;
+        let t0 = 0;
+        const step = (now) => {
+          if (!t0) t0 = now;
+          const t = clamp((now - t0 - delay) / dur);
+          this.shown = t;
+          this.render(t);
+          this.frame = t < 1 ? requestAnimationFrame(step) : 0;
+        };
+        this.frame = requestAnimationFrame(step);
+      }
+
       kick() {
         if (this.frame) return;
         const step = () => {
@@ -1008,8 +1081,8 @@
       render(p) {
         const f = p * this.last;
         const i = Math.round(f);
-        const z = this.still ? 1 : easeOutCubic(clamp(f / ZOOM_END));
-        this.label.style.transform = `scale(${TITLE_FROM + (1 - TITLE_FROM) * z})`;
+        const z = this.still ? 1 : easeOutCubic(clamp(f / this.zoomEnd));
+        this.label.style.transform = `scale(${this.titleFrom + (1 - this.titleFrom) * z})`;
         if (i === this.drawn) return;
 
         const img = this.imgs[i] || this.near(i);
@@ -1020,7 +1093,7 @@
       }
     }
 
-    customElements.define('stud-film', StudFilm);
+    customElements.define('addon-film', AddonFilm);
   }
 </script>
 
@@ -1074,7 +1147,7 @@
           var inPop = btn.closest('[data-pa-pop]');
           if (inPop) {
             btn.classList.add('is-added');
-            var label = btn.querySelector('.pa__add-label');
+            var label = btn.querySelector('.pa__add-label, [data-pa-add-text]');
             if (label) label.textContent = '\u2713 Added';
             setTimeout(function () { closePop(inPop); }, reduced() ? 0 : 450);
             return;
@@ -1111,6 +1184,7 @@
         restoreAutoOpen = true;
       }
       pop.showModal();
+      pop.dispatchEvent(new CustomEvent('pa:pop-open'));
       if (!reduced()) {
         var card = pop.querySelector('[data-pa-pop-card]');
         var scrim = pop.querySelector('.pa-pop__scrim');
