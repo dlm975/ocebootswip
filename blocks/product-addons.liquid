@@ -165,8 +165,10 @@
           assign is_studs = true
         endif
         assign stud_tint = 'black'
+        assign stud_brand = 'Nike'
         if item_title contains 'adidas'
           assign stud_tint = 'green'
+          assign stud_brand = 'Adidas'
         endif
       -%}
       {%- capture tile_html -%}
@@ -174,9 +176,12 @@
           <a class="pa-tile__stage" href="{{ item.url }}" tabindex="-1" aria-hidden="true">
             {%- if is_studs -%}
               {%- assign ss_id = 'ss-' | append: block.id | append: '-' | append: forloop.index -%}
-              {%- render 'stud-spill', id: ss_id, tint: stud_tint -%}
-            {%- elsif item.featured_image -%}
-              <img class="pa-tile__img" src="{{ item.featured_image | image_url: width: 480 }}" alt="" width="240" height="240" loading="lazy" decoding="async">
+              {%- render 'stud-spill', id: ss_id, tint: stud_tint, brand: stud_brand -%}
+            {%- else -%}
+              <span class="pa-tile__title">{{ item.title }}:</span>
+              {%- if item.featured_image -%}
+                <img class="pa-tile__img" src="{{ item.featured_image | image_url: width: 900 }}" alt="" width="450" height="450" loading="lazy" decoding="async">
+              {%- endif -%}
             {%- endif -%}
           </a>
           {{ card_html }}
@@ -668,64 +673,73 @@
       transition: none;
     }
   }
-  /* ---- On the page: two tiles, each a picture stage over the title and the Add key ---- */
-  .pa__list--tiles {
-    align-items: stretch;
+  /* ---- On the page: one add-on per row, no frame: a 16:11 stage with the title over it, then the
+     Add key ---- */
+  .pa__list.pa__list--tiles {
+    grid-template-columns: 1fr;
+    gap: 22px;
+    padding-inline-start: 0;
   }
 
   .pa-tile {
     display: flex;
     flex-direction: column;
+    gap: 8px;
     min-width: 0;
-    border-radius: 18px;
-    background: linear-gradient(180deg, #ffffff 0%, #f7f7f5 100%);
-    border: 1px solid #d4d4d8;
-    box-shadow:
-      inset 0 1px 0 #ffffff,
-      -2px 3px 0 #d4d4d8,
-      -2px 4px 8px rgb(18 18 18 / 0.06);
-    overflow: hidden;
   }
 
   .pa-tile__stage {
     position: relative;
     display: block;
-    aspect-ratio: 1;
-    background: radial-gradient(ellipse 80% 60% at 50% 40%, #ffffff 0%, #f1f3f5 100%);
-    border-bottom: 1px solid rgb(18 18 18 / 0.06);
+    aspect-ratio: 16 / 11;
+    overflow: hidden;
+    color: #121212;
+    text-decoration: none;
+  }
+
+  /* Title over the picture, as on the studs: top-left, Inter display 750 */
+  .pa-tile__title {
+    position: absolute;
+    top: 6%;
+    left: 7%;
+    z-index: 1;
+    max-width: 52%;
+    font-size: clamp(1.6rem, 7vw, 2.4rem);
+    font-weight: 750;
+    font-variation-settings: 'opsz' 32;
+    letter-spacing: -0.04em;
+    line-height: 1.04;
   }
 
   .pa-tile__img {
     position: absolute;
-    inset: 12%;
-    width: 76%;
-    height: 76%;
+    right: 4%;
+    bottom: 4%;
+    width: 58%;
+    height: 80%;
     object-fit: contain;
+    mix-blend-mode: multiply;
   }
 
-  /* The card inside a tile: no frame of its own, no thumbnail (the stage is the picture) */
+  /* The Add key under the picture: no card around it */
   .pa-tile .pa__card {
-    flex: 1;
     grid-template-columns: 1fr;
-    grid-template-areas:
-      'info'
-      'action';
+    grid-template-areas: 'action';
     margin: 0;
-    padding: 8px 8px 9px;
+    padding: 0;
     border: 0;
     border-radius: 0;
     background: none;
     box-shadow: none;
   }
 
-  .pa-tile .pa__media {
+  .pa-tile :is(.pa__media, .pa__info) {
     display: none;
   }
 
-  .pa-tile .pa__title {
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: -0.01em;
+  .pa-tile .pa__add {
+    min-height: 46px;
+    font-size: 0.95rem;
   }
 
   .stud-spill {
@@ -740,6 +754,15 @@
     height: 100%;
     overflow: visible;
   }
+
+  .stud-spill__title {
+    fill: #121212;
+    font-family: var(--font-oce, var(--font-heading--family));
+    font-size: 9.4px;
+    font-weight: 750;
+    font-variation-settings: 'opsz' 32;
+    letter-spacing: -0.04em;
+  }
 </style>
 
 <script type="module">
@@ -749,45 +772,53 @@
   if (!customElements.get('stud-spill')) {
     const clamp = (v) => Math.min(1, Math.max(0, v));
     const mix = (a, b, t) => a + (b - a) * t;
-    const inOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-    const easeIn = (t) => t * t;
-    const easeOut = (t) => 1 - (1 - t) * (1 - t);
-    const glide = (t) => 1 - Math.pow(1 - t, 3);
     const rad = (d) => (d * Math.PI) / 180;
-    // a point in the tube's own frame -> the stage
-    const toWorld = (c, angle, x, y) => ({
-      x: c.x + x * Math.cos(rad(angle)) - y * Math.sin(rad(angle)),
-      y: c.y + x * Math.sin(rad(angle)) + y * Math.cos(rad(angle)),
-    });
-    const quad = (p0, p1, p2, t) => ({
-      x: (1 - t) * (1 - t) * p0.x + 2 * (1 - t) * t * p1.x + t * t * p2.x,
-      y: (1 - t) * (1 - t) * p0.y + 2 * (1 - t) * t * p1.y + t * t * p2.y,
-    });
+    const expoInOut = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t < 0.5 ? Math.pow(2, 20 * t - 10) / 2 : (2 - Math.pow(2, -20 * t + 10)) / 2);
+    const backOut = (t, o = 1.6) => 1 + (o + 1) * Math.pow(t - 1, 3) + o * Math.pow(t - 1, 2);
+    const expoOut = (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
+    const easeIn = (t) => t * t;
+    const easeInCubic = (t) => t * t * t;
+    const bump = (t) => (t <= 0 || t >= 1 ? 0 : Math.sin(Math.PI * t));
+    const W = (c, a, x, y) => ({ x: c.x + x * Math.cos(rad(a)) - y * Math.sin(rad(a)), y: c.y + x * Math.sin(rad(a)) + y * Math.cos(rad(a)) });
 
-    const UPRIGHT = { x: 50, y: 55 };
-    const LAID = { x: 60, y: 42 };
-    const TILT = 64;
-    // stud i (0 = nearest the mouth): where it sits in the tube, how it's turned, where it lands
-    const STUDS = [
-      { jx: 0.6, rot: 92, flip: 1, to: { x: 41, y: 85 }, end: 0 },
-      { jx: -1.2, rot: 14, flip: 1, to: { x: 27, y: 85.1 }, end: 0 },
-      { jx: 1.3, rot: -12, flip: 1, to: { x: 55, y: 84.9 }, end: 0 },
-      { jx: -0.8, rot: 86, flip: -1, to: { x: 69, y: 85 }, end: 0 },
-      { jx: 1.0, rot: 18, flip: 1, to: { x: 34, y: 76.4 }, end: -4 },
-      { jx: -1.1, rot: 95, flip: -1, to: { x: 48, y: 76.2 }, end: 3 },
-      { jx: 0.7, rot: -16, flip: 1, to: { x: 62, y: 76.4 }, end: -2 },
-    ];
+    // The camera scales the scene about (8, 8) from 1 to END_S
+    const O = 8;
+    const END_S = 0.58;
+    const toW = (v) => O + (v - O) / END_S;
+    const FLOOR = toW(61);
+    const C0 = { x: 56, y: 41 };
+    const C1 = { x: toW(60.5), y: toW(23.5) };
+    const A0 = 75;
+    const A1 = 36;
+    const SZ = 1.15;
+    // When each stud leaves (little clumps), where it lands (screen x), its final turn, spins, hop, slide
+    const REL = [0, 0.022, 0.03, 0.064, 0.08, 0.088, 0.124, 0.14, 0.164, 0.18, 0.214].map((v) => 0.44 + v * 1.15);
+    const LAND = [[48, 0, 0, 1, 3.2, 4], [37, 8, 1, -1, 2.4, -5], [59, -6, 0, 1, 2, 6], [42.5, 95, 1, 1, 1.6, -3], [53.5, -90, -1, -1, 2.6, 5], [29, 12, 0, 1, 1.4, -6], [67, -10, 1, -1, 1.8, 4], [48, 4, -1, 1, 1.2, -2], [36.5, 100, 0, -1, 1.6, 3], [60, -95, 1, 1, 1.4, -4], [48, 0, 0, -1, 1, 2]];
+    const ROWY = [0, 0, 0, -4, -4, 0, 0, -8, -6.5, -6.5, -12];
+    const ROT = [90, 10, -14, 85, 20, -8, 92, 12, -18, 88, 6];
+    const G = 15000;
+    const V0 = 110;
+    const EXIT = 0.028;
+    const BNC = 0.05;
+
+    const tubeAt = (p) => {
+      const z = expoInOut(clamp((p - 0.02) / 0.2));
+      const tip = backOut(clamp((p - 0.4) / 0.12), 1.25);
+      const recoil = REL.reduce((s, t0, i) => s + bump((p - t0) / 0.05) * (i % 2 ? 1.3 : -1.1), 0);
+      return { z, ang: mix(A0, A1, tip) + recoil, c: { x: mix(C0.x, C1.x, z), y: mix(C0.y, C1.y, z) + Math.sin(p * 12) * 0.5 } };
+    };
 
     class StudSpill extends HTMLElement {
       connectedCallback() {
+        this.zoom = this.querySelector('[data-ss-zoom]');
         this.tubeBack = this.querySelector('[data-ss-tube-back]');
         this.tubeFront = this.querySelector('[data-ss-tube-front]');
         this.cap = this.querySelector('[data-ss-cap]');
+        this.knurl = this.querySelector('[data-ss-knurl]');
         this.shadow = this.querySelector('[data-ss-shadow]');
         this.studs = [...this.querySelectorAll('[data-ss-stud]')];
         this.studShadows = this.studs.map((s) => s.querySelector('[data-ss-stud-shadow]'));
-        this.reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (this.reduced) {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
           this.render(1);
           return;
         }
@@ -804,78 +835,112 @@
         cancelAnimationFrame(this.frame);
       }
 
-      // 0 as the stage's top comes up past 95% of the screen, 1 once it's 35% from the top
+      // 0 as the picture's top comes up past the bottom of the screen; 1 once it's 20% from the top
       target() {
         const r = this.getBoundingClientRect();
         const vh = window.innerHeight || 800;
-        return clamp((vh * 0.95 - r.top) / (vh * 0.6));
+        return clamp((vh * 0.98 - r.top) / (vh * 0.78));
       }
 
+      // Follows the scroll, smoothed, so a flick of the thumb still glides (both ways)
       kick() {
         if (this.frame) return;
         const step = () => {
           const goal = this.target();
           this.shown += (goal - this.shown) * 0.14;
-          if (Math.abs(goal - this.shown) < 0.0006) this.shown = goal;
+          if (Math.abs(goal - this.shown) < 0.0005) this.shown = goal;
           this.render(this.shown);
           this.frame = this.shown === goal ? 0 : requestAnimationFrame(step);
         };
         this.frame = requestAnimationFrame(step);
       }
 
+      // Everything is a function of p alone, so scrolling back runs it exactly in reverse
       render(p) {
-        // 1. The tube tips over
-        const tip = inOut(clamp((p - 0.04) / 0.36));
-        const angle = TILT * tip;
-        const c = { x: mix(UPRIGHT.x, LAID.x, tip), y: mix(UPRIGHT.y, LAID.y, tip) };
-        const tube = `translate(${c.x} ${c.y}) rotate(${angle})`;
-        this.tubeBack.setAttribute('transform', tube);
-        this.tubeFront.setAttribute('transform', tube);
-        this.shadow.setAttribute('cx', mix(50, 62, tip));
-        this.shadow.setAttribute('rx', mix(10, 27, tip));
-        this.shadow.setAttribute('opacity', mix(0.12, 0.07, tip));
+        const T = tubeAt(p);
+        const c = T.c;
+        const ang = T.ang;
+        this.zoom.setAttribute('transform', `translate(${O} ${O}) scale(${mix(1, END_S, T.z)}) translate(${-O} ${-O})`);
+        const tf = `translate(${c.x} ${c.y}) rotate(${ang})`;
+        this.tubeBack.setAttribute('transform', tf);
+        this.tubeFront.setAttribute('transform', tf);
+        this.shadow.setAttribute('cx', toW(50));
+        this.shadow.setAttribute('cy', FLOOR + 3);
+        this.shadow.setAttribute('opacity', 0.07 * clamp((p - 0.15) / 0.15));
 
-        // 2. The cap slides off the end, then drops beside the pile
-        const pop = easeOut(clamp((p - 0.34) / 0.08));
-        const fall = clamp((p - 0.42) / 0.12);
-        const capOn = toWorld(c, angle, 0, 29.5 + 7 * pop);
-        if (fall <= 0) {
-          this.cap.setAttribute('transform', `translate(${capOn.x} ${capOn.y}) rotate(${angle})`);
+        // The cap: spins faster as it unscrews, pops off, falls and lands with a squash
+        const un = clamp((p - 0.2) / 0.18);
+        const turn = easeInCubic(un) * 2.2;
+        this.knurl.setAttribute('transform', `translate(${(turn * 15.6) % 1.3} 0)`);
+        const pop = clamp((p - 0.38) / 0.035);
+        const out = 2.4 * easeIn(un) + 8 * backOut(pop, 2);
+        const fallK = clamp((p - 0.415) / 0.09);
+        if (fallK <= 0) {
+          const a = W(c, ang, 0, 29.5 + out);
+          this.cap.setAttribute('transform', `translate(${a.x} ${a.y}) rotate(${ang + Math.sin(turn * Math.PI * 2) * 3 * (1 - pop)})`);
         } else {
-          const k = inOut(fall);
-          const off = toWorld(LAID, TILT, 0, 36.5);
-          const at = quad(off, { x: off.x - 14, y: off.y + 6 }, { x: 13.5, y: 84.5 }, k);
-          this.cap.setAttribute('transform', `translate(${at.x} ${at.y}) rotate(${mix(TILT, 180, k)})`);
+          const s0 = W(c, ang, 0, 39.9);
+          const tx = toW(80);
+          const ty = FLOOR - 1.6;
+          const sq = 1 - 0.2 * bump(clamp((fallK - 0.9) / 0.1));
+          this.cap.setAttribute('transform', `translate(${mix(s0.x, tx, expoOut(fallK))} ${s0.y + (ty - s0.y) * easeIn(fallK)}) rotate(${mix(ang, ang + 200, expoOut(fallK))}) scale(${2 - sq} ${sq})`);
         }
 
-        // 3. The studs: each slides down the tube to the mouth, then drops into its place
-        const lifts = STUDS.map((_, i) => clamp((p - (0.44 + i * 0.058)) / 0.2));
-        this.studs.forEach((el, i) => {
-          const s = STUDS[i];
-          const u = lifts[i];
-          // those behind move down as the ones in front leave
-          const behind = lifts.slice(0, i).reduce((sum, v) => sum + clamp(v * 2.5), 0) * 6.4;
-          const home = 18 - i * 6.4 + behind;
-          let x, y, r, shadow = 0;
-          if (u < 0.35) {
-            const k = easeIn(u / 0.35);
-            const at = toWorld(c, angle, s.jx, mix(home, 30, k));
-            x = at.x;
-            y = at.y;
-            r = angle + s.rot;
+        // The studs: slide down inside as the ones in front leave; slip out of the mouth; fly a
+        // gravity arc while tumbling; land, hop once and slide to rest
+        this.studs.forEach((g, i) => {
+          const t0 = REL[i];
+          const [sx, tr, spinN, flipDir, hop, slide] = LAND[i];
+          const fx = toW(sx);
+          const fy = FLOOR - 1.6 + (ROWY[i] / END_S) * 0.9;
+          const left = REL.reduce((s, t, j) => s + (j < i ? clamp((p - (t - EXIT)) / EXIT) : 0), 0);
+          const slot = 19 - i * 3.6 + left * 3.6;
+          const jx = (i % 2 ? 1 : -1) * 1.1;
+          let x;
+          let y;
+          let r;
+          let o = 0;
+          let ssx = 1;
+          let ssy = 1;
+          if (p < t0 - EXIT) {
+            const a = W(c, ang, jx, Math.min(slot, 23));
+            x = a.x;
+            y = a.y;
+            r = ang + ROT[i];
+          } else if (p < t0) {
+            const k = easeIn((p - (t0 - EXIT)) / EXIT);
+            const a = W(c, ang, mix(jx, 0, k), mix(Math.min(slot, 23), 31, k));
+            x = a.x;
+            y = a.y;
+            r = ang + ROT[i] + k * 15 * flipDir;
           } else {
-            const k = glide((u - 0.35) / 0.65);
-            const from = toWorld(LAID, TILT, s.jx, 30);
-            const dir = { x: -Math.sin(rad(TILT)), y: Math.cos(rad(TILT)) };
-            const ctrl = { x: from.x + dir.x * 7, y: from.y + dir.y * 7 + 3 };
-            const at = quad(from, ctrl, s.to, k);
-            x = at.x;
-            y = at.y;
-            r = mix(TILT + s.rot, s.end, k);
-            shadow = clamp((k - 0.8) / 0.2) * 0.14;
+            const T0 = tubeAt(t0);
+            const m = W(T0.c, T0.ang, 0, 31);
+            const vy = Math.cos(rad(T0.ang)) * V0;
+            const Lx = fx - slide / END_S;
+            const flight = (-vy + Math.sqrt(vy * vy + 2 * G * (fy - m.y))) / G;
+            const vx = (Lx - m.x) / flight;
+            const r0 = T0.ang + ROT[i] + 15 * flipDir;
+            const rEnd = tr + 360 * spinN + 18 * flipDir;
+            const t = p - t0;
+            if (t < flight) {
+              x = m.x + vx * t;
+              y = m.y + vy * t + 0.5 * G * t * t;
+              r = mix(r0, rEnd, t / flight);
+              o = 0.13 * clamp((t / flight - 0.7) / 0.3);
+            } else {
+              const q = clamp((t - flight) / BNC);
+              x = mix(Lx, fx, expoOut(q));
+              y = fy - (hop / END_S) * bump(q) * (1 - q * 0.5);
+              r = mix(rEnd, tr + 360 * spinN, expoOut(q));
+              const sq = bump(clamp(q / 0.3)) * 0.22;
+              ssx = 1 + sq * 0.5;
+              ssy = 1 - sq;
+              o = 0.13;
+            }
           }
-          el.setAttribute('transform', `translate(${x} ${y}) rotate(${r}) scale(${s.flip * 1.1} 1.1)`);
-          this.studShadows[i].setAttribute('opacity', shadow);
+          g.setAttribute('transform', `translate(${x} ${y}) rotate(${r}) scale(${SZ * ssx} ${SZ * ssy})`);
+          this.studShadows[i].setAttribute('opacity', o);
         });
       }
     }
