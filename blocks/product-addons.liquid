@@ -761,6 +761,10 @@
     background: none;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
+    /* The pill's shadow lives here, not on the pill: Safari stops clipping a rounded element's
+       foil layers to its curve once it has a filter, which showed square corners */
+    filter: drop-shadow(0 3px 6px rgb(90 70 190 / 0.35)) drop-shadow(0 1px 1px rgb(40 30 100 / 0.25));
+    transition: filter 0.2s ease;
   }
 
   /* The halo: a soft foil-lilac ring that swells out from the pill and fades, on a loop */
@@ -788,10 +792,9 @@
     letter-spacing: -0.01em;
     line-height: 1;
     white-space: nowrap;
-    filter: drop-shadow(0 3px 6px rgb(90 70 190 / 0.35)) drop-shadow(0 1px 1px rgb(40 30 100 / 0.25));
-    transition:
-      scale 0.2s cubic-bezier(0.3, 0.7, 0.3, 1),
-      filter 0.2s ease;
+    /* Clip the foil and its layers to the pill exactly (belt and braces with overflow: hidden) */
+    clip-path: inset(0 round 999px);
+    transition: scale 0.2s cubic-bezier(0.3, 0.7, 0.3, 1);
   }
 
   /* The foil's own glint (assets/base.css parks it off to the left), swept across every few seconds */
@@ -800,15 +803,21 @@
   }
 
   @media (hover: hover) {
-    .stud-film__add:hover .stud-film__pill {
-      scale: 1.06;
+    .stud-film__add:hover {
       filter: drop-shadow(0 5px 9px rgb(90 70 190 / 0.42)) drop-shadow(0 1px 1px rgb(40 30 100 / 0.25));
     }
+
+    .stud-film__add:hover .stud-film__pill {
+      scale: 1.06;
+    }
+  }
+
+  .stud-film__add:active {
+    filter: drop-shadow(0 1px 2px rgb(90 70 190 / 0.3));
   }
 
   .stud-film__add:active .stud-film__pill {
     scale: 0.95;
-    filter: drop-shadow(0 1px 2px rgb(90 70 190 / 0.3));
   }
 
   .stud-film__add:focus-visible {
@@ -867,6 +876,7 @@
       animation: none;
     }
 
+    .stud-film__add,
     .stud-film__pill {
       transition: none;
     }
