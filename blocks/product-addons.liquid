@@ -1002,7 +1002,7 @@
 
     class StudFilm extends HTMLElement {
       connectedCallback() {
-        this.urls = (this.dataset.frames || '').split(' ').filter(Boolean);
+        this.urls = (this.dataset.frames || '').split('|').filter(Boolean);
         this.last = this.urls.length - 1;
         if (this.last < 1) return;
         this.canvas = this.querySelector('canvas');
