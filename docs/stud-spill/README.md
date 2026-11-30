@@ -17,7 +17,12 @@ turned into an image sequence and scrubbed by scroll.
   26-58, every 4th. ffmpeg minterpolate was tried and rejected: it smears the tube and studs.
 - Scroll: 0 once the whole tile is on screen, 1 as its top reaches 10% from the top; lerp 0.14.
   The title is live text, scale 1.35 -> 1 over frames 0-66.
-- Adidas (green) still uses the drawn SVG until its clip exists.
+- Adidas (green): `assets/stud-film-adidas-000..256.webp`, the same footage recoloured (scratch script
+  recolor.py, copied here): the rubber is found as dark blobs with a near-black core (the cap's dark
+  inside never gets that dark), shading mapped onto a green ramp from the client's green studs photo.
+  The 121 real frames are recoloured first, then the in-betweens are rebuilt from them.
+- The drawn SVG version (snippets/stud-spill.liquid) was removed once both films were live; its
+  choreography is still in motion-reference.html.
 
 ## Frame and layout
 - Tile aspect **16:9** (landscape; changed from 16:11 on 30 Nov). Pure white seamless background, soft contact shadows only.

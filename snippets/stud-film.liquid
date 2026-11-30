@@ -8,14 +8,18 @@
 
   With reduced motion it shows the last frame (the pile).
 
-  @param {string} [brand] - The brand for the title ('Nike')
+  @param {string} [brand] - The brand for the title ('Nike', 'Adidas')
+  @param {string} [tint] - 'green' for the Adidas studs (assets/stud-film-adidas-*.webp, the same
+    footage recoloured); black otherwise
 {%- enddoc -%}
 
 {%- assign title_1 = brand | default: 'Nike' | append: ' FG/AG' -%}
+{%- assign set = 'stud-film-' -%}
+{%- if tint == 'green' -%}{%- assign set = 'stud-film-adidas-' -%}{%- endif -%}
 {%- capture frames -%}
   {%- for i in (0..256) -%}
     {%- assign n = i | prepend: '00' | slice: -3, 3 -%}
-    {{- 'stud-film-' | append: n | append: '.webp' | asset_url -}}
+    {{- set | append: n | append: '.webp' | asset_url -}}
     {%- unless forloop.last -%}|{%- endunless -%}
   {%- endfor -%}
 {%- endcapture -%}
@@ -23,7 +27,7 @@
 <stud-film class="stud-film" data-frames="{{ frames | strip }}">
   <img
     class="stud-film__poster"
-    src="{{ 'stud-film-000.webp' | asset_url }}"
+    src="{{ set | append: '000.webp' | asset_url }}"
     width="1024"
     height="576"
     alt="{{ title_1 }} studs pouring out of a test tube"

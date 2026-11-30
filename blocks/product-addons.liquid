@@ -174,11 +174,8 @@
       {%- capture tile_html -%}
         <div class="pa-tile{% if is_studs %} pa-tile--studs{% endif %}">
           <a class="pa-tile__stage" href="{{ item.url }}" tabindex="-1" aria-hidden="true">
-            {%- if is_studs and stud_tint == 'black' -%}
-              {%- render 'stud-film', brand: stud_brand -%}
-            {%- elsif is_studs -%}
-              {%- assign ss_id = 'ss-' | append: block.id | append: '-' | append: forloop.index -%}
-              {%- render 'stud-spill', id: ss_id, tint: stud_tint, brand: stud_brand -%}
+            {%- if is_studs -%}
+              {%- render 'stud-film', brand: stud_brand, tint: stud_tint -%}
             {%- else -%}
               <span class="pa-tile__title">{{ item.title }}:</span>
               {%- if item.featured_image -%}
@@ -744,28 +741,6 @@
     font-size: 0.95rem;
   }
 
-  .stud-spill {
-    position: absolute;
-    inset: 0;
-    display: block;
-  }
-
-  .stud-spill__svg {
-    display: block;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-  }
-
-  .stud-spill__title {
-    fill: #121212;
-    font-family: var(--font-oce, var(--font-heading--family));
-    font-size: 9.4px;
-    font-weight: 750;
-    font-variation-settings: 'opsz' 32;
-    letter-spacing: -0.04em;
-  }
-
   /* The studs as real footage (snippets/stud-film.liquid): frames drawn on a canvas by scroll */
   .stud-film {
     position: absolute;
@@ -807,190 +782,9 @@
 </style>
 
 <script type="module">
-  /* The studs' test tube (snippets/stud-spill.liquid): scrolled into view it tips over, the cap comes
-     off and the studs slide out one at a time into a neat pile. The scroll position drives it (so
-     scrolling back reverses it), smoothed so it glides rather than ticks. Reduced motion: the pile. */
-  if (!customElements.get('stud-spill')) {
-    const clamp = (v) => Math.min(1, Math.max(0, v));
-    const mix = (a, b, t) => a + (b - a) * t;
-    const rad = (d) => (d * Math.PI) / 180;
-    const expoInOut = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t < 0.5 ? Math.pow(2, 20 * t - 10) / 2 : (2 - Math.pow(2, -20 * t + 10)) / 2);
-    const backOut = (t, o = 1.6) => 1 + (o + 1) * Math.pow(t - 1, 3) + o * Math.pow(t - 1, 2);
-    const expoOut = (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
-    const easeIn = (t) => t * t;
-    const easeInCubic = (t) => t * t * t;
-    const bump = (t) => (t <= 0 || t >= 1 ? 0 : Math.sin(Math.PI * t));
-    const W = (c, a, x, y) => ({ x: c.x + x * Math.cos(rad(a)) - y * Math.sin(rad(a)), y: c.y + x * Math.sin(rad(a)) + y * Math.cos(rad(a)) });
-
-    // The camera scales the scene about (8, 8) from 1 to END_S
-    const O = 8;
-    const END_S = 0.52;
-    const toW = (v) => O + (v - O) / END_S;
-    const FLOOR = toW(51);
-    const C0 = { x: 56, y: 38 };
-    const C1 = { x: toW(60.5), y: toW(21.5) };
-    const A0 = 75;
-    const A1 = 36;
-    const SZ = 1.15;
-    // When each stud leaves (little clumps), where it lands (screen x), its final turn, spins, hop, slide
-    const REL = [0, 0.022, 0.03, 0.064, 0.08, 0.088, 0.124, 0.14, 0.164, 0.18, 0.214].map((v) => 0.44 + v * 1.15);
-    const LAND = [[48, 0, 0, 1, 3.2, 4], [37, 8, 1, -1, 2.4, -5], [59, -6, 0, 1, 2, 6], [42.5, 95, 1, 1, 1.6, -3], [53.5, -90, -1, -1, 2.6, 5], [29, 12, 0, 1, 1.4, -6], [67, -10, 1, -1, 1.8, 4], [48, 4, -1, 1, 1.2, -2], [36.5, 100, 0, -1, 1.6, 3], [60, -95, 1, 1, 1.4, -4], [48, 0, 0, -1, 1, 2]];
-    const ROWY = [0, 0, 0, -4, -4, 0, 0, -8, -6.5, -6.5, -12];
-    const ROT = [90, 10, -14, 85, 20, -8, 92, 12, -18, 88, 6];
-    const G = 15000;
-    const V0 = 110;
-    const EXIT = 0.028;
-    const BNC = 0.05;
-
-    const tubeAt = (p) => {
-      const z = expoInOut(clamp((p - 0.02) / 0.2));
-      const tip = backOut(clamp((p - 0.4) / 0.12), 1.25);
-      const recoil = REL.reduce((s, t0, i) => s + bump((p - t0) / 0.05) * (i % 2 ? 1.3 : -1.1), 0);
-      return { z, ang: mix(A0, A1, tip) + recoil, c: { x: mix(C0.x, C1.x, z), y: mix(C0.y, C1.y, z) + Math.sin(p * 12) * 0.5 } };
-    };
-
-    class StudSpill extends HTMLElement {
-      connectedCallback() {
-        this.zoom = this.querySelector('[data-ss-zoom]');
-        this.tubeBack = this.querySelector('[data-ss-tube-back]');
-        this.tubeFront = this.querySelector('[data-ss-tube-front]');
-        this.cap = this.querySelector('[data-ss-cap]');
-        this.knurl = this.querySelector('[data-ss-knurl]');
-        this.shadow = this.querySelector('[data-ss-shadow]');
-        this.studs = [...this.querySelectorAll('[data-ss-stud]')];
-        this.studShadows = this.studs.map((s) => s.querySelector('[data-ss-stud-shadow]'));
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-          this.render(1);
-          return;
-        }
-        this.shown = this.target();
-        this.render(this.shown);
-        this.onScroll = () => this.kick();
-        window.addEventListener('scroll', this.onScroll, { passive: true });
-        window.addEventListener('resize', this.onScroll, { passive: true });
-      }
-
-      disconnectedCallback() {
-        window.removeEventListener('scroll', this.onScroll);
-        window.removeEventListener('resize', this.onScroll);
-        cancelAnimationFrame(this.frame);
-      }
-
-      // 0 as the picture's top comes up past the bottom of the screen; 1 once it's 20% from the top
-      target() {
-        const r = this.getBoundingClientRect();
-        const vh = window.innerHeight || 800;
-        return clamp((vh * 0.98 - r.top) / (vh * 0.78));
-      }
-
-      // Follows the scroll, smoothed, so a flick of the thumb still glides (both ways)
-      kick() {
-        if (this.frame) return;
-        const step = () => {
-          const goal = this.target();
-          this.shown += (goal - this.shown) * 0.14;
-          if (Math.abs(goal - this.shown) < 0.0005) this.shown = goal;
-          this.render(this.shown);
-          this.frame = this.shown === goal ? 0 : requestAnimationFrame(step);
-        };
-        this.frame = requestAnimationFrame(step);
-      }
-
-      // Everything is a function of p alone, so scrolling back runs it exactly in reverse
-      render(p) {
-        const T = tubeAt(p);
-        const c = T.c;
-        const ang = T.ang;
-        this.zoom.setAttribute('transform', `translate(${O} ${O}) scale(${mix(1, END_S, T.z)}) translate(${-O} ${-O})`);
-        const tf = `translate(${c.x} ${c.y}) rotate(${ang})`;
-        this.tubeBack.setAttribute('transform', tf);
-        this.tubeFront.setAttribute('transform', tf);
-        this.shadow.setAttribute('cx', toW(50));
-        this.shadow.setAttribute('cy', FLOOR + 3);
-        this.shadow.setAttribute('opacity', 0.07 * clamp((p - 0.15) / 0.15));
-
-        // The cap: spins faster as it unscrews, pops off, falls and lands with a squash
-        const un = clamp((p - 0.2) / 0.18);
-        const turn = easeInCubic(un) * 2.2;
-        this.knurl.setAttribute('transform', `translate(${(turn * 15.6) % 1.3} 0)`);
-        const pop = clamp((p - 0.38) / 0.035);
-        const out = 2.4 * easeIn(un) + 8 * backOut(pop, 2);
-        const fallK = clamp((p - 0.415) / 0.09);
-        if (fallK <= 0) {
-          const a = W(c, ang, 0, 29.5 + out);
-          this.cap.setAttribute('transform', `translate(${a.x} ${a.y}) rotate(${ang + Math.sin(turn * Math.PI * 2) * 3 * (1 - pop)})`);
-        } else {
-          const s0 = W(c, ang, 0, 39.9);
-          const tx = toW(80);
-          const ty = FLOOR - 1.6;
-          const sq = 1 - 0.2 * bump(clamp((fallK - 0.9) / 0.1));
-          this.cap.setAttribute('transform', `translate(${mix(s0.x, tx, expoOut(fallK))} ${s0.y + (ty - s0.y) * easeIn(fallK)}) rotate(${mix(ang, ang + 200, expoOut(fallK))}) scale(${2 - sq} ${sq})`);
-        }
-
-        // The studs: slide down inside as the ones in front leave; slip out of the mouth; fly a
-        // gravity arc while tumbling; land, hop once and slide to rest
-        this.studs.forEach((g, i) => {
-          const t0 = REL[i];
-          const [sx, tr, spinN, flipDir, hop, slide] = LAND[i];
-          const fx = toW(sx);
-          const fy = FLOOR - 1.6 + (ROWY[i] / END_S) * 0.75;
-          const left = REL.reduce((s, t, j) => s + (j < i ? clamp((p - (t - EXIT)) / EXIT) : 0), 0);
-          const slot = 19 - i * 3.6 + left * 3.6;
-          const jx = (i % 2 ? 1 : -1) * 1.1;
-          let x;
-          let y;
-          let r;
-          let o = 0;
-          let ssx = 1;
-          let ssy = 1;
-          if (p < t0 - EXIT) {
-            const a = W(c, ang, jx, Math.min(slot, 23));
-            x = a.x;
-            y = a.y;
-            r = ang + ROT[i];
-          } else if (p < t0) {
-            const k = easeIn((p - (t0 - EXIT)) / EXIT);
-            const a = W(c, ang, mix(jx, 0, k), mix(Math.min(slot, 23), 31, k));
-            x = a.x;
-            y = a.y;
-            r = ang + ROT[i] + k * 15 * flipDir;
-          } else {
-            const T0 = tubeAt(t0);
-            const m = W(T0.c, T0.ang, 0, 31);
-            const vy = Math.cos(rad(T0.ang)) * V0;
-            const Lx = fx - slide / END_S;
-            const flight = (-vy + Math.sqrt(vy * vy + 2 * G * (fy - m.y))) / G;
-            const vx = (Lx - m.x) / flight;
-            const r0 = T0.ang + ROT[i] + 15 * flipDir;
-            const rEnd = tr + 360 * spinN + 18 * flipDir;
-            const t = p - t0;
-            if (t < flight) {
-              x = m.x + vx * t;
-              y = m.y + vy * t + 0.5 * G * t * t;
-              r = mix(r0, rEnd, t / flight);
-              o = 0.13 * clamp((t / flight - 0.7) / 0.3);
-            } else {
-              const q = clamp((t - flight) / BNC);
-              x = mix(Lx, fx, expoOut(q));
-              y = fy - (hop / END_S) * bump(q) * (1 - q * 0.5);
-              r = mix(rEnd, tr + 360 * spinN, expoOut(q));
-              const sq = bump(clamp(q / 0.3)) * 0.22;
-              ssx = 1 + sq * 0.5;
-              ssy = 1 - sq;
-              o = 0.13;
-            }
-          }
-          g.setAttribute('transform', `translate(${x} ${y}) rotate(${r}) scale(${SZ * ssx} ${SZ * ssy})`);
-          this.studShadows[i].setAttribute('opacity', o);
-        });
-      }
-    }
-
-    customElements.define('stud-spill', StudSpill);
-  }
-
   /* The studs as real footage (snippets/stud-film.liquid): scroll position picks the frame, smoothed
-     the same way as above (257 frames over ~0.4 of a screen, under 2px of scroll per frame). The frames
+     (lerp 0.14 per animation frame) so a flick still glides; 257 frames over ~0.4 of a screen, under
+     2px of scroll per frame. Black for Nike, the same footage recoloured green for Adidas. The frames
      load once the tile is within a screen of view: ends first, then coarse to fine, and until a frame
      is in, the nearest loaded one stands in. Reduced motion: the last frame, still. */
   if (!customElements.get('stud-film')) {
