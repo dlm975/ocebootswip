@@ -7,6 +7,16 @@ Approved 30 Nov 2026. `motion-preview.mp4` is the signed-off motion (forward, th
 The drawing is only a blocking reference. The real tile uses photoreal footage (Higgsfield),
 turned into an image sequence and scrubbed by scroll.
 
+## Live footage (Nike, black)
+- Source: `footage-nike-take3.mp4` (Seedance 2.5, take 3, 30 Nov 2026): the client's exact studs (12),
+  background lifted to pure #FFFFFF in post (curves 0.955 -> 1).
+- On the page: `snippets/stud-film.liquid` + the `<stud-film>` element in `blocks/product-addons.liquid`.
+  93 frames `assets/stud-film-000..092.webp` (1280x720, ~1.6 MB total): source frames 0-22 (pull-back),
+  every 4th of 24-56 (the static hover, thinned out), 60-120 (cap, tip, pour).
+- Scroll: 0 once the whole tile is on screen, 1 as its top reaches 10% from the top; lerp 0.14.
+  The title is live text, scale 1.35 -> 1 over frames 0-22.
+- Adidas (green) still uses the drawn SVG until its clip exists.
+
 ## Frame and layout
 - Tile aspect **16:9** (landscape; changed from 16:11 on 30 Nov). Pure white seamless background, soft contact shadows only.
 - Title top-left, left-aligned, Inter 750, opsz 32, tracking -0.04em, two lines:
