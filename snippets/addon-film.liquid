@@ -5,14 +5,15 @@
   back runs it in reverse); in the add-ons popup it simply plays once when the popup opens. With
   reduced motion it shows the last frame.
 
-  Films (257 frames each, 1024x576 WebP):
-  - studs: a test tube floats close up, the cap pops off, the tube tips and the studs pour into a
+  Films (1024x576 WebP frames):
+  - studs (257 frames): a test tube floats close up, the cap pops off, the tube tips and the studs pour into a
     pile. assets/stud-film-000..256 (black, Nike) and stud-film-adidas-000..256 (the same footage
     recoloured green). The 24fps clip with two optical-flow in-betweens per frame.
     docs/stud-spill/README.md.
-  - sock: the boot floats, scissors cut the sock collar off, the collar flicks away, the boot drops
-    and lands as the low-cut version. assets/sock-film-000..256, rendered from the approved motion
-    preview (docs/sock-conversion/README.md).
+  - sock (241 frames): the boot floats, scissors snip round the sock collar, the cut edge frays,
+    the collar lifts away, the boot drops and lands as the low-cut version with a clean edge.
+    assets/sock-film-000..240: a Higgsfield clip (Seedance, first and last frames pinned) with one
+    optical-flow in-between per frame (docs/sock-conversion/README.md).
 
   @param {string} kind - 'studs' or 'sock'
   @param {string} [brand] - Studs: the brand for the title ('Nike', 'Adidas')
@@ -24,12 +25,14 @@
     assign set = 'sock-film-'
     assign title_html = 'Sock<br>Conversion:'
     assign alt = 'A boot with a sock collar has the collar cut off with scissors and lands as a low-cut boot'
+    assign last = 240
+    assign fps = 48
     comment
-      Frames 0-51: the camera's pull-back (render p 0.02-0.20), a small one, so the title only
+      The camera eases back a little over the first 2.5 seconds (frames 0-60), so the title only
       shrinks a little
     endcomment
-    assign zoom_end = 51
-    assign title_from = 1.1
+    assign zoom_end = 60
+    assign title_from = 1.08
   else
     assign title_1 = brand | default: 'Nike' | append: ' FG/AG'
     assign set = 'stud-film-'
@@ -38,12 +41,14 @@
     endif
     assign title_html = title_1 | append: '<br>Studs:'
     assign alt = title_1 | append: ' studs pouring out of a test tube'
+    assign last = 256
+    assign fps = 72
     assign zoom_end = 66
     assign title_from = 1.35
   endif
 -%}
 {%- capture frames -%}
-  {%- for i in (0..256) -%}
+  {%- for i in (0..last) -%}
     {%- assign n = i | prepend: '00' | slice: -3, 3 -%}
     {{- set | append: n | append: '.webp' | asset_url -}}
     {%- unless forloop.last -%}|{%- endunless -%}
@@ -55,6 +60,7 @@
   data-frames="{{ frames | strip }}"
   data-zoom-end="{{ zoom_end }}"
   data-title-from="{{ title_from }}"
+  data-fps="{{ fps }}"
 >
   <img
     class="addon-film__poster"

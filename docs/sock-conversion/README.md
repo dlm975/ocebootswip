@@ -1,17 +1,30 @@
 # Sock conversion — add-on film (product page add-ons)
 
-The sock conversion tile plays a short film: the boot (with its sock collar) floats, the camera eases
-back, scissors snip the collar off along the client's marked line, the collar flicks up and away,
-the boot winds up, drops and slams down with a squash and two small bounces, landing as the low-cut
-version (the client's second photo).
+The sock conversion tile plays a photoreal film: the boot (with its knit sock collar) floats, the
+camera eases back, a pair of scissors snips round the collar just above the heel counter, the cut
+knit frays with loose threads, the severed collar lifts off and leaves the frame, the scissors go,
+then the boot drops and lands firmly on the floor as the low-cut version, the fray settled into a
+clean finished edge (the client's cut photo).
 
-- Built as a pure function of progress `render(p)` (`build.py` writes `sock.html`; `split.py` cut
-  the collar from photo A along P1 (796,900) – P2 (1300,584); `geom.json` holds the pieces' boxes).
-  Timeline: camera 1.1 -> 1 over p 0.02–0.20, scissors 0.16–0.52, collar off 0.46–0.60, wind-up
-  0.56–0.62, fall 0.62–0.70, impact 0.70–0.82, cross-fade to photo B at 0.695.
-- Frames: `render_all.js` renders p = k/256 for k = 0..256 at 1024x576 (title hidden; it is live text
-  on the page) -> `assets/sock-film-000..256.webp` (WebP q62, ~3.8 MB).
-- On the page: `snippets/addon-film.liquid` (kind 'sock'), scrubbed by scroll like the studs; in the
-  add-ons popup it plays once on open. Title "Sock / Conversion:" scales 1.1 -> 1 over frames 0–51.
-- Add to cart: bottom-left, lined up with the title. The boot never comes within ~27% of the left
-  edge over the whole film (checked on every frame).
+## Footage (30 Nov 2026)
+- Higgsfield, Seedance 2.5, omni_reference, 6 s, 1080p, no audio (96 credits). First frame and last
+  frame pinned: `start.png` / `end.png` here, rendered from the earlier motion preview (`build.py` ->
+  sock.html, `render(0)` and `render(1)`), so the boot's start and end poses match the brief. Two
+  of the client's photos of this exact boot (lateral and medial sides) as image references.
+- Prompt: see the generation in the client's Higgsfield account (job a5921160-01ff-4a55-8643-
+  cdbae5c40061); in short, the above, white seamless background, no hands, no text.
+- Post: background lifted to pure white (curves 0.935 -> 1), scaled to 1024x576, frames 0-120 kept
+  (it is still after ~5 s), one optical-flow in-between per frame (`docs/stud-spill/interp_dis.py`,
+  factor 2) -> 241 frames `assets/sock-film-000..240.webp` (WebP q68, ~4.2 MB).
+
+## On the page
+- `snippets/addon-film.liquid` (kind 'sock'): scrubbed by scroll like the studs; in the add-ons popup
+  it plays once on open at 48 fps (about 5 s). Title "Sock / Conversion:" scales 1.08 -> 1 over
+  frames 0–60.
+- Add to cart: bottom-right like the studs. Over all 241 frames nothing enters the bottom-right box
+  (19% wide, 15% high).
+
+## Earlier version
+The first take was a drawn/cut-out motion (`build.py`, `split.py`, `geom.json`, `render_all.js`): photo
+A cut along P1 (796,900) – P2 (1300,584), the collar flicked off, the boot dropped and cross-faded to
+photo B. Kept for reference; its two end frames are the pinned frames above.

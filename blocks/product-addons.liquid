@@ -196,13 +196,12 @@
           </a>
           {%- if has_film and can_add -%}
             {%- comment -%}
-              Always on, in the one corner of the picture its film never enters (outside the
-              picture's link): bottom-right for the studs (the tube, studs and cap), bottom-left
-              under the title for the sock (the boot). The button is a bigger, invisible tap area;
+              Always on, in the picture's bottom-right corner (outside its link): the one box neither
+              film ever enters (the studs' tube, studs and cap; the sock's boot and scissors). The button is a bigger, invisible tap area;
               the foil pill inside is what shows. The add-on's only Add to cart (data-pa-add,
               handled like the others)
             {%- endcomment -%}
-            <button type="button" class="addon-film__add{% if is_sock %} addon-film__add--left{% endif %}" data-pa-add data-variant-id="{{ variant.id }}" aria-label="Add {{ item.title | escape }} to cart">
+            <button type="button" class="addon-film__add" data-pa-add data-variant-id="{{ variant.id }}" aria-label="Add {{ item.title | escape }} to cart">
               <span class="addon-film__pill oce-disk">
                 {%- render 'gicon', name: 'shopping_cart', class: 'addon-film__add-icon' -%}
                 <span data-pa-add-text>Add</span>
@@ -800,13 +799,6 @@
     transition: filter 0.2s ease;
   }
 
-  /* The sock's: bottom-left, lined up with the title (the boot never comes within ~27% of that
-     side) */
-  .addon-film__add--left {
-    right: auto;
-    left: calc(7% - var(--sf-pad));
-  }
-
   /* Added from the popup: the pill says so and stops responding */
   .addon-film__add.is-added {
     pointer-events: none;
@@ -943,8 +935,6 @@
   if (!customElements.get('addon-film')) {
     const clamp = (v) => Math.min(1, Math.max(0, v));
     const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
-    // In the popup a film plays at this rate (the frames' own timing) once it opens
-    const FPS = 72;
 
     class AddonFilm extends HTMLElement {
       connectedCallback() {
@@ -957,6 +947,8 @@
         // The frames of the camera's pull-back, over which the title shrinks from titleFrom to 1
         this.zoomEnd = Number(this.dataset.zoomEnd) || 1;
         this.titleFrom = Number(this.dataset.titleFrom) || 1;
+        // In the popup a film plays at its frames' own rate
+        this.fps = Number(this.dataset.fps) || 60;
         this.pop = this.closest('[data-pa-pop]');
         this.imgs = new Array(this.urls.length);
         this.still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1052,7 +1044,7 @@
         this.shown = 0;
         this.drawn = -1;
         this.render(0);
-        const dur = (this.last / FPS) * 1000;
+        const dur = (this.last / this.fps) * 1000;
         const delay = 450;
         let t0 = 0;
         const step = (now) => {
