@@ -186,14 +186,17 @@
           </a>
           {%- if is_studs and can_add -%}
             {%- comment -%}
-              Under the title (outside the picture's link), faded in by <stud-film> as the studs land.
-              That corner stays clear of the tube and studs for the whole time it shows. The studs'
-              only Add to cart (data-pa-add, handled like the others)
+              Always on, in the picture's bottom-right corner (outside its link): the one box the tube,
+              studs and cap never enter over the whole film. The button is a bigger, invisible tap
+              area; the foil pill inside is what shows. The studs' only Add to cart (data-pa-add,
+              handled like the others)
             {%- endcomment -%}
-            <button type="button" class="stud-film__add oce-disk" data-pa-add data-variant-id="{{ variant.id }}">
-              {%- render 'gicon', name: 'shopping_cart', class: 'stud-film__add-icon' -%}
-              <span>Add</span>
-              <span class="stud-film__add-plus" aria-hidden="true">+</span>
+            <button type="button" class="stud-film__add" data-pa-add data-variant-id="{{ variant.id }}" aria-label="Add {{ item.title | escape }} to cart">
+              <span class="stud-film__pill oce-disk">
+                {%- render 'gicon', name: 'shopping_cart', class: 'stud-film__add-icon' -%}
+                <span>Add</span>
+                <span class="stud-film__add-plus" aria-hidden="true">+</span>
+              </span>
             </button>
           {%- endif -%}
           </div>
@@ -736,88 +739,136 @@
     will-change: transform;
   }
 
-  /* The studs' Add, in the site's foil (.oce-disk, assets/base.css) stretched to a pill. It sits
-     left-aligned under the title, the one place the tube and studs never reach while it shows;
-     hidden (and out of the tab order) until the studs land, then fades up, house timing in and a
-     quick fade out */
+  /* The studs' Add: always on, in the site's foil (.oce-disk, assets/base.css) stretched to a pill.
+     It sits in the picture's bottom-right corner, the one box (about 20% wide, 15% high) that the
+     tube, studs and cap never enter over the whole film, so it is sized off the picture's width
+     (container units) to always fit it, capped on big screens. Made to look pressable: raised, a
+     slow halo pulse and a foil glint every few seconds; lifts on hover, sinks when pressed. */
   .pa-tile__frame {
     position: relative;
+    container-type: inline-size;
   }
 
   .stud-film__add {
-    --sf-title: clamp(1.6rem, 7vw, 2.4rem);
+    --sf-pad: 8px;
     position: absolute;
-    top: calc(6% + var(--sf-title) * 2.08 + 8px);
-    left: 7%;
+    right: calc(2% - var(--sf-pad));
+    bottom: calc(4% - var(--sf-pad));
     z-index: 2;
+    display: grid;
+    padding: var(--sf-pad);
+    border: 0;
+    background: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* The halo: a soft foil-lilac ring that swells out from the pill and fades, on a loop */
+  .stud-film__add::before {
+    content: '';
+    position: absolute;
+    inset: var(--sf-pad);
+    border-radius: 999px;
+    box-shadow: 0 0 0 0 rgb(150 120 255 / 0.55);
+    animation: sf-halo 2.6s cubic-bezier(0.3, 0.7, 0.3, 1) infinite;
+    pointer-events: none;
+  }
+
+  .stud-film__pill {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    height: 34px;
-    padding: 0 13px 0 11px;
-    border: 0;
+    gap: min(0.9cqw, 6px);
+    height: min(8cqw, 40px);
+    padding: 0 min(2.1cqw, 15px) 0 min(1.8cqw, 13px);
     border-radius: 999px;
     font-family: var(--font-heading--family);
-    font-size: 0.875rem;
-    font-weight: 750;
+    font-size: min(3.3cqw, 15px);
+    font-weight: 800;
     font-variation-settings: 'opsz' 32;
     letter-spacing: -0.01em;
     line-height: 1;
-    cursor: pointer;
-    opacity: 0;
-    visibility: hidden;
-    translate: 0 6px;
+    white-space: nowrap;
+    filter: drop-shadow(0 3px 6px rgb(90 70 190 / 0.35)) drop-shadow(0 1px 1px rgb(40 30 100 / 0.25));
     transition:
-      opacity 0.2s ease,
-      translate 0.2s ease,
-      visibility 0s linear 0.2s,
-      scale 0.2s cubic-bezier(0.3, 0.7, 0.3, 1);
+      scale 0.2s cubic-bezier(0.3, 0.7, 0.3, 1),
+      filter 0.2s ease;
   }
 
-  .stud-film__add.is-shown {
-    opacity: 1;
-    visibility: visible;
-    translate: 0 0;
-    transition:
-      opacity 0.55s cubic-bezier(0.3, 0.7, 0.3, 1),
-      translate 0.55s cubic-bezier(0.3, 0.7, 0.3, 1),
-      visibility 0s,
-      scale 0.2s cubic-bezier(0.3, 0.7, 0.3, 1);
+  /* The foil's own glint (assets/base.css parks it off to the left), swept across every few seconds */
+  .stud-film__pill::after {
+    animation: sf-glint 4.2s cubic-bezier(0.3, 0.7, 0.3, 1) 1.2s infinite;
   }
 
   @media (hover: hover) {
-    .stud-film__add.is-shown:hover {
-      scale: 1.04;
+    .stud-film__add:hover .stud-film__pill {
+      scale: 1.06;
+      filter: drop-shadow(0 5px 9px rgb(90 70 190 / 0.42)) drop-shadow(0 1px 1px rgb(40 30 100 / 0.25));
     }
   }
 
-  .stud-film__add.is-shown:active {
-    scale: 0.97;
+  .stud-film__add:active .stud-film__pill {
+    scale: 0.95;
+    filter: drop-shadow(0 1px 2px rgb(90 70 190 / 0.3));
+  }
+
+  .stud-film__add:focus-visible {
+    outline: none;
+  }
+
+  .stud-film__add:focus-visible .stud-film__pill {
+    outline: 2px solid #121212;
+    outline-offset: 2px;
   }
 
   .stud-film__add[disabled] {
     cursor: default;
+  }
+
+  .stud-film__add[disabled] .stud-film__pill {
     opacity: 0.6;
   }
 
   .stud-film__add-icon {
-    width: 17px;
-    height: 17px;
+    width: min(4.2cqw, 19px);
+    height: min(4.2cqw, 19px);
     fill: currentColor;
   }
 
   .stud-film__add-plus {
-    font-size: 1.1em;
-    font-weight: 800;
-    margin-left: -1px;
+    font-size: 1.15em;
+    margin-left: -0.05em;
+  }
+
+  @keyframes sf-halo {
+    0% {
+      box-shadow: 0 0 0 0 rgb(150 120 255 / 0.55);
+    }
+
+    70%,
+    100% {
+      box-shadow: 0 0 0 9px rgb(150 120 255 / 0);
+    }
+  }
+
+  @keyframes sf-glint {
+    0% {
+      transform: translateX(-110%);
+    }
+
+    28%,
+    100% {
+      transform: translateX(110%);
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .stud-film__add,
-    .stud-film__add.is-shown {
+    .stud-film__add::before,
+    .stud-film__pill::after {
+      animation: none;
+    }
+
+    .stud-film__pill {
       transition: none;
-      translate: none;
-      scale: none;
     }
   }
 </style>
@@ -834,8 +885,6 @@
     // Frames 0-66 are the camera pull-back; the title shrinks with it
     const ZOOM_END = 66;
     const TITLE_FROM = 1.35;
-    // Scroll progress at which the studs are down and Add to cart appears
-    const SHOW_ADD = 0.86;
 
     class StudFilm extends HTMLElement {
       connectedCallback() {
@@ -845,7 +894,6 @@
         this.canvas = this.querySelector('canvas');
         this.ctx = this.canvas.getContext('2d');
         this.label = this.querySelector('[data-sf-title]');
-        this.addKey = this.closest('.pa-tile')?.querySelector('.stud-film__add');
         this.imgs = new Array(this.urls.length);
         this.still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         this.shown = this.still ? 1 : this.target();
@@ -952,8 +1000,6 @@
         const i = Math.round(f);
         const z = this.still ? 1 : easeOutCubic(clamp(f / ZOOM_END));
         this.label.style.transform = `scale(${TITLE_FROM + (1 - TITLE_FROM) * z})`;
-        // Add to cart fades in once the studs have landed (and out again if scrolled back)
-        this.addKey?.classList.toggle('is-shown', p >= SHOW_ADD);
         if (i === this.drawn) return;
 
         const img = this.imgs[i] || this.near(i);
