@@ -1,7 +1,8 @@
 {%- doc -%}
   The studs add-on's picture (16:9) as real footage: a test tube of the studs floats close up, the
-  camera pulls back, the cap pops off, the tube tips and the studs pour into a pile. 93 frames
-  (assets/stud-film-000.webp … 092) drawn on a canvas by scroll, so scrolling back runs it in reverse.
+  camera pulls back, the cap pops off, the tube tips and the studs pour into a pile. 257 frames
+  (assets/stud-film-000.webp … 256; the 24fps clip with two optical-flow in-betweens per frame)
+  drawn on a canvas by scroll, so scrolling back runs it in reverse.
   The title is live text over the footage and shrinks with the camera. Behaviour: the <stud-film>
   element in blocks/product-addons.liquid. Approved motion and rules: docs/stud-spill/README.md.
 
@@ -12,7 +13,7 @@
 
 {%- assign title_1 = brand | default: 'Nike' | append: ' FG/AG' -%}
 {%- capture frames -%}
-  {%- for i in (0..92) -%}
+  {%- for i in (0..256) -%}
     {%- assign n = i | prepend: '00' | slice: -3, 3 -%}
     {{- 'stud-film-' | append: n | append: '.webp' | asset_url -}}
     {%- unless forloop.last -%}|{%- endunless -%}
@@ -23,8 +24,8 @@
   <img
     class="stud-film__poster"
     src="{{ 'stud-film-000.webp' | asset_url }}"
-    width="1280"
-    height="720"
+    width="1024"
+    height="576"
     alt="{{ title_1 }} studs pouring out of a test tube"
     loading="lazy"
     decoding="async"
