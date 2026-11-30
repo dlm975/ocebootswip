@@ -8,7 +8,7 @@ The drawing is only a blocking reference. The real tile uses photoreal footage (
 turned into an image sequence and scrubbed by scroll.
 
 ## Frame and layout
-- Tile aspect **16:11** (landscape). Pure white seamless background, soft contact shadows only.
+- Tile aspect **16:9** (landscape; changed from 16:11 on 30 Nov). Pure white seamless background, soft contact shadows only.
 - Title top-left, left-aligned, Inter 750, opsz 32, tracking -0.04em, two lines:
   "Nike FG/AG" / "Studs:" (Adidas: "Adidas FG/AG" / "Studs:"). Rendered as live text over the
   footage (never baked into the video) and scaled in step with the camera.
@@ -36,7 +36,7 @@ Drop height from mouth to floor is about 35% of the frame height (shortened on r
 - Footage: export every frame as an image sequence (WebP) and draw to a canvas by scroll. Never
   scrub an `<video>` element: mobile Safari stutters when seeking backwards.
 
-## Generation prompt (Higgsfield, 16:11 → generate 16:9 or 4:3 and crop)
+## Generation prompt (Higgsfield, 16:9)
 Start frame: the client's photo of the tube standing cap-down (black studs; green studs photo for
 the Adidas version, same angle and background).
 
