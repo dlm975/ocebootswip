@@ -173,6 +173,7 @@
       -%}
       {%- capture tile_html -%}
         <div class="pa-tile{% if is_studs %} pa-tile--studs{% endif %}">
+          <div class="pa-tile__frame">
           <a class="pa-tile__stage" href="{{ item.url }}" tabindex="-1" aria-hidden="true">
             {%- if is_studs -%}
               {%- render 'stud-film', brand: stud_brand, tint: stud_tint -%}
@@ -183,6 +184,17 @@
               {%- endif -%}
             {%- endif -%}
           </a>
+          {%- if is_studs and can_add -%}
+            {%- comment -%}
+              Over the picture's bottom-right corner (outside its link), faded in by <stud-film> as the
+              studs land; the same add as the key below (data-pa-add)
+            {%- endcomment -%}
+            <button type="button" class="pa__add stud-film__add" data-pa-add data-variant-id="{{ variant.id }}">
+              {%- render 'gicon', name: 'shopping_cart', class: 'stud-film__add-icon' -%}
+              <span class="pa__add-label">Add to cart</span>
+            </button>
+          {%- endif -%}
+          </div>
           {{ card_html }}
         </div>
       {%- endcapture -%}
@@ -719,20 +731,58 @@
     will-change: transform;
   }
 
-  /* A foil coin with the cart, sitting on the title's second line beside "Studs:" */
-  .stud-film__disk {
-    display: inline-grid;
-    place-items: center;
-    width: 0.82em;
-    height: 0.82em;
-    margin-left: 0.16em;
-    border-radius: 50%;
-    vertical-align: -0.08em;
+  /* Add to cart over the studs picture's bottom-right corner. Hidden (and out of the tab order)
+     until the studs land; fades up into place, house timing in, a quick fade out */
+  .pa-tile__frame {
+    position: relative;
   }
 
-  .stud-film__disk svg {
-    width: 58%;
-    height: 58%;
+  .pa-tile .pa__add.stud-film__add {
+    position: absolute;
+    right: 3%;
+    bottom: 5%;
+    z-index: 2;
+    min-height: 38px;
+    padding: 0 14px;
+    gap: 6px;
+    font-size: 0.85rem;
+    opacity: 0;
+    visibility: hidden;
+    translate: 0 8px;
+    transition:
+      opacity 0.2s ease,
+      translate 0.2s ease,
+      visibility 0s linear 0.2s,
+      transform 0.2s cubic-bezier(0.3, 0.7, 0.3, 1),
+      border-width 0.12s ease,
+      box-shadow 0.2s ease;
+  }
+
+  .pa-tile .pa__add.stud-film__add.is-shown {
+    opacity: 1;
+    visibility: visible;
+    translate: 0 0;
+    transition:
+      opacity 0.55s cubic-bezier(0.3, 0.7, 0.3, 1),
+      translate 0.55s cubic-bezier(0.3, 0.7, 0.3, 1),
+      visibility 0s,
+      transform 0.2s cubic-bezier(0.3, 0.7, 0.3, 1),
+      border-width 0.12s ease,
+      box-shadow 0.2s ease;
+  }
+
+  .stud-film__add-icon {
+    width: 1.15em;
+    height: 1.15em;
+    fill: currentColor;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pa-tile .pa__add.stud-film__add,
+    .pa-tile .pa__add.stud-film__add.is-shown {
+      transition: none;
+      translate: none;
+    }
   }
 </style>
 
@@ -748,6 +798,8 @@
     // Frames 0-66 are the camera pull-back; the title shrinks with it
     const ZOOM_END = 66;
     const TITLE_FROM = 1.35;
+    // Scroll progress at which the studs are down and Add to cart appears
+    const SHOW_ADD = 0.86;
 
     class StudFilm extends HTMLElement {
       connectedCallback() {
@@ -757,6 +809,7 @@
         this.canvas = this.querySelector('canvas');
         this.ctx = this.canvas.getContext('2d');
         this.label = this.querySelector('[data-sf-title]');
+        this.addKey = this.closest('.pa-tile')?.querySelector('.stud-film__add');
         this.imgs = new Array(this.urls.length);
         this.still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         this.shown = this.still ? 1 : this.target();
@@ -863,6 +916,8 @@
         const i = Math.round(f);
         const z = this.still ? 1 : easeOutCubic(clamp(f / ZOOM_END));
         this.label.style.transform = `scale(${TITLE_FROM + (1 - TITLE_FROM) * z})`;
+        // Add to cart fades in once the studs have landed (and out again if scrolled back)
+        this.addKey?.classList.toggle('is-shown', p >= SHOW_ADD);
         if (i === this.drawn) return;
 
         const img = this.imgs[i] || this.near(i);
