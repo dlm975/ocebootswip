@@ -35,5 +35,9 @@
     decoding="async"
   >
   <canvas class="stud-film__canvas" aria-hidden="true"></canvas>
-  <span class="pa-tile__title stud-film__title" data-sf-title>{{ title_1 }}<br>Studs:</span>
+  <span class="pa-tile__title stud-film__title" data-sf-title>
+    {{- title_1 }}<br>Studs:
+    {%- comment -%} The site's foil coin (.oce-disk, assets/base.css) with the cart {%- endcomment -%}
+    <span class="stud-film__disk oce-disk" aria-hidden="true">{%- render 'gicon', name: 'shopping_cart' -%}</span>
+  </span>
 </stud-film>
