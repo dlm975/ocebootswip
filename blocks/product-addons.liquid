@@ -250,7 +250,11 @@
         {%- render 'gicon', name: 'check', class: 'pa-pop__tick', size: 16 -%}
         <span>In your cart</span>
       </p>
-      <h2 class="pa-pop__title" id="pa-pop-title-{{ block.id }}">Add these also?</h2>
+      {%- comment -%}
+        Focus lands on the heading when the popup opens (not on the scrollable list, which would get
+        an outline drawn round it)
+      {%- endcomment -%}
+      <h2 class="pa-pop__title" id="pa-pop-title-{{ block.id }}" tabindex="-1" autofocus>Add these also?</h2>
       {%- comment -%}
         The same tiles as on the page; here their films play by themselves when the popup opens
       {%- endcomment -%}
@@ -375,6 +379,10 @@
     border-radius: 50%;
     background: #25d366;
     color: #ffffff;
+  }
+
+  .pa-pop__title:focus {
+    outline: none;
   }
 
   .pa-pop__title {
