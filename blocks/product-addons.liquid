@@ -187,7 +187,7 @@
           {%- if is_studs and can_add -%}
             {%- comment -%}
               Over the picture's bottom-right corner (outside its link), faded in by <stud-film> as the
-              studs land; the same add as the key below (data-pa-add)
+              studs land; the studs' only Add to cart (data-pa-add, handled like the others)
             {%- endcomment -%}
             <button type="button" class="pa__add stud-film__add" data-pa-add data-variant-id="{{ variant.id }}">
               {%- render 'gicon', name: 'shopping_cart', class: 'stud-film__add-icon' -%}
@@ -195,7 +195,10 @@
             </button>
           {%- endif -%}
           </div>
-          {{ card_html }}
+          {%- comment -%} The studs' Add to cart is the key over the picture, so no full-width one {%- endcomment -%}
+          {%- unless is_studs and can_add -%}
+            {{ card_html }}
+          {%- endunless -%}
         </div>
       {%- endcapture -%}
       {%- assign tiles = tiles | append: tile_html -%}
