@@ -673,7 +673,7 @@
       transition: none;
     }
   }
-  /* ---- On the page: one add-on per row, no frame: a 16:11 stage with the title over it, then the
+  /* ---- On the page: one add-on per row, no frame: a 16:9 stage with the title over it, then the
      Add key ---- */
   .pa__list.pa__list--tiles {
     grid-template-columns: 1fr;
@@ -691,7 +691,7 @@
   .pa-tile__stage {
     position: relative;
     display: block;
-    aspect-ratio: 16 / 11;
+    aspect-ratio: 16 / 9;
     overflow: hidden;
     color: #121212;
     text-decoration: none;
@@ -783,11 +783,11 @@
 
     // The camera scales the scene about (8, 8) from 1 to END_S
     const O = 8;
-    const END_S = 0.58;
+    const END_S = 0.52;
     const toW = (v) => O + (v - O) / END_S;
-    const FLOOR = toW(61);
-    const C0 = { x: 56, y: 41 };
-    const C1 = { x: toW(60.5), y: toW(23.5) };
+    const FLOOR = toW(51);
+    const C0 = { x: 56, y: 38 };
+    const C1 = { x: toW(60.5), y: toW(21.5) };
     const A0 = 75;
     const A1 = 36;
     const SZ = 1.15;
@@ -892,7 +892,7 @@
           const t0 = REL[i];
           const [sx, tr, spinN, flipDir, hop, slide] = LAND[i];
           const fx = toW(sx);
-          const fy = FLOOR - 1.6 + (ROWY[i] / END_S) * 0.9;
+          const fy = FLOOR - 1.6 + (ROWY[i] / END_S) * 0.75;
           const left = REL.reduce((s, t, j) => s + (j < i ? clamp((p - (t - EXIT)) / EXIT) : 0), 0);
           const slot = 19 - i * 3.6 + left * 3.6;
           const jx = (i % 2 ? 1 : -1) * 1.1;
