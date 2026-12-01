@@ -232,7 +232,7 @@
               assign media_sizes = sizes
             endif
         -%}
-        {%- render 'product-media', media: media, sizes: media_sizes, is_main_product_media: forloop.first -%}
+        {%- render 'product-media', media: media, sizes: media_sizes, is_main_product_media: forloop.first, autoplay_video: true -%}
       {% endcapture %}
       {% capture class %}
         product-media-container product-media-container--{{ media.media_type }}{% if block.settings.constrain_to_viewport %} constrain-height{% endif %}{% if block.settings.aspect_ratio == 'adapt' and block.settings.constrain_to_viewport %} media-fit-{{ block.settings.media_fit }}{% else %} media-fit-cover{% endif %}{% if block.settings.zoom %} product-media-container--zoomable{% endif %}
@@ -345,7 +345,7 @@
               assign media_sizes = sizes
             endif
           -%}
-          {%- render 'product-media', media: media, sizes: media_sizes, is_main_product_media: forloop.first -%}
+          {%- render 'product-media', media: media, sizes: media_sizes, is_main_product_media: forloop.first, autoplay_video: true -%}
         </li>
       {% endfor %}
     </ul>

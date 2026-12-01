@@ -12,6 +12,8 @@
   @param {boolean} [first_3d_model] - Indicates if this is the first 3D model.
   @param {boolean} [is_main_product_media] - Indicates if this is the main product image.
   @param {string} [alt_fallback] - Text for the image when the media has no alt text (the product's title).
+  @param {boolean} [autoplay_video] - Product videos play on load, muted and looping (the product
+    page gallery; not the zoom dialog)
 
   @example
   {% render 'product-media', media: media, preview_image_only: false, loading: 'lazy' %}
@@ -121,9 +123,16 @@
           </script>
         {%- endif -%}
       {% when 'video', 'external_video' %}
+        {%- liquid
+          assign media_video_loop = block.settings.video_loop
+          if autoplay_video
+            assign media_video_loop = true
+          endif
+        -%}
         {%- render 'video',
           video: media,
-          video_loop: block.settings.video_loop,
+          video_autoplay: autoplay_video,
+          video_loop: media_video_loop,
           widths: widths,
           sizes: sizes,
           loading: loading,
