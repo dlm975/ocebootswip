@@ -947,8 +947,13 @@
     const DESKTOP = window.matchMedia('(min-width: 750px)');
     const MIN_RUN = 1.8; // default; a film can ask for longer (data-min-run: the sock 2.6)
     const FOLLOW_LAG = 0.24;
-    // How long the scroll has to be still before a film set to play on does so
-    const STOP_AFTER = 350; // desktop: extra start delay for the films after the first (the sock)
+    // Play-on (the sock): the film takes over by itself once the scroll slows right down (its
+    // pace drops below SLOW_SHARE of the gesture's peak) or stops for STOP_AFTER ms. It picks up
+    // at the speed the film was already moving and eases (HANDOFF ms) to its own pace, so there is
+    // no jump in speed at the handover
+    const STOP_AFTER = 250;
+    const SLOW_SHARE = 0.35;
+    const HANDOFF = 450;
     const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
 
     class AddonFilm extends HTMLElement {
@@ -1003,6 +1008,7 @@
         this.onScroll = () => {
           this.kick();
           if (!this.playOnStop) return;
+          this.watchPace();
           clearTimeout(this.stopTimer);
           this.stopTimer = setTimeout(() => this.playOn(), STOP_AFTER);
         };
@@ -1014,6 +1020,7 @@
         window.removeEventListener('scroll', this.onScroll);
         window.removeEventListener('resize', this.onScroll);
         clearTimeout(this.stopTimer);
+        cancelAnimationFrame(this.autoFrame);
         this.pop?.removeEventListener('pa:pop-open', this.onOpen);
         this.sizer?.disconnect();
         this.loader?.disconnect();
@@ -1103,28 +1110,62 @@
         this.frame = requestAnimationFrame(step);
       }
 
-      // The scroll stopped with the film part-way (and on screen): it plays on to the end by itself
-      // at its own pace, as in the popup. Scrolling on meanwhile only ever moves it further along
+      // How fast the scroll is moving the film (progress per ms, smoothed) and the gesture's peak;
+      // when it falls well below the peak while the film is part-way, the film plays on
+      watchPace() {
+        const now = performance.now();
+        const t = this.target();
+        if (this.paceAt) {
+          const dt = Math.max(1, now - this.paceAt);
+          // a long gap is a new gesture
+          if (dt > 200) this.pacePeak = 0;
+          const rate = (t - this.paceT) / dt;
+          this.pace = this.pace == null ? rate : this.pace + (rate - this.pace) * 0.35;
+          if (this.pace > (this.pacePeak || 0)) this.pacePeak = this.pace;
+          const moving = this.pacePeak > 0.00008;
+          if (moving && this.pace < this.pacePeak * SLOW_SHARE) this.playOn();
+        }
+        this.paceAt = now;
+        this.paceT = t;
+      }
+
+      // Plays on to the end by itself from where it is shown now, starting at the speed it was
+      // already moving and easing to its own pace (the whole film in `duration`). Scrolling on
+      // meanwhile can only move it further along; it holds its place (carry) until scrolled back
+      // to its very start
       playOn() {
-        const from = this.target();
-        if (from <= 0.01 || from >= 0.99 || this.carrying) return;
+        if (this.auto || this.shown <= 0.01 || this.shown >= 0.99) return;
         const r = this.getBoundingClientRect();
         if (r.bottom < 0 || r.top > (window.innerHeight || 800)) return;
-        this.carrying = true;
-        const total = this.duration;
-        let t0 = 0;
+        this.auto = true;
+        cancelAnimationFrame(this.frame);
+        this.frame = 0;
+        const natural = 1 / this.duration;
+        // start no faster than 3x its own pace (a flick in progress) and never backwards
+        let vel = Math.min(Math.max(this.vel || 0, 0), natural * 3);
+        let last = 0;
         const tick = (now) => {
-          if (!t0) t0 = now;
-          this.carry = Math.min(1, from + (now - t0) / total);
-          this.kick();
-          if (this.carry < 1 && this.carry > 0) requestAnimationFrame(tick);
-          else this.carrying = false;
+          const dt = last ? Math.min(64, now - last) : 16;
+          last = now;
+          vel += (natural - vel) * (1 - Math.exp(-dt / HANDOFF));
+          let next = this.shown + vel * dt;
+          // a faster scroll forward still leads
+          const goal = this.target();
+          if (goal > next) next = Math.min(goal, this.shown + Math.max(vel * dt, (goal - this.shown) * 0.14));
+          this.shown = Math.min(1, next);
+          this.carry = this.shown;
+          this.render(this.shown);
+          if (this.shown < 1 && this.carry > 0) {
+            this.autoFrame = requestAnimationFrame(tick);
+          } else {
+            this.auto = false;
+          }
         };
-        requestAnimationFrame(tick);
+        this.autoFrame = requestAnimationFrame(tick);
       }
 
       kick() {
-        if (this.frame) return;
+        if (this.frame || this.auto) return;
         let last = 0;
         const step = (now) => {
           const goal = this.target();
@@ -1135,6 +1176,8 @@
             const cap = (now - last) / (this.minRun * 1000);
             move = Math.max(-cap, Math.min(cap, move));
           }
+          // the film's own speed, for a smooth handover to play-on
+          if (last) this.vel = move / Math.max(1, now - last);
           last = now;
           this.shown += move;
           if (Math.abs(goal - this.shown) < 0.0005) this.shown = goal;
