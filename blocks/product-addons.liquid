@@ -946,7 +946,9 @@
     // the films after the first (the sock) trailing it by a hair
     const DESKTOP = window.matchMedia('(min-width: 750px)');
     const MIN_RUN = 1.8; // default; a film can ask for longer (data-min-run: the sock 2.6)
-    const FOLLOW_LAG = 0.24; // desktop: extra start delay for the films after the first (the sock)
+    const FOLLOW_LAG = 0.24;
+    // How long the scroll has to be still before a film set to play on does so
+    const STOP_AFTER = 350; // desktop: extra start delay for the films after the first (the sock)
     const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
 
     class AddonFilm extends HTMLElement {
@@ -966,6 +968,9 @@
         this.startLag = Number(this.dataset.startLag) || 0;
         this.span = Number(this.dataset.span) || 1;
         this.warp = this.dataset.warp ? this.dataset.warp.split(':').map(Number) : null;
+        // Page: when the scroll stops part-way through, play on to the end by itself
+        this.playOnStop = this.hasAttribute('data-play-on-stop');
+        this.carry = 0;
         // In the popup every film plays through in the same time, so they finish together
         this.duration = (Number(this.dataset.duration) || 3.6) * 1000;
         this.pop = this.closest('[data-pa-pop]');
@@ -995,7 +1000,12 @@
           this.pop.addEventListener('pa:pop-open', this.onOpen);
           return;
         }
-        this.onScroll = () => this.kick();
+        this.onScroll = () => {
+          this.kick();
+          if (!this.playOnStop) return;
+          clearTimeout(this.stopTimer);
+          this.stopTimer = setTimeout(() => this.playOn(), STOP_AFTER);
+        };
         window.addEventListener('scroll', this.onScroll, { passive: true });
         window.addEventListener('resize', this.onScroll, { passive: true });
       }
@@ -1003,6 +1013,7 @@
       disconnectedCallback() {
         window.removeEventListener('scroll', this.onScroll);
         window.removeEventListener('resize', this.onScroll);
+        clearTimeout(this.stopTimer);
         this.pop?.removeEventListener('pa:pop-open', this.onOpen);
         this.sizer?.disconnect();
         this.loader?.disconnect();
@@ -1058,11 +1069,18 @@
         const raw = (vh - r.bottom) / Math.max(200, vh * 0.9 - r.height);
         // The films after the first trail it slightly (start a touch later; the desktop lag is a
         // little more), and a film can take a longer stretch of scroll than the studs (span)
+        let p = clamp(raw);
         if (lead && lead !== this) {
           const lag = this.startLag + (DESKTOP.matches ? FOLLOW_LAG : 0);
-          return clamp((raw - lag) / this.span);
+          p = clamp((raw - lag) / this.span);
         }
-        return clamp(raw);
+        // Played on by itself after the scroll stopped mid-film (playOn): never fall back below
+        // that, until the film is scrolled back to its very start
+        if (this.carry) {
+          if (p <= 0) this.carry = 0;
+          else p = Math.max(p, this.carry);
+        }
+        return p;
       }
 
       // Popup: from the first frame to the last, after the popup has settled in; every film starts
@@ -1083,6 +1101,26 @@
           this.frame = t < 1 ? requestAnimationFrame(step) : 0;
         };
         this.frame = requestAnimationFrame(step);
+      }
+
+      // The scroll stopped with the film part-way (and on screen): it plays on to the end by itself
+      // at its own pace, as in the popup. Scrolling on meanwhile only ever moves it further along
+      playOn() {
+        const from = this.target();
+        if (from <= 0.01 || from >= 0.99 || this.carrying) return;
+        const r = this.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > (window.innerHeight || 800)) return;
+        this.carrying = true;
+        const total = this.duration;
+        let t0 = 0;
+        const tick = (now) => {
+          if (!t0) t0 = now;
+          this.carry = Math.min(1, from + (now - t0) / total);
+          this.kick();
+          if (this.carry < 1 && this.carry > 0) requestAnimationFrame(tick);
+          else this.carrying = false;
+        };
+        requestAnimationFrame(tick);
       }
 
       kick() {

@@ -76,7 +76,8 @@
   data-min-run="{{ min_run }}"
   {%- if start_lag %} data-start-lag="{{ start_lag }}"{% endif -%}
   {%- if span %} data-span="{{ span }}"{% endif -%}
-  {%- if warp %} data-warp="{{ warp }}"{% endif %}
+  {%- if warp %} data-warp="{{ warp }}"{% endif -%}
+  {%- if kind == 'sock' %} data-play-on-stop{% endif %}
 >
   <img
     class="addon-film__poster"
