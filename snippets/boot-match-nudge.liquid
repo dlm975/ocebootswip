@@ -273,13 +273,22 @@
       }
     }, 1000);
 
-    // the size they were looking at on a boot page ("US 9 - UK 8 - EU 42.5")
+    // the size they picked on a boot page ("US 9 - UK 8 - EU 42.5"): a size button (the page's size
+    // grid or the floating bar's list) or the size dropdown
+    const SIZE = /^US [0-9].* - UK .* - EU /;
+    const noteSize = (label) => {
+      if (!label || !SIZE.test(label)) return;
+      visit.size = label;
+      saveVisit();
+    };
+    document.addEventListener('click', (event) => {
+      const pick = event.target instanceof Element ? event.target.closest('[data-value]') : null;
+      if (pick) noteSize(pick.getAttribute('data-value'));
+    });
     document.addEventListener('change', (event) => {
       const input = event.target;
-      if (input instanceof HTMLInputElement && /^Size-/.test(input.name) && input.checked) {
-        visit.size = input.value;
-        saveVisit();
-      }
+      if (input instanceof HTMLSelectElement && /\[Size\]/.test(input.name)) noteSize(input.value);
+      if (input instanceof HTMLInputElement && input.checked) noteSize(input.value);
     });
 
     // anything into the cart: they've decided, so don't interrupt
@@ -457,6 +466,8 @@
         local.set('oce-bm-system', guess.system);
         local.set('oce-bm-sizes', guess.key);
       }
+      // the card already said what it is: straight into the game, not its welcome
+      local.set('oce-bm-intro', '1');
       const silos = Object.entries(visit.silos).sort((a, b) => b[1] - a[1]);
       if (silos.length && !local.get('oce-bm-silos')) local.set('oce-bm-silos', silos[0][0]);
       const play = el.querySelector('[data-bm-nudge-play]');
