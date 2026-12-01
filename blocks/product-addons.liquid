@@ -942,6 +942,11 @@
      the nearest loaded one stands in. Reduced motion: the last frame, still. */
   if (!customElements.get('addon-film')) {
     const clamp = (v) => Math.min(1, Math.max(0, v));
+    // Desktop only (the theme's 750px breakpoint): a speed limit on scrolling through a film, and
+    // the films after the first (the sock) trailing it by a hair
+    const DESKTOP = window.matchMedia('(min-width: 750px)');
+    const MIN_RUN = 1.8;
+    const FOLLOW_LAG = 0.05;
     const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
 
     class AddonFilm extends HTMLElement {
@@ -1044,7 +1049,11 @@
         const lead = this.closest('.pa__list')?.querySelector('addon-film');
         const r = (lead || this).getBoundingClientRect();
         const vh = window.innerHeight || 800;
-        return clamp((vh - r.bottom) / Math.max(200, vh * 0.9 - r.height));
+        const p = clamp((vh - r.bottom) / Math.max(200, vh * 0.9 - r.height));
+        // Desktop: the films after the first trail it very slightly (start a touch later, finish
+        // together)
+        if (lead && lead !== this && DESKTOP.matches) return clamp((p - FOLLOW_LAG) / (1 - FOLLOW_LAG));
+        return p;
       }
 
       // Popup: from the first frame to the last, after the popup has settled in; every film starts
@@ -1069,9 +1078,18 @@
 
       kick() {
         if (this.frame) return;
-        const step = () => {
+        let last = 0;
+        const step = (now) => {
           const goal = this.target();
-          this.shown += (goal - this.shown) * 0.14;
+          let move = (goal - this.shown) * 0.14;
+          // Desktop: a speed limit, so a fast wheel or trackpad flick still plays the film out
+          // rather than jumping through it (at most the whole film in MIN_RUN seconds)
+          if (DESKTOP.matches && last) {
+            const cap = (now - last) / (MIN_RUN * 1000);
+            move = Math.max(-cap, Math.min(cap, move));
+          }
+          last = now;
+          this.shown += move;
           if (Math.abs(goal - this.shown) < 0.0005) this.shown = goal;
           this.render(this.shown);
           this.frame = this.shown === goal ? 0 : requestAnimationFrame(step);
