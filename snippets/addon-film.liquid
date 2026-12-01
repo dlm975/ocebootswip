@@ -33,6 +33,14 @@
     endcomment
     assign min_run = 2.6
     comment
+      On the page: starts a little after the studs; the scissors (frames 0-250, 65% of the film)
+      get 40% more scroll (warp 0.65 of the film at 0.722 of its scroll) while the drop and landing
+      keep their pace, so the film takes 1.26x the studs' scroll in all
+    endcomment
+    assign start_lag = 0.06
+    assign span = 1.26
+    assign warp = '0.65:0.722'
+    comment
       The camera barely moves; the title settles from a touch larger over the first ~1.2 s
     endcomment
     assign zoom_end = 90
@@ -66,6 +74,9 @@
   data-title-from="{{ title_from }}"
   data-duration="3.6"
   data-min-run="{{ min_run }}"
+  {%- if start_lag %} data-start-lag="{{ start_lag }}"{% endif -%}
+  {%- if span %} data-span="{{ span }}"{% endif -%}
+  {%- if warp %} data-warp="{{ warp }}"{% endif %}
 >
   <img
     class="addon-film__poster"

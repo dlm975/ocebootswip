@@ -962,6 +962,10 @@
         this.titleFrom = Number(this.dataset.titleFrom) || 1;
         // Desktop speed limit: the whole film takes at least this long however fast the scroll
         this.minRun = Number(this.dataset.minRun) || MIN_RUN;
+        // Page: how much later than the first film this one starts, and how much more scroll it takes
+        this.startLag = Number(this.dataset.startLag) || 0;
+        this.span = Number(this.dataset.span) || 1;
+        this.warp = this.dataset.warp ? this.dataset.warp.split(':').map(Number) : null;
         // In the popup every film plays through in the same time, so they finish together
         this.duration = (Number(this.dataset.duration) || 3.6) * 1000;
         this.pop = this.closest('[data-pa-pop]');
@@ -1052,9 +1056,12 @@
         const r = (lead || this).getBoundingClientRect();
         const vh = window.innerHeight || 800;
         const raw = (vh - r.bottom) / Math.max(200, vh * 0.9 - r.height);
-        // Desktop: the films after the first trail it very slightly, at the same pace (start a
-        // touch later and finish a touch later in the scroll, never catching up faster)
-        if (lead && lead !== this && DESKTOP.matches) return clamp(raw - FOLLOW_LAG);
+        // The films after the first trail it slightly (start a touch later; the desktop lag is a
+        // little more), and a film can take a longer stretch of scroll than the studs (span)
+        if (lead && lead !== this) {
+          const lag = this.startLag + (DESKTOP.matches ? FOLLOW_LAG : 0);
+          return clamp((raw - lag) / this.span);
+        }
         return clamp(raw);
       }
 
@@ -1108,8 +1115,16 @@
         return null;
       }
 
+      // On the page, scroll progress to film position: a film can spend more of its scroll on one
+      // part (the sock's scissors) via data-warp="film:scroll", e.g. "0.65:0.72"
+      warped(p) {
+        if (this.pop || !this.warp) return p;
+        const [fk, pk] = this.warp;
+        return p <= pk ? (p / pk) * fk : fk + ((p - pk) / (1 - pk)) * (1 - fk);
+      }
+
       render(p) {
-        const f = p * this.last;
+        const f = this.warped(p) * this.last;
         const i = Math.round(f);
         const z = this.still ? 1 : easeOutCubic(clamp(f / this.zoomEnd));
         this.label.style.transform = `scale(${this.titleFrom + (1 - this.titleFrom) * z})`;
