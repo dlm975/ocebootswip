@@ -196,12 +196,13 @@
           </a>
           {%- if has_film and can_add -%}
             {%- comment -%}
-              Always on, in the picture's bottom-right corner (outside its link): the one box neither
-              film ever enters (the studs' tube, studs and cap; the sock's boot and scissors). The button is a bigger, invisible tap area;
+              Always on, in the one corner of the picture its film never enters (outside the
+              picture's link): bottom-right for the studs (the tube, studs and cap), bottom-left
+              under the title for the sock (the boot and scissors). The button is a bigger, invisible tap area;
               the foil pill inside is what shows. The add-on's only Add to cart (data-pa-add,
               handled like the others)
             {%- endcomment -%}
-            <button type="button" class="addon-film__add" data-pa-add data-variant-id="{{ variant.id }}" aria-label="Add {{ item.title | escape }} to cart">
+            <button type="button" class="addon-film__add{% if is_sock %} addon-film__add--left{% endif %}" data-pa-add data-variant-id="{{ variant.id }}" aria-label="Add {{ item.title | escape }} to cart">
               <span class="addon-film__pill oce-disk">
                 {%- render 'gicon', name: 'shopping_cart', class: 'addon-film__add-icon' -%}
                 <span data-pa-add-text>Add</span>
@@ -797,6 +798,12 @@
        foil layers to its curve once it has a filter, which showed square corners */
     filter: drop-shadow(0 3px 6px rgb(90 70 190 / 0.35)) drop-shadow(0 1px 1px rgb(40 30 100 / 0.25));
     transition: filter 0.2s ease;
+  }
+
+  /* The sock's: bottom-left, lined up with the title (its boot stays right of ~31% of the width) */
+  .addon-film__add--left {
+    right: auto;
+    left: calc(7% - var(--sf-pad));
   }
 
   /* Added from the popup: the pill says so and stops responding */

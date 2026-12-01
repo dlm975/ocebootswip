@@ -10,10 +10,10 @@
     pile. assets/stud-film-000..256 (black, Nike) and stud-film-adidas-000..256 (the same footage
     recoloured green). The 24fps clip with two optical-flow in-betweens per frame.
     docs/stud-spill/README.md.
-  - sock (241 frames): the boot floats, scissors snip round the sock collar, the cut edge frays,
+  - sock (257 frames): the boot floats, small scissors snip through the base of the sock collar,
     the collar lifts away, the boot drops and lands as the low-cut version with a clean edge.
-    assets/sock-film-000..240: a Higgsfield clip (Seedance, first and last frames pinned) with one
-    optical-flow in-between per frame (docs/sock-conversion/README.md).
+    assets/sock-film-000..256: a Higgsfield clip with one optical-flow in-between per frame, its
+    backdrop flattened to white (docs/sock-conversion/README.md).
 
   @param {string} kind - 'studs' or 'sock'
   @param {string} [brand] - Studs: the brand for the title ('Nike', 'Adidas')
@@ -25,7 +25,7 @@
     assign set = 'sock-film-'
     assign title_html = 'Sock<br>Conversion:'
     assign alt = 'A boot with a sock collar has the collar cut off with scissors and lands as a low-cut boot'
-    assign last = 240
+    assign last = 256
     assign fps = 48
     comment
       The camera eases back a little over the first 2.5 seconds (frames 0-60), so the title only

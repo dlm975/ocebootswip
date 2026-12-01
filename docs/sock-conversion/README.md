@@ -6,27 +6,29 @@ knit frays with loose threads, the severed collar lifts off and leaves the frame
 then the boot drops and lands firmly on the floor as the low-cut version, the fray settled into a
 clean finished edge (the client's cut photo).
 
-## Footage (take 2, 1 Dec 2026)
+## Footage (take 3, 1 Dec 2026)
 - Higgsfield, Seedance 2.5, omni_reference, 6 s, 1080p, no audio (96 credits; job
-  709a2ea8-988b-4fef-8d90-fc8497468639). First and last frames pinned (`start.png` / `end.png`, the
-  earlier motion preview's `render(0)` / `render(1)`, whitened with `whiten.py`), plus two of the
-  client's photos of this exact boot as image references.
-- Asked for: crisp white knit in neutral light; small scissors fully in frame from the first frame;
-  only a very slight soft fluff on the cut (take 1's long frayed threads were too much); collar lifts
-  away out of frame; boot drops and lands with a clean finished edge.
-- Post, per frame: background lifted to white (curves 0.935 -> 1), 1024x576; `whiten.py` takes any
-  yellow/cream cast out of the knit; tone lift `curves=0/0 0.2/0.17 0.5/0.62 0.75/0.88 0.92/0.955 1/1`
-  + saturation 1.1 so the knit reads crisp white (the floor shadow kept); `clean_bg.py` snaps the
-  near-white vignette to pure white. Frames 0-120 kept (still after ~5 s), one optical-flow
-  in-between per frame (`docs/stud-spill/interp_dis.py`, factor 2) -> 241 frames
-  `assets/sock-film-000..240.webp` (WebP q68, ~3.7 MB).
+  c8246c52-6853-4fea-966e-7159d1c5cc9e). Asked for: bright, even high-key studio light (no dark heel),
+  crisp white knit, small scissors in frame from the first frame that visibly open and close and bite
+  through the base of the collar, a very slight fluff on the cut, the collar lifting off only once
+  cut, then the drop and a clean landing. The model followed the client's medial-side reference
+  photo, so the boot faces right (its medial side) rather than the pinned first/last frames.
+  (Takes 1 and 2 are in the client's Higgsfield account: 1 had long frayed threads and a cream boot,
+  2 had dull, grey lighting.)
+- Post, per frame: `flatfield.py` divides out the studio backdrop (vignette, horizon) estimated from
+  all frames, so the backdrop is pure white and the contact shadow stays; `whiten.py` removes any
+  cream cast from the knit; tone `curves=0/0 0.25/0.23 0.5/0.57 0.75/0.87 0.92/0.965 1/1` +
+  saturation 1.05; frames 0-128 kept (still after ~5.3 s); one optical-flow in-between per frame
+  (`docs/stud-spill/interp_dis.py`, factor 2); `clean_bg.py` snaps near-white to white; then the
+  picture is scaled to 85% and moved right 14% so the boot stays clear of the live title.
+  -> 257 frames `assets/sock-film-000..256.webp` (WebP q68, ~2.2 MB).
 
 ## On the page
 - `snippets/addon-film.liquid` (kind 'sock'): scrubbed by scroll like the studs; in the add-ons popup
   it plays once on open at 48 fps (about 5 s). Title "Sock / Conversion:" scales 1.08 -> 1 over
-  frames 0–60.
-- Add to cart: bottom-right like the studs. Over all 241 frames nothing enters the bottom-right box
-  (22% wide, 15% high).
+  frames 0–60 (the boot only brushes the title's box for a moment during the bounce).
+- Add to cart: bottom-left, lined up with the title. Over all 257 frames nothing enters that box
+  (x 7–31%, y 81–96%).
 
 ## Earlier version
 The first take was a drawn/cut-out motion (`build.py`, `split.py`, `geom.json`, `render_all.js`): photo
