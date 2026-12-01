@@ -411,7 +411,7 @@
     // "Swipe through boots in US 9½" once a size is known
     function sizeLine() {
       const guess = sizeGuess();
-      if (guess) el.querySelector('[data-bm-nudge-sub]').textContent = 'Swipe through boots in ' + guess.system + ' ' + guess.key.replace('.5', '½');
+      if (guess) el.querySelector('[data-bm-nudge-sub]').textContent = 'Swipe through boots in ' + guess.system + '\u00a0' + guess.key.replace('.5', '½');
     }
 
     function show() {
