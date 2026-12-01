@@ -23,12 +23,12 @@ clean finished edge (the client's cut photo).
   picture is mirrored (toe to the left, as in the client's photos; the small "AIR ZOOM" print reads
   backwards) and zoomed 1.2x about a point right of centre (frame centre moved to 68% / 54%), so the
   boot is big, stays clear of the live title but for a few light touches, and leaves the bottom-left
-  corner free for the button. -> 385 frames `assets/sock-film-000..384.webp` (WebP q66), played at
-  72 fps in the popup.
+  corner free for the button. -> 385 frames `assets/sock-film-000..384.webp` (WebP q66). In the
+  popup it plays in 3.6 s, the same as the studs (about 107 fps).
 
 ## On the page
 - `snippets/addon-film.liquid` (kind 'sock'): scrubbed by scroll like the studs; in the add-ons popup
-  it plays once on open at 48 fps (about 5 s). Title "Sock / Conversion:" scales 1.08 -> 1 over
+  it plays once on open in 3.6 s, like the studs. Title "Sock / Conversion:" scales 1.08 -> 1 over
   frames 0–60 (the boot only brushes the title's box for a moment during the bounce).
 - Add to cart: bottom-left, lined up with the title. Over all 385 frames nothing enters that box
   (x 7–31%, y 81–96%).

@@ -936,7 +936,7 @@
   /* An add-on's film (snippets/addon-film.liquid: the studs, the sock conversion). On the page the
      scroll position picks the frame, smoothed (lerp 0.14 per animation frame) so a flick still
      glides; 257 frames over ~0.4 of a screen, under 2px of scroll per frame. In the popup it plays
-     through once when the popup opens ('pa:pop-open'), at the frames' own rate. The frames load once
+     through once when the popup opens ('pa:pop-open'), each in the same 3.6 s. The frames load once
      the tile is within a screen of view: ends first, then coarse to fine, and until a frame is in,
      the nearest loaded one stands in. Reduced motion: the last frame, still. */
   if (!customElements.get('addon-film')) {
@@ -954,8 +954,8 @@
         // The frames of the camera's pull-back, over which the title shrinks from titleFrom to 1
         this.zoomEnd = Number(this.dataset.zoomEnd) || 1;
         this.titleFrom = Number(this.dataset.titleFrom) || 1;
-        // In the popup a film plays at its frames' own rate
-        this.fps = Number(this.dataset.fps) || 60;
+        // In the popup every film plays through in the same time, so they finish together
+        this.duration = (Number(this.dataset.duration) || 3.6) * 1000;
         this.pop = this.closest('[data-pa-pop]');
         this.imgs = new Array(this.urls.length);
         this.still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1051,7 +1051,7 @@
         this.shown = 0;
         this.drawn = -1;
         this.render(0);
-        const dur = (this.last / this.fps) * 1000;
+        const dur = this.duration;
         const delay = 450;
         let t0 = 0;
         const step = (now) => {

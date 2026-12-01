@@ -2,7 +2,8 @@
   An add-on's picture (16:9) as a short film drawn on a canvas, frame by frame, with the title as
   live text over it that shrinks with the camera's pull-back. Behaviour: the <addon-film> element in
   blocks/product-addons.liquid. On the product page the scroll position picks the frame (scrolling
-  back runs it in reverse); in the add-ons popup it simply plays once when the popup opens. With
+  back runs it in reverse); in the add-ons popup it simply plays once when the popup opens, every film in the same
+  3.6 s (the studs' natural length) so they finish together. With
   reduced motion it shows the last frame.
 
   Films (1024x576 WebP frames):
@@ -26,7 +27,6 @@
     assign title_html = 'Sock<br>Conversion:'
     assign alt = 'A boot with a sock collar has the collar cut off with scissors and lands as a low-cut boot'
     assign last = 384
-    assign fps = 72
     comment
       The camera barely moves; the title settles from a touch larger over the first ~1.2 s
     endcomment
@@ -41,7 +41,6 @@
     assign title_html = title_1 | append: '<br>Studs:'
     assign alt = title_1 | append: ' studs pouring out of a test tube'
     assign last = 256
-    assign fps = 72
     assign zoom_end = 66
     assign title_from = 1.35
   endif
@@ -59,7 +58,7 @@
   data-frames="{{ frames | strip }}"
   data-zoom-end="{{ zoom_end }}"
   data-title-from="{{ title_from }}"
-  data-fps="{{ fps }}"
+  data-duration="3.6"
 >
   <img
     class="addon-film__poster"
