@@ -159,6 +159,13 @@
         {% assign attributes = '' %}
         {% capture slideshow_children %}
           {%- render 'product-media', media: media, sizes: sizes, loading: loading, preview_image_only: true, alt_fallback: product.title -%}
+          {%- comment -%}
+            A product whose main media is a video: the card plays it, muted and looping, over its
+            poster (the accessories' films). Reduced motion keeps the poster (card-video, base.css)
+          {%- endcomment -%}
+          {%- if forloop.first and media.media_type == 'video' -%}
+            {{ media | video_tag: image_size: '1000x', autoplay: true, loop: true, muted: true, controls: false, preload: 'auto', class: 'card-video', aria-hidden: 'true' }}
+          {%- endif -%}
         {% endcapture %}
         {% capture class %}
           product-media-container media-fit product-media-container--{{ media.media_type }}{% if constrain_to_viewport %} constrain-height{% endif %}

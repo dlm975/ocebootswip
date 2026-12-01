@@ -4814,3 +4814,24 @@ html.wlq-open {
 .facets .size-facet__chip:disabled {
   opacity: 0.25;
 }
+
+/* A product card whose main media is a video (snippets/card-gallery.liquid): the film plays over its
+   poster, filling the card's picture the same way the poster does */
+.product-media-container .card-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.product-media-container.media-fit .card-video {
+  object-fit: var(--product-media-fit, cover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .product-media-container .card-video {
+    display: none;
+  }
+}
