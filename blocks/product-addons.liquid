@@ -946,7 +946,7 @@
     // the films after the first (the sock) trailing it by a hair
     const DESKTOP = window.matchMedia('(min-width: 750px)');
     const MIN_RUN = 1.8; // default; a film can ask for longer (data-min-run: the sock 2.6)
-    const FOLLOW_LAG = 0.05;
+    const FOLLOW_LAG = 0.14; // desktop: extra start delay for the films after the first (the sock)
     const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
 
     class AddonFilm extends HTMLElement {
