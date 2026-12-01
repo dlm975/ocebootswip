@@ -110,9 +110,10 @@
     height: 40px;
   }
 
-  .bm-nudge__mark > * {
-    width: 100%;
-    height: 100%;
+  /* the logo keeps its own shape (its foil is masked to it): sized by height */
+  .bm-nudge__mark .menu-bm-mark {
+    width: auto;
+    height: 38px;
   }
 
   .bm-nudge__text {
@@ -280,6 +281,7 @@
       if (!label || !SIZE.test(label)) return;
       visit.size = label;
       saveVisit();
+      if (!el.hidden) sizeLine();
     };
     document.addEventListener('click', (event) => {
       const pick = event.target instanceof Element ? event.target.closest('[data-value]') : null;
@@ -406,12 +408,16 @@
       el.style.setProperty('--bm-nudge-lift', Math.max(0, h) + 'px');
     }
 
+    // "Swipe through boots in US 9½" once a size is known
+    function sizeLine() {
+      const guess = sizeGuess();
+      if (guess) el.querySelector('[data-bm-nudge-sub]').textContent = 'Swipe through boots in ' + guess.system + ' ' + guess.key.replace('.5', '½');
+    }
+
     function show() {
       visit.shown = true;
       saveVisit();
-      const guess = sizeGuess();
-      const sub = el.querySelector('[data-bm-nudge-sub]');
-      if (guess) sub.textContent = 'Swipe through boots in ' + guess.system + ' ' + guess.key.replace('.5', '½');
+      sizeLine();
       lift();
       el.hidden = false;
       publish('shown', { boots: visit.boots.length, looks: visit.looks.length });
