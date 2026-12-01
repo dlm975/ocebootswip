@@ -28,6 +28,11 @@
     assign alt = 'A boot with a sock collar has the collar cut off with scissors and lands as a low-cut boot'
     assign last = 384
     comment
+      More happens per scroll than in the studs, so on desktop its speed limit is lower (it takes
+      at least 2.6 s however fast the scroll)
+    endcomment
+    assign min_run = 2.6
+    comment
       The camera barely moves; the title settles from a touch larger over the first ~1.2 s
     endcomment
     assign zoom_end = 90
@@ -41,6 +46,7 @@
     assign title_html = title_1 | append: '<br>Studs:'
     assign alt = title_1 | append: ' studs pouring out of a test tube'
     assign last = 256
+    assign min_run = 1.8
     assign zoom_end = 66
     assign title_from = 1.35
   endif
@@ -59,6 +65,7 @@
   data-zoom-end="{{ zoom_end }}"
   data-title-from="{{ title_from }}"
   data-duration="3.6"
+  data-min-run="{{ min_run }}"
 >
   <img
     class="addon-film__poster"

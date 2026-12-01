@@ -945,7 +945,7 @@
     // Desktop only (the theme's 750px breakpoint): a speed limit on scrolling through a film, and
     // the films after the first (the sock) trailing it by a hair
     const DESKTOP = window.matchMedia('(min-width: 750px)');
-    const MIN_RUN = 1.8;
+    const MIN_RUN = 1.8; // default; a film can ask for longer (data-min-run: the sock 2.6)
     const FOLLOW_LAG = 0.05;
     const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
 
@@ -960,6 +960,8 @@
         // The frames of the camera's pull-back, over which the title shrinks from titleFrom to 1
         this.zoomEnd = Number(this.dataset.zoomEnd) || 1;
         this.titleFrom = Number(this.dataset.titleFrom) || 1;
+        // Desktop speed limit: the whole film takes at least this long however fast the scroll
+        this.minRun = Number(this.dataset.minRun) || MIN_RUN;
         // In the popup every film plays through in the same time, so they finish together
         this.duration = (Number(this.dataset.duration) || 3.6) * 1000;
         this.pop = this.closest('[data-pa-pop]');
@@ -1049,11 +1051,11 @@
         const lead = this.closest('.pa__list')?.querySelector('addon-film');
         const r = (lead || this).getBoundingClientRect();
         const vh = window.innerHeight || 800;
-        const p = clamp((vh - r.bottom) / Math.max(200, vh * 0.9 - r.height));
-        // Desktop: the films after the first trail it very slightly (start a touch later, finish
-        // together)
-        if (lead && lead !== this && DESKTOP.matches) return clamp((p - FOLLOW_LAG) / (1 - FOLLOW_LAG));
-        return p;
+        const raw = (vh - r.bottom) / Math.max(200, vh * 0.9 - r.height);
+        // Desktop: the films after the first trail it very slightly, at the same pace (start a
+        // touch later and finish a touch later in the scroll, never catching up faster)
+        if (lead && lead !== this && DESKTOP.matches) return clamp(raw - FOLLOW_LAG);
+        return clamp(raw);
       }
 
       // Popup: from the first frame to the last, after the popup has settled in; every film starts
@@ -1085,7 +1087,7 @@
           // Desktop: a speed limit, so a fast wheel or trackpad flick still plays the film out
           // rather than jumping through it (at most the whole film in MIN_RUN seconds)
           if (DESKTOP.matches && last) {
-            const cap = (now - last) / (MIN_RUN * 1000);
+            const cap = (now - last) / (this.minRun * 1000);
             move = Math.max(-cap, Math.min(cap, move));
           }
           last = now;
