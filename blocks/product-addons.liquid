@@ -936,11 +936,14 @@
   /* An add-on's film (snippets/addon-film.liquid: the studs, the sock conversion). On the page the
      scroll position picks the frame, smoothed (lerp 0.14 per animation frame) so a flick still
      glides; 257 frames over ~0.4 of a screen, under 2px of scroll per frame. In the popup it plays
-     through once when the popup opens ('pa:pop-open'), each in the same 3.6 s. The frames load once
+     through once when the popup opens ('pa:pop-open'), each in the same 3.6 s, each starting half a
+     second after the one above it. The frames load once
      the tile is within a screen of view: ends first, then coarse to fine, and until a frame is in,
      the nearest loaded one stands in. Reduced motion: the last frame, still. */
   if (!customElements.get('addon-film')) {
     const clamp = (v) => Math.min(1, Math.max(0, v));
+    // In the popup each film starts this long after the one above it
+    const STAGGER = 500;
     const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
 
     class AddonFilm extends HTMLElement {
@@ -1044,15 +1047,17 @@
         return clamp((vh - r.bottom) / Math.max(200, vh * 0.9 - r.height));
       }
 
-      // Popup: from the first frame to the last at the film's own rate, after the popup has
-      // settled in; frames still loading are stood in for by the nearest loaded one
+      // Popup: from the first frame to the last, after the popup has settled in. Films play one
+      // just after another, top to bottom (each a beat after the one above), not all at once.
+      // Frames still loading are stood in for by the nearest loaded one
       play() {
         cancelAnimationFrame(this.frame);
         this.shown = 0;
         this.drawn = -1;
         this.render(0);
         const dur = this.duration;
-        const delay = 450;
+        const order = [...this.pop.querySelectorAll('addon-film')].indexOf(this);
+        const delay = 450 + Math.max(0, order) * STAGGER;
         let t0 = 0;
         const step = (now) => {
           if (!t0) t0 = now;
