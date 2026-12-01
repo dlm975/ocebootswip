@@ -534,7 +534,7 @@
             {%- endfor -%}
           {% endif %}
 
-          {%- comment -%} The Boot Match game: opens it on the home page (or goes there and opens it) {%- endcomment -%}
+          {%- comment -%} The Tinder game: opens it on the home page (or goes there and opens it) {%- endcomment -%}
           <li
             class="menu-drawer__list-item{% if block.settings.drawer_dividers %} menu-drawer__list-item--divider{% endif %}"
             style="--menu-drawer-animation-index: {{ animation_index | plus: 1 }};"
@@ -633,7 +633,7 @@
 </header-drawer>
 
 {% stylesheet %}
-  /* The Boot Match menu item: the logo beside the name */
+  /* The Tinder menu item: the logo beside the name */
   .menu-drawer__menu-item.menu-drawer__menu-item--bm {
     justify-content: flex-start;
     gap: 12px;
@@ -643,7 +643,7 @@
     width: 0.85em;
   }
 
-  /* Boot Match in the menus: the game's bold title type and its iridescent logo */
+  /* Tinder in the menus: the game's bold title type and its iridescent logo */
   :is(.menu-list__link-title, .menu-drawer__menu-item-text).menu-item--bm {
     font-family: var(--font-heading--family);
     font-weight: 800;

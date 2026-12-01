@@ -11,7 +11,7 @@ its structure. Descriptions are condensed from each file's own doc comment.
 5. Product cards and product page
 6. Cart
 7. Wishlist
-8. Boot Match (the swipe game)
+8. Tinder (the swipe game)
 9. Patterns that repeat across components
 
 ---
@@ -126,7 +126,7 @@ to the product page, not to any add-ons popup that opened it.
 (`sections/wishlist-card.liquid`); Buy opens a mini product page (`sections/wishlist-quickview.liquid`)
 in a dialog with its own scrim while the page stays still.
 
-## 8. Boot Match ("OCEBOOTS Tinder")
+## 8. Tinder ("OCEBOOTS Tinder")
 
 `sections/boot-match.liquid` (home page), menu item in both menus
 (`snippets/boot-match-menu-mark.liquid` for its iridescent logo). Visual language:
@@ -149,10 +149,10 @@ in a dialog with its own scrim while the page stays still.
 
 ## 9. Patterns that repeat
 
-- **Blur the siblings** to focus one choice (drill menus, size systems, Boot Match size step).
+- **Blur the siblings** to focus one choice (drill menus, size systems, Tinder size step).
 - **Big bold type as the control** instead of boxes and checkboxes (menus, filters, silos).
 - **Ink pill = selected** (sizes, variant pills); underline = selected text option.
 - **Counts** beside names in a small muted size.
 - **Rounded white cards on a mist or dark ground** for products.
 - **Foil on the one most important action**, never on decoration.
-- **White sheet + blur** for search; **dark scrim + blur** for immersive modes (Boot Match).
+- **White sheet + blur** for search; **dark scrim + blur** for immersive modes (Tinder).

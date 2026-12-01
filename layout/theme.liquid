@@ -104,7 +104,7 @@
       {% render 'quick-add-modal' %}
     {% endif %}
 
-    {%- comment -%} The delayed Boot Match prompt: not where people check out or sign in {%- endcomment -%}
+    {%- comment -%} The delayed Tinder prompt: not where people check out or sign in {%- endcomment -%}
     {%- unless template.name == 'cart' or template.name == 'password' or template.directory == 'customers' or template.name == 'gift_card' -%}
       {%- render 'boot-match-nudge' -%}
     {%- endunless -%}

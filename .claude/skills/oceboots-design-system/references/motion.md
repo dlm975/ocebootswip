@@ -24,7 +24,7 @@
 | Filter chips / size switch | colours 0.18–0.2s ease |
 | Foil drift | 14s (rims, fills), 16s (disks), 24s (disk back layer), all linear, infinite |
 | Key glint | every 4.5s `cubic-bezier(0.45, 0, 0.25, 1)`; once on hover over 1.8s |
-| Boot Match window | opens: scale 0.86 → 1 and fade in, 0.45s, from its centre; closes: scale 0.94 and fade, 0.2s |
+| Tinder window | opens: scale 0.86 → 1 and fade in, 0.45s, from its centre; closes: scale 0.94 and fade, 0.2s |
 
 In Motion, write the house curve as `ease: [0.3, 0.7, 0.3, 1]`. For playful pops use
 `{ type: spring, visualDuration: 0.3–0.45, bounce: 0.3–0.45 }`; for a premium, no-wobble settle
@@ -44,7 +44,7 @@ Every animation should meet it, first time, so it never needs revisiting:
 
 ## Lessons from this theme (what broke, and the fix)
 
-- **Animating `backdrop-filter` is expensive** and made Boot Match judder on phones. Animate the
+- **Animating `backdrop-filter` is expensive** and made Tinder judder on phones. Animate the
   scrim's opacity only; add the blur when the window has settled (an `.is-settled` class with a
   short linear blur transition).
 - **iPhone rubber-banding drags the top layer.** While a full-screen dialog is open, pin the page:
@@ -52,7 +52,7 @@ Every animation should meet it, first time, so it never needs revisiting:
   (guard against double-locking).
 - **Translating by `calc(100% + 40px)` from off-screen** caused a visible jump on iPhone; opening
   by **scaling from the centre** (no measuring) is smooth.
-- **Hand-offs between overlays** (Boot Match welcome → game): use the same scrim values in both and
+- **Hand-offs between overlays** (Tinder welcome → game): use the same scrim values in both and
   swap them in the same frame so nothing flashes.
 - **Blur the siblings** rather than hiding them when one choice is focused; it keeps context.
 - Animate `transform` and `opacity`; avoid animating layout properties except eased heights.

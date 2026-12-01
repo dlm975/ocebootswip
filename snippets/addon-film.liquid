@@ -77,7 +77,7 @@
   {%- if start_lag %} data-start-lag="{{ start_lag }}"{% endif -%}
   {%- if span %} data-span="{{ span }}"{% endif -%}
   {%- if warp %} data-warp="{{ warp }}"{% endif -%}
-  {%- if kind == 'sock' %} data-play-on-stop{% endif %}
+  {%- comment %} every film plays on by itself once the scroll slows or stops part-way {% endcomment %} data-play-on-stop
 >
   <img
     class="addon-film__poster"

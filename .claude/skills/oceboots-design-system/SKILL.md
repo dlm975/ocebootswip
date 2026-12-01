@@ -1,6 +1,6 @@
 ---
 name: oceboots-design-system
-description: The OCEBOOTS website design system (Shopify Horizon theme in this repo) — brand palette and colour schemes, Inter Display typography and weights, the iridescent foil finish (oce-holo.webp), the 3D foil "key" buy buttons and foil disks, the Super Like gold, sale/price styling, Google Material Symbols icons, Motion animation rules and house timing, component patterns (menus, drill-downs, cards, cart, filters, search, Boot Match) and copy rules. Use this skill whenever you design, build, restyle, review or extend anything for oceboots.com or this theme — a new section, snippet, block, popup, email graphic, social graphic, launch video or mock-up — or when someone asks "what colour / font / weight / radius / animation does the site use", even if they don't say "design system". Also use it before changing CSS in assets/base.css, snippets/brand-typography.liquid or snippets/theme-styles-variables.liquid.
+description: The OCEBOOTS website design system (Shopify Horizon theme in this repo) — brand palette and colour schemes, Inter Display typography and weights, the iridescent foil finish (oce-holo.webp), the 3D foil "key" buy buttons and foil disks, the Super Like gold, sale/price styling, Google Material Symbols icons, Motion animation rules and house timing, component patterns (menus, drill-downs, cards, cart, filters, search, Tinder) and copy rules. Use this skill whenever you design, build, restyle, review or extend anything for oceboots.com or this theme — a new section, snippet, block, popup, email graphic, social graphic, launch video or mock-up — or when someone asks "what colour / font / weight / radius / animation does the site use", even if they don't say "design system". Also use it before changing CSS in assets/base.css, snippets/brand-typography.liquid or snippets/theme-styles-variables.liquid.
 ---
 
 # OCEBOOTS design system
@@ -9,8 +9,8 @@ OCEBOOTS sells new and pre-owned elite football boots (Auckland, New Zealand; sh
 The site is a heavily customised Shopify **Horizon** theme. The look: clean white pages, near-black
 ink, big bold upright **Inter Display** headings in mixed case, product photos on white, and one
 signature finish — a drifting **iridescent liquid foil** — used sparingly on the things that matter
-(buy buttons, round arrow "coins", progress fills, the Boot Match flame). Gold appears only for the
-Boot Match **Super Like**. Red is reserved for sale. Green means trust and success.
+(buy buttons, round arrow "coins", progress fills, the Tinder flame). Gold appears only for the
+Tinder **Super Like**. Red is reserved for sale. Green means trust and success.
 
 Everything below was read from the code. When this file and the code disagree, the code wins —
 check the source file named next to each rule, then fix this skill.
@@ -45,7 +45,7 @@ Read `references/motion.md` before writing any animation.
   progress, "unlocked", ticks, quick add (scheme 6), secondary buttons in scheme 1.
 - **Sale red `#E8323C`** is the only red: the "Sale" menu item, "% off" text on cards and the
   product page, "Sale:" price label. It is a literal hex in CSS, not a variable.
-- **Gold** is only for the Boot Match Super Like (gradient in `references/tokens.md`). Don't use gold
+- **Gold** is only for the Tinder Super Like (gradient in `references/tokens.md`). Don't use gold
   for anything else; it would dilute what the Super Like means.
 - **Iridescent foil** is a texture, not a colour: `assets/oce-holo.webp` over lilac `#C9C6F5`.
   Never imitate it with a CSS rainbow gradient — use the texture.
@@ -56,7 +56,7 @@ Read `references/motion.md` before writing any animation.
 - **Upright and mixed case only.** `brand-typography.liquid` forces `font-style: normal` and
   `text-transform: none` on every element (except the classic BFSALE badge), and sets
   `font-synthesis: none`. So "uppercase" options in the theme editor have no effect — if you need
-  capitals, type them (e.g. the Boot Match intro "FIND YOUR PERFECT BOOT").
+  capitals, type them (e.g. the Tinder intro "FIND YOUR PERFECT BOOT").
 - Headings: hero/page **h1 750**, `-0.04em`, line-height `0.95`; product title **750**, `-0.03em`,
   1.02, 27px; h2/h3 **700** `-0.02em`; h4/h5 **650** `-0.01em`; h6 **560**. Buttons **560**.
   Body **400**, 15px, line-height 1.55. Size buttons/variant pills **480**, tabular figures.
@@ -85,7 +85,7 @@ Read `references/motion.md` before writing any animation.
   press drops the face onto its edge. Disabled = flat 10% ink, no foil. Selectors in
   `assets/base.css` — add a new buy button to that `:is(...)` list instead of restyling it.
 - **Foil disk / coin** `.oce-disk` (also `.popcat__arrow`): round lens of foil with highlights; used
-  for round arrows, the Boot Match launcher and its "love" button.
+  for round arrows, the Tinder launcher and its "love" button.
 - **Foil fill** `.oce-foil-fill`: a strip of foil for progress bars.
 - **Stars** `.oce-stars`: five Material stars masked in green (`--oce-star` sets the height).
 - All foil animations stop under `prefers-reduced-motion`.
@@ -138,7 +138,7 @@ that have worked (and failed) are in `references/motion.md`.
 ## For off-site work (social posts, launch videos, emails, mock-ups)
 - Fonts: Inter Display (opsz 32) at 750 for headlines (ExtraBold 800 is the punchier option);
   body Inter 400–600.
-- Dark brand backdrop used in the launch film and Boot Match: near-black `#07070A`–`#121212` with a
+- Dark brand backdrop used in the launch film and Tinder: near-black `#07070A`–`#121212` with a
   very soft, heavily blurred foil glow; white type; foil texture for "special" words; gold only for
   Super Like / reward moments; green for "love/like", red `#FF4D5E`-ish only for "pass" in the game.
 - Product imagery: boots on pure white, contained (not cropped), rounded white cards.

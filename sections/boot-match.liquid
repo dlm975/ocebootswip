@@ -1,5 +1,5 @@
 {%- doc -%}
-  Boot Match: a swipe game that finds a shopper their boot. A round button (the flame-and-ball
+  Tinder: a swipe game that finds a shopper their boot. A round button (the flame-and-ball
   mark) floats in the bottom-right corner; it opens a window that asks four things, then deals
   boots one at a time:
   1. Size: US, UK or EU (the same big type and number grid as the Shop by Size menu); one or more
@@ -18,7 +18,7 @@
   Super Like: one per shopper, unlocked by leaving an email address (in the welcome or from
   the star in the game). The boot they Super Like gets the reward (section setting, NZD; shown in
   the shopper's currency, rounded) with the discount code in the settings, claimed from the match
-  screen. Each email joins the store's customers (marketing consent, tagged boot-match and
+  screen. Each email joins the store's customers (marketing consent, tagged tinder and
   super-like). Email only: Shopify's theme sign-up form can't save a phone number to a customer.
 
   Welcome: on a shopper's first visit (or with ?bm-intro in the address), the page darkens and
@@ -48,7 +48,7 @@
 {%- endcapture -%}
 {%- liquid
   # Its name, as set in the theme editor
-  assign bm_full_name = section.settings.heading | strip | default: 'OCEBOOTS Match'
+  assign bm_full_name = section.settings.heading | strip | default: 'OCEBOOTS Tinder'
 
   # The silos to choose from: key (as the boots' gen: tags start), name, picture in Files
   assign bm_silos = 'nike-mercurial|Mercurial|Nike|silo-nike-mercurial.jpg,nike-phantom|Phantom|Nike|silo-nike-phantom.jpg,nike-tiempo|Tiempo|Nike|silo-nike-tiempo.jpg,nike-hypervenom|Hypervenom|Nike|silo-nike-hypervenom.jpg,nike-magista|Magista|Nike|silo-nike-magista.jpg,nike-ctr360|CTR360|Nike|silo-nike-ctr360.jpg,nike-total-90|Total 90|Nike|silo-nike-total-90.jpg,adidas-predator|Predator|Adidas|silo-adidas-predator.jpg,adidas-x|X|Adidas|silo-adidas-x.jpg,adidas-f50|F50|Adidas|silo-adidas-f50.jpg,adidas-copa|Copa|Adidas|silo-adidas-copa.jpg,adidas-nemeziz|Nemeziz|Adidas|silo-adidas-nemeziz.jpg,adidas-11pro|11Pro|Adidas|silo-adidas-11pro.jpg,adidas-ace|Ace|Adidas|silo-adidas-ace.jpg,puma-future|Future|Puma|silo-puma-future.jpg,puma-ultra|Ultra|Puma|silo-puma-ultra.jpg,puma-evopower|evoPOWER|Puma|silo-puma-evopower.jpg,mizuno-morelia|Morelia|Mizuno|silo-mizuno-morelia.jpg' | split: ','
@@ -388,7 +388,7 @@
         <div class="bm-intro__forms" hidden>
           {%- form 'customer', id: 'bm-signup-email' -%}
             <input type="hidden" name="return_to" value="/cart.js">
-            <input type="hidden" name="contact[tags]" value="boot-match,super-like,newsletter">
+            <input type="hidden" name="contact[tags]" value="tinder,super-like,newsletter">
             <input type="email" name="contact[email]" tabindex="-1" autocomplete="off">
           {%- endform -%}
           <iframe name="bm-signup-sink" title="Sign-up" tabindex="-1"></iframe>
@@ -2698,7 +2698,7 @@
 
     async function fetchPage(page) {
       const response = await fetch(root.dataset.feed + '&page=' + page, { credentials: 'same-origin' });
-      if (!response.ok) throw new Error('Boot Match feed: ' + response.status);
+      if (!response.ok) throw new Error('Tinder feed: ' + response.status);
       return response.json();
     }
 
@@ -3935,7 +3935,7 @@
     };
     ['pointerenter', 'touchstart', 'focus'].forEach((type) => launch.addEventListener(type, warm, { passive: true, once: true }));
 
-    // Hold the page still while Boot Match is open. Hiding overflow isn't enough on iPhone Safari:
+    // Hold the page still while Tinder is open. Hiding overflow isn't enough on iPhone Safari:
     // a swipe inside the window still scrolls (rubber-bands) the page behind, and Safari drags the
     // whole on-top layer with it. So the body is pinned where it is (position: fixed, offset by the
     // scroll), and put back exactly there on close.
@@ -4313,7 +4313,7 @@
 
 {% schema %}
 {
-  "name": "Boot Match",
+  "name": "Tinder",
   "tag": "section",
   "class": "boot-match-section",
   "settings": [
@@ -4324,7 +4324,7 @@
     {
       "type": "checkbox",
       "id": "enabled",
-      "label": "Show Boot Match",
+      "label": "Show Tinder",
       "default": true
     },
     {
@@ -4344,7 +4344,7 @@
       "type": "text",
       "id": "tip",
       "label": "First-visit hint beside the button",
-      "default": "Find your boot match"
+      "default": "Find your match on Tinder"
     },
     {
       "type": "header",
@@ -4383,7 +4383,7 @@
   ],
   "presets": [
     {
-      "name": "Boot Match"
+      "name": "Tinder"
     }
   ]
 }
