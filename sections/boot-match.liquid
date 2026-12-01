@@ -3976,6 +3976,9 @@
       if (fromIntro !== true) fromIntro = false;
       hideTip();
       if (dlg.open) return;
+      // When the game was last used (the delayed prompt, snippets/boot-match-nudge.liquid, rests a
+      // week after it)
+      store.set('oce-bm-last-open', String(Date.now()));
       // Everything is in place before the window shows, so nothing redraws while it moves
       if (screen !== 'play' && screen !== 'match') go('size', true);
       warm();
@@ -4335,7 +4338,7 @@
       "id": "heading",
       "label": "Name",
       "info": "Shown at the top of the window. Avoid other companies' brand names.",
-      "default": "OCEBOOTS Match"
+      "default": "OCEBOOTS Tinder"
     },
     {
       "type": "text",
