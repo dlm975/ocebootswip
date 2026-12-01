@@ -134,6 +134,12 @@
     assign selected_media = all_media | where: 'src', selected_variant_image
     assign other_media = all_media | reject: 'src', selected_variant_image
     assign all_media_sorted = selected_media | concat: other_media
+    # A product whose main media is a video (the accessories' films) leads with it, so the card plays it
+    if product.featured_media.media_type == 'video'
+      assign lead_media = all_media | where: 'id', product.featured_media.id
+      assign rest_media = all_media_sorted | reject: 'id', product.featured_media.id
+      assign all_media_sorted = lead_media | concat: rest_media
+    endif
     # Check if there are generic media that are not variant images
     assign has_generic_media = false
     if all_media_sorted.size > variant_images.size
