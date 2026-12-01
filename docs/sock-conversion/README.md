@@ -19,15 +19,18 @@ clean finished edge (the client's cut photo).
   all frames, so the backdrop is pure white and the contact shadow stays; `whiten.py` removes any
   cream cast from the knit; tone `curves=0/0 0.25/0.23 0.5/0.57 0.75/0.87 0.92/0.965 1/1` +
   saturation 1.05; frames 0-128 kept (still after ~5.3 s); one optical-flow in-between per frame
-  (`docs/stud-spill/interp_dis.py`, factor 2); `clean_bg.py` snaps near-white to white; then the
-  picture is scaled to 85% and moved right 14% so the boot stays clear of the live title.
-  -> 257 frames `assets/sock-film-000..256.webp` (WebP q68, ~2.2 MB).
+  (`docs/stud-spill/interp_dis.py`, factor 3); `clean_bg.py` snaps near-white to white; then the
+  picture is mirrored (toe to the left, as in the client's photos; the small "AIR ZOOM" print reads
+  backwards) and zoomed 1.2x about a point right of centre (frame centre moved to 68% / 54%), so the
+  boot is big, stays clear of the live title but for a few light touches, and leaves the bottom-left
+  corner free for the button. -> 385 frames `assets/sock-film-000..384.webp` (WebP q66), played at
+  72 fps in the popup.
 
 ## On the page
 - `snippets/addon-film.liquid` (kind 'sock'): scrubbed by scroll like the studs; in the add-ons popup
   it plays once on open at 48 fps (about 5 s). Title "Sock / Conversion:" scales 1.08 -> 1 over
   frames 0–60 (the boot only brushes the title's box for a moment during the bounce).
-- Add to cart: bottom-left, lined up with the title. Over all 257 frames nothing enters that box
+- Add to cart: bottom-left, lined up with the title. Over all 385 frames nothing enters that box
   (x 7–31%, y 81–96%).
 
 ## Earlier version
