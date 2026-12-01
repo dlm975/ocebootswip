@@ -53,7 +53,8 @@
   elsif image_ratio_setting == 'adapt'
     if product != blank
       assign current_featured_image_for_ratio = product.featured_image
-      if current_featured_image_for_ratio == blank and product.featured_media.preview_image != blank
+      # A product led by a video takes the video's shape (the card plays it, uncropped)
+      if product.featured_media.media_type == 'video' or current_featured_image_for_ratio == blank and product.featured_media.preview_image != blank
         assign current_featured_image_for_ratio = product.featured_media.preview_image
       endif
 
