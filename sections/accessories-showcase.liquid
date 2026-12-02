@@ -171,6 +171,16 @@
     object-position: right center;
   }
 
+  /* Phones: the title takes more of the narrow tile, so the film is a touch smaller, bottom-right */
+  @media screen and (max-width: 749px) {
+    .acc-show__tile--3 .acc-show__video {
+      inset: auto 0 0 auto;
+      width: 86%;
+      height: 86%;
+      object-position: right bottom;
+    }
+  }
+
   .acc-show__examples {
     display: none;
   }
