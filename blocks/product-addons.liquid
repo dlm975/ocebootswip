@@ -1113,9 +1113,9 @@
         const lead = this.closest('.pa__list')?.querySelector('addon-film');
         const r = (lead || this).getBoundingClientRect();
         const vh = window.innerHeight || 800;
-        // 0 once the (first film's) picture is half on screen, 1 as its top reaches 10% from the
+        // 0 once 30% of the (first film's) picture is on screen, 1 as its top reaches 10% from the
         // top of the screen: a long stretch of scroll, so it plays out while it can be seen
-        const raw = (vh + r.height * 0.5 - r.bottom) / Math.max(200, vh * 0.9 - r.height * 0.5);
+        const raw = (vh + r.height * 0.7 - r.bottom) / Math.max(200, vh * 0.9 - r.height * 0.3);
         // The films after the first trail it slightly (start a touch later; the desktop lag is a
         // little more), and a film can take a longer stretch of scroll than the studs (span)
         let p = clamp(raw);
