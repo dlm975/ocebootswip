@@ -306,7 +306,8 @@
                 "card_background": "#ffffff",
                 "card_border": "#64748b40",
                 "button_background": "#121212",
-                "button_text_color": "#ffffff"
+                "button_text_color": "#ffffff",
+                "tile_layout": "pair"
               },
               "blocks": {}
             },
@@ -680,7 +681,7 @@
         "image_position": "left",
         "eyebrow": "About us",
         "heading": "Built for the boot obsessed",
-        "body": "<p>We have spent 20+ years around football boots — chasing releases, hunting down retros and knowing a fake on sight. Every pair we list is checked by hand before it ships.</p>",
+        "body": "<p>We have spent 20+ years around football boots \u2014 chasing releases, hunting down retros and knowing a fake on sight. Every pair we list is checked by hand before it ships.</p>",
         "button_label": "",
         "button_link": "",
         "tile_background": "#f1f5f9",
