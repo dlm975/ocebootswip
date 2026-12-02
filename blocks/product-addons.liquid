@@ -1013,9 +1013,9 @@
           const up = y < this.lastY - 1;
           const down = y > this.lastY + 1;
           this.lastY = y;
-          // Scrolling back up: the film follows the scroll backwards (within the speed limit),
-          // whatever it had played on to
-          if (up || down) this.dir = up ? 'up' : 'down';
+          // Scrolling back up (scrollDir: not "dir", which every element already has): the film
+          // rewinds with the scroll (target), whatever it had played on to
+          if (up || down) this.scrollDir = up ? 'up' : 'down';
           if (up) {
             this.carry = 0;
             if (this.auto) {
@@ -1113,7 +1113,7 @@
         // Scrolling up: a fast rewind across the middle 75% of the screen, by this film's own
         // picture: fully played while its centre is in the top eighth, back at the start once its
         // centre reaches the bottom eighth. Only ever backwards while scrolling up
-        if (this.dir === 'up') {
+        if (this.scrollDir === 'up') {
           const vh = window.innerHeight || 800;
           const centre = (own.top + own.bottom) / 2;
           return Math.min(this.shown, 1 - clamp((centre - vh * 0.125) / (vh * 0.75)));
@@ -1185,7 +1185,7 @@
       // meanwhile can only move it further along; it holds its place (carry) until scrolled back
       // to its very start
       playOn() {
-        if (this.auto || this.dir === 'up' || this.shown <= 0.01 || this.shown >= 0.99) return;
+        if (this.auto || this.scrollDir === 'up' || this.shown <= 0.01 || this.shown >= 0.99) return;
         if (this.seen() < SEEN) return;
         this.auto = true;
         cancelAnimationFrame(this.frame);
@@ -1228,7 +1228,7 @@
         let last = 0;
         const step = (now) => {
           const goal = this.target();
-          const rewinding = this.dir === 'up' && goal < this.shown;
+          const rewinding = this.scrollDir === 'up' && goal < this.shown;
           // a rewind follows the scroll closely (no speed limit), forward is smoothed and limited
           let move = (goal - this.shown) * (rewinding ? 0.5 : 0.14);
           // A speed limit, so a fast flick still plays the film out rather than jumping through
