@@ -1,0 +1,322 @@
+{%- comment -%}
+  Accessories on the home page: the add-ons as playing films (each product's own video, muted and
+  looping), in the add-on tiles' look (snippets/addon-film.liquid / blocks/product-addons.liquid):
+  the title over the picture and the foil "Add +" key in the corner the film leaves clear.
+
+  Desktop: the two studs side by side, then the sock conversion with three sock conversions we've
+  done beside it. Phones: the three tiles stacked; no examples.
+  The films play while on screen and pause off it; with reduced motion they hold on their poster.
+  "Add +" adds the product (one variant) and opens the cart drawer, as the add-ons do.
+{%- endcomment -%}
+
+{%- liquid
+  assign studs_a = section.settings.studs_1
+  assign studs_b = section.settings.studs_2
+  assign sock = section.settings.sock
+-%}
+
+{%- capture acc_tiles -%}
+  {%- for slot in (1..3) -%}
+    {%- liquid
+      case slot
+        when 1
+          assign item = studs_a
+        when 2
+          assign item = studs_b
+        when 3
+          assign item = sock
+      endcase
+      if item == blank
+        continue
+      endif
+      assign t = item.title | downcase
+      assign title_html = item.title | escape | append: ':'
+      assign corner = 'right'
+      if t contains 'stud'
+        if t contains 'adidas'
+          assign title_html = 'Adidas FG/AG<br>Studs:'
+        else
+          assign title_html = 'Nike FG/AG<br>Studs:'
+        endif
+      elsif t contains 'sock'
+        assign title_html = 'Sock<br>Conversion:'
+        assign corner = 'left'
+      endif
+      assign variant = item.selected_or_first_available_variant
+      assign media = item.featured_media
+    -%}
+    <div class="acc-show__tile acc-show__tile--{{ slot }}">
+      <div class="pa-tile__frame">
+        <a class="acc-show__stage" href="{{ item.url }}" aria-label="{{ item.title | escape }}">
+          {%- if media.media_type == 'video' -%}
+            {{ media | video_tag: image_size: '1200x', autoplay: false, loop: true, muted: true, controls: false, preload: 'none', class: 'acc-show__video', data-acc-video: '' }}
+          {%- elsif media -%}
+            {{ media.preview_image | image_url: width: 1200 | image_tag: class: 'acc-show__video', loading: 'lazy', alt: '' }}
+          {%- endif -%}
+          <span class="pa-tile__title acc-show__title">{{ title_html }}</span>
+        </a>
+        {%- if item.variants.size == 1 and variant.available -%}
+          <button type="button" class="addon-film__add{% if corner == 'left' %} addon-film__add--left{% endif %}" data-acc-add data-variant-id="{{ variant.id }}" aria-label="Add {{ item.title | escape }} to cart">
+            <span class="addon-film__pill oce-disk">
+              {%- render 'gicon', name: 'shopping_cart', class: 'addon-film__add-icon' -%}
+              <span data-acc-add-text>Add</span>
+              <span class="addon-film__add-plus" aria-hidden="true">+</span>
+            </span>
+          </button>
+        {%- endif -%}
+      </div>
+    </div>
+  {%- endfor -%}
+{%- endcapture -%}
+
+{%- if acc_tiles != blank -%}
+  <div class="section section--page-width acc-show" style="--acc-pad-top: {{ section.settings.padding_top }}px; --acc-pad-bottom: {{ section.settings.padding_bottom }}px;">
+    <div class="acc-show__head">
+      {%- if section.settings.heading != blank -%}
+        <h2 class="acc-show__heading">{{ section.settings.heading | escape }}</h2>
+      {%- endif -%}
+      {%- if section.settings.link != blank -%}
+        <a class="acc-show__all" href="{{ section.settings.link }}">{{ section.settings.link_label | escape }}</a>
+      {%- endif -%}
+    </div>
+
+    <div class="acc-show__grid">
+      {{ acc_tiles }}
+
+      {%- if section.settings.examples.size > 0 -%}
+        {%- comment -%} Desktop only: sock conversions we've done, beside the sock tile {%- endcomment -%}
+        <div class="acc-show__examples">
+          <p class="acc-show__examples-heading">{{ section.settings.examples_heading | escape }}</p>
+          <ul class="acc-show__examples-list" role="list">
+            {%- for ex in section.settings.examples limit: 3 -%}
+              <li>
+                <a class="acc-show__example" href="{{ ex.url }}">
+                  <span class="acc-show__example-media">
+                    {%- if ex.featured_image -%}
+                      {{ ex.featured_image | image_url: width: 500 | image_tag: loading: 'lazy', alt: ex.title, sizes: '(min-width: 990px) 14vw, 25vw' }}
+                    {%- endif -%}
+                  </span>
+                  <span class="acc-show__example-title">{{ ex.title | remove: '*Sock-Conversion*' | strip }}</span>
+                </a>
+              </li>
+            {%- endfor -%}
+          </ul>
+        </div>
+      {%- endif -%}
+    </div>
+  </div>
+{%- endif -%}
+
+{% stylesheet %}
+  .acc-show {
+    padding-top: var(--acc-pad-top, 32px);
+    padding-bottom: var(--acc-pad-bottom, 32px);
+  }
+
+  .acc-show__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: clamp(14px, 2.5vw, 24px);
+  }
+
+  .acc-show__heading {
+    margin: 0;
+    font-family: var(--font-heading--family);
+    font-size: clamp(1.75rem, 4vw, 2.5rem);
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1;
+  }
+
+  .acc-show__all {
+    color: inherit;
+    font-size: 0.9375rem;
+    font-weight: 650;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* Phones: one tile per row */
+  .acc-show__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .acc-show__stage {
+    position: relative;
+    display: block;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: 16px;
+    background: #ffffff;
+    color: #121212;
+    text-decoration: none;
+  }
+
+  .acc-show__video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .acc-show__examples {
+    display: none;
+  }
+
+  /* Desktop: studs side by side; the sock conversion under them, the examples beside it */
+  @media screen and (min-width: 750px) {
+    .acc-show__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .acc-show__examples {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-width: 0;
+    }
+
+    .acc-show__examples-heading {
+      margin: 0 0 12px;
+      font-family: var(--font-heading--family);
+      font-size: clamp(1.25rem, 2vw, 1.6rem);
+      font-weight: 750;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+    }
+
+    .acc-show__examples-list {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .acc-show__example {
+      display: grid;
+      gap: 8px;
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .acc-show__example-media {
+      display: block;
+      aspect-ratio: 1;
+      overflow: hidden;
+      border-radius: 14px;
+      background: #ffffff;
+    }
+
+    .acc-show__example-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      transition: transform 0.55s cubic-bezier(0.3, 0.7, 0.3, 1);
+    }
+
+    .acc-show__example-title {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      line-height: 1.25;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+  }
+
+  @media (hover: hover) {
+    .acc-show__example:hover .acc-show__example-media img {
+      transform: scale(1.04);
+    }
+  }
+{% endstylesheet %}
+
+<script type="module">
+  /* The films play while on screen and pause off it (not before: they load as they come near).
+     Reduced motion: they hold on their poster. "Add +": as the add-ons do */
+  const roots = document.querySelectorAll('.acc-show');
+  roots.forEach((root) => {
+    if (root.dataset.ready) return;
+    root.dataset.ready = '1';
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const videos = root.querySelectorAll('[data-acc-video]');
+    if (!still && videos.length) {
+      const io = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((e) => {
+            const v = e.target;
+            if (e.isIntersecting) {
+              v.preload = 'auto';
+              v.play().catch(() => {});
+            } else {
+              v.pause();
+            }
+          });
+        },
+        { threshold: 0.25 }
+      );
+      videos.forEach((v) => {
+        v.muted = true;
+        v.playsInline = true;
+        io.observe(v);
+      });
+    }
+
+    root.addEventListener('click', async (event) => {
+      const btn = event.target.closest('[data-acc-add]');
+      if (!btn || btn.disabled) return;
+      btn.disabled = true;
+      const sections = [...document.querySelectorAll('cart-items-component[data-section-id]')].map((el) => el.dataset.sectionId);
+      try {
+        const res = await fetch((window.Theme?.routes?.cart_add_url) || '/cart/add.js', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ items: [{ id: Number(btn.dataset.variantId), quantity: 1 }], sections: [...new Set(sections)].join(',') }),
+        });
+        const data = await res.json();
+        document.dispatchEvent(new CustomEvent('cart:update', { bubbles: true, detail: { data: { source: 'accessories-showcase', sections: data.sections || null } } }));
+        const label = btn.querySelector('[data-acc-add-text]');
+        if (label) {
+          label.textContent = '✓ Added';
+          setTimeout(() => (label.textContent = 'Add'), 1800);
+        }
+        const drawer = document.querySelector('cart-drawer-component');
+        if (drawer && typeof drawer.open === 'function') drawer.open();
+      } catch (error) {
+        console.error(error);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  });
+</script>
+
+{% schema %}
+{
+  "name": "Accessories showcase",
+  "tag": "section",
+  "class": "acc-show-section",
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Accessories" },
+    { "type": "url", "id": "link", "label": "Shop all link" },
+    { "type": "text", "id": "link_label", "label": "Shop all label", "default": "Shop all" },
+    { "type": "product", "id": "studs_1", "label": "First studs" },
+    { "type": "product", "id": "studs_2", "label": "Second studs" },
+    { "type": "product", "id": "sock", "label": "Sock conversion" },
+    { "type": "text", "id": "examples_heading", "label": "Examples heading (desktop)", "default": "Some we've done:" },
+    { "type": "product_list", "id": "examples", "label": "Sock conversions we've done (desktop, 3)", "limit": 3 },
+    { "type": "range", "id": "padding_top", "label": "Top padding", "min": 0, "max": 100, "step": 4, "unit": "px", "default": 32 },
+    { "type": "range", "id": "padding_bottom", "label": "Bottom padding", "min": 0, "max": 100, "step": 4, "unit": "px", "default": 32 }
+  ],
+  "presets": [{ "name": "Accessories showcase" }]
+}
+{% endschema %}
