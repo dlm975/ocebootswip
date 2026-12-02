@@ -4835,3 +4835,180 @@ html.wlq-open {
     display: none;
   }
 }
+
+/* Add-on tiles' title and foil "Add +" pill: shared by blocks/product-addons.liquid and
+   sections/accessories-showcase.liquid (global, as a block's own styles only reach pages that use it) */
+/* Title over the picture, as on the studs: top-left, Inter display 750 */
+.pa-tile__title {
+  position: absolute;
+  top: 6%;
+  left: 7%;
+  z-index: 1;
+  max-width: 52%;
+  /* Sized off the picture's width (its frame is a size container), so it keeps the same
+     proportion on the page and in the popup */
+  font-size: min(7.5cqw, 2.4rem);
+  font-weight: 750;
+  font-variation-settings: 'opsz' 32;
+  letter-spacing: -0.04em;
+  line-height: 1.04;
+}
+
+/* The studs' Add: always on, in the site's foil (.oce-disk, assets/base.css) stretched to a pill.
+   It sits in the picture's bottom-right corner, the one box (about 20% wide, 15% high) that the
+   tube, studs and cap never enter over the whole film, so it is sized off the picture's width
+   (container units) to always fit it, capped on big screens. Made to look pressable: raised, a
+   slow halo pulse and a foil glint every few seconds; lifts on hover, sinks when pressed. */
+.pa-tile__frame {
+  position: relative;
+  container-type: inline-size;
+}
+
+.addon-film__add {
+  --sf-pad: 8px;
+  position: absolute;
+  right: calc(2% - var(--sf-pad));
+  bottom: calc(4% - var(--sf-pad));
+  z-index: 2;
+  display: grid;
+  padding: var(--sf-pad);
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  /* The pill's shadow lives here, not on the pill: Safari stops clipping a rounded element's
+     foil layers to its curve once it has a filter, which showed square corners */
+  filter: drop-shadow(0 3px 6px rgb(90 70 190 / 0.35)) drop-shadow(0 1px 1px rgb(40 30 100 / 0.25));
+  transition: filter 0.2s ease;
+}
+
+/* The sock's: bottom-left, lined up with the title (its boot stays right of ~31% of the width) */
+.addon-film__add--left {
+  right: auto;
+  left: calc(7% - var(--sf-pad));
+}
+
+/* Added from the popup: the pill says so and stops responding */
+.addon-film__add.is-added {
+  pointer-events: none;
+}
+
+.addon-film__add.is-added::before,
+.addon-film__add.is-added .addon-film__add-plus {
+  display: none;
+}
+
+/* The halo: a soft foil-lilac ring that swells out from the pill and fades, on a loop */
+.addon-film__add::before {
+  content: '';
+  position: absolute;
+  inset: var(--sf-pad);
+  border-radius: 999px;
+  box-shadow: 0 0 0 0 rgb(150 120 255 / 0.55);
+  animation: sf-halo 2.6s cubic-bezier(0.3, 0.7, 0.3, 1) infinite;
+  pointer-events: none;
+}
+
+.addon-film__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: min(0.9cqw, 6px);
+  height: min(8cqw, 40px);
+  padding: 0 min(2.1cqw, 15px) 0 min(1.8cqw, 13px);
+  border-radius: 999px;
+  font-family: var(--font-heading--family);
+  font-size: min(3.3cqw, 15px);
+  font-weight: 800;
+  font-variation-settings: 'opsz' 32;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  white-space: nowrap;
+  /* Clip the foil and its layers to the pill exactly (belt and braces with overflow: hidden) */
+  clip-path: inset(0 round 999px);
+  transition: scale 0.2s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+
+/* The foil's own glint (assets/base.css parks it off to the left), swept across every few seconds */
+.addon-film__pill::after {
+  animation: sf-glint 4.2s cubic-bezier(0.3, 0.7, 0.3, 1) 1.2s infinite;
+}
+
+@media (hover: hover) {
+  .addon-film__add:hover {
+    filter: drop-shadow(0 5px 9px rgb(90 70 190 / 0.42)) drop-shadow(0 1px 1px rgb(40 30 100 / 0.25));
+  }
+
+  .addon-film__add:hover .addon-film__pill {
+    scale: 1.06;
+  }
+}
+
+.addon-film__add:active {
+  filter: drop-shadow(0 1px 2px rgb(90 70 190 / 0.3));
+}
+
+.addon-film__add:active .addon-film__pill {
+  scale: 0.95;
+}
+
+.addon-film__add:focus-visible {
+  outline: none;
+}
+
+.addon-film__add:focus-visible .addon-film__pill {
+  outline: 2px solid #121212;
+  outline-offset: 2px;
+}
+
+.addon-film__add[disabled] {
+  cursor: default;
+}
+
+.addon-film__add[disabled] .addon-film__pill {
+  opacity: 0.6;
+}
+
+.addon-film__add-icon {
+  width: min(4.2cqw, 19px);
+  height: min(4.2cqw, 19px);
+  fill: currentColor;
+}
+
+.addon-film__add-plus {
+  font-size: 1.15em;
+  margin-left: -0.05em;
+}
+
+@keyframes sf-halo {
+  0% {
+    box-shadow: 0 0 0 0 rgb(150 120 255 / 0.55);
+  }
+
+  70%,
+  100% {
+    box-shadow: 0 0 0 9px rgb(150 120 255 / 0);
+  }
+}
+
+@keyframes sf-glint {
+  0% {
+    transform: translateX(-110%);
+  }
+
+  28%,
+  100% {
+    transform: translateX(110%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .addon-film__add::before,
+  .addon-film__pill::after {
+    animation: none;
+  }
+
+  .addon-film__add,
+  .addon-film__pill {
+    transition: none;
+  }
+}
