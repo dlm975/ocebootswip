@@ -1185,7 +1185,7 @@
       // meanwhile can only move it further along; it holds its place (carry) until scrolled back
       // to its very start
       playOn() {
-        if (this.auto || this.shown <= 0.01 || this.shown >= 0.99) return;
+        if (this.auto || this.dir === 'up' || this.shown <= 0.01 || this.shown >= 0.99) return;
         if (this.seen() < SEEN) return;
         this.auto = true;
         cancelAnimationFrame(this.frame);
@@ -1230,7 +1230,7 @@
           const goal = this.target();
           const rewinding = this.dir === 'up' && goal < this.shown;
           // a rewind follows the scroll closely (no speed limit), forward is smoothed and limited
-          let move = (goal - this.shown) * (rewinding ? 0.35 : 0.14);
+          let move = (goal - this.shown) * (rewinding ? 0.5 : 0.14);
           // A speed limit, so a fast flick still plays the film out rather than jumping through
           // it (the whole film takes at least minRun seconds)
           if (last && !rewinding) {
