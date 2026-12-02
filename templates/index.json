@@ -1078,6 +1078,25 @@
         "tip": "Find your match on Tinder",
         "likes_to_match": 4
       }
+    },
+    "accessories_showcase": {
+      "type": "accessories-showcase",
+      "settings": {
+        "heading": "Accessories",
+        "link": "shopify://collections/accessories-services",
+        "link_label": "Shop all",
+        "studs_1": "fg-ag-studs-for-nike",
+        "studs_2": "fg-ag-studs-for-adidas",
+        "sock": "sock-conversion",
+        "examples_heading": "Some we've done:",
+        "examples": [
+          "nike-mercurial-vapor-13-elite-ag-nikeid-sock-conversion-120926",
+          "nike-mercurial-vapor-14-elite-ag-nikeid-sock-conversion-120926",
+          "nike-mercurial-vapor-14-elite-ag-nikeid-sock-conversion-190926"
+        ],
+        "padding_top": 32,
+        "padding_bottom": 32
+      }
     }
   },
   "order": [
@@ -1090,6 +1109,7 @@
     "collection_cutout_grid_gidTf3",
     "player_reels_main",
     "newly_listed_fc",
+    "accessories_showcase",
     "popular_categories_main",
     "boot_match"
   ]
