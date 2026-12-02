@@ -942,10 +942,12 @@
      the nearest loaded one stands in. Reduced motion: the last frame, still. */
   if (!customElements.get('addon-film')) {
     const clamp = (v) => Math.min(1, Math.max(0, v));
-    // Desktop only (the theme's 750px breakpoint): a speed limit on scrolling through a film, and
-    // the films after the first (the sock) trailing it by a hair
+    // Desktop only (the theme's 750px breakpoint): the films after the first (the sock) trail it a
+    // little more. The speed limit (MIN_RUN) applies everywhere
     const DESKTOP = window.matchMedia('(min-width: 750px)');
-    const MIN_RUN = 1.8; // default; a film can ask for longer (data-min-run: the sock 2.6)
+    const MIN_RUN = 2.2; // default; a film can ask for longer (data-min-run: the sock 3.0)
+    // A film only moves while at least this much of its picture is on screen
+    const SEEN = 0.6;
     const FOLLOW_LAG = 0.24;
     // Play-on (the sock): the film takes over by itself once the scroll slows right down (its
     // pace drops below SLOW_SHARE of the gesture's peak) or stops for STOP_AFTER ms. It picks up
@@ -1069,7 +1071,24 @@
       // 0 once the whole picture is on screen (so the close-up opening is seen); 1 as its top
       // reaches 10% from the top of the screen. All the films in one list play together, in step
       // with the first (the studs): they all follow that one's picture
+      // How much of this film's picture is on screen (0-1)
+      seen() {
+        const r = this.getBoundingClientRect();
+        const vh = window.innerHeight || 800;
+        if (!r.height) return 0;
+        return clamp((Math.min(r.bottom, vh) - Math.max(r.top, 0)) / r.height);
+      }
+
       target() {
+        // Only on screen does a film move: below the screen (scrolled back above it, so the
+        // rewind is never seen) it goes back to the start; partly off screen it holds where it is,
+        // so a quick scroll past never plays it out where nobody can see it
+        const own = this.getBoundingClientRect();
+        if (own.top >= (window.innerHeight || 800)) {
+          this.carry = 0;
+          return 0;
+        }
+        if (this.seen() < SEEN) return this.shown;
         const lead = this.closest('.pa__list')?.querySelector('addon-film');
         const r = (lead || this).getBoundingClientRect();
         const vh = window.innerHeight || 800;
@@ -1135,8 +1154,7 @@
       // to its very start
       playOn() {
         if (this.auto || this.shown <= 0.01 || this.shown >= 0.99) return;
-        const r = this.getBoundingClientRect();
-        if (r.bottom < 0 || r.top > (window.innerHeight || 800)) return;
+        if (this.seen() < SEEN) return;
         this.auto = true;
         cancelAnimationFrame(this.frame);
         this.frame = 0;
@@ -1147,6 +1165,12 @@
         const tick = (now) => {
           const dt = last ? Math.min(64, now - last) : 16;
           last = now;
+          // scrolled off screen: stop here; it picks up again (by scroll or play-on) when back
+          if (this.seen() < SEEN) {
+            this.auto = false;
+            this.carry = this.shown;
+            return;
+          }
           vel += (natural - vel) * (1 - Math.exp(-dt / HANDOFF));
           let next = this.shown + vel * dt;
           // a faster scroll forward still leads
@@ -1170,9 +1194,9 @@
         const step = (now) => {
           const goal = this.target();
           let move = (goal - this.shown) * 0.14;
-          // Desktop: a speed limit, so a fast wheel or trackpad flick still plays the film out
-          // rather than jumping through it (at most the whole film in MIN_RUN seconds)
-          if (DESKTOP.matches && last) {
+          // A speed limit, so a fast flick still plays the film out rather than jumping through
+          // it (the whole film takes at least minRun seconds)
+          if (last) {
             const cap = (now - last) / (this.minRun * 1000);
             move = Math.max(-cap, Math.min(cap, move));
           }

@@ -28,10 +28,10 @@
     assign alt = 'A boot with a sock collar has the collar cut off with scissors and lands as a low-cut boot'
     assign last = 384
     comment
-      More happens per scroll than in the studs, so on desktop its speed limit is lower (it takes
-      at least 2.6 s however fast the scroll)
+      More happens per scroll than in the studs, so its speed limit is lower (it takes at least
+      3.0 s however fast the scroll)
     endcomment
-    assign min_run = 2.6
+    assign min_run = 3.0
     comment
       On the page: starts a little after the studs; the scissors (frames 0-250, 65% of the film)
       get 80% more scroll (warp 0.65 of the film at 0.77 of its scroll) while the drop and landing
@@ -54,7 +54,7 @@
     assign title_html = title_1 | append: '<br>Studs:'
     assign alt = title_1 | append: ' studs pouring out of a test tube'
     assign last = 256
-    assign min_run = 1.8
+    assign min_run = 2.2
     assign zoom_end = 66
     assign title_from = 1.35
   endif
