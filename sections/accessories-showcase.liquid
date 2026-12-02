@@ -164,6 +164,13 @@
     object-fit: cover;
   }
 
+  /* The sock's film is squarer than the tile (1374x1080): shown whole against the right edge
+     (its backdrop is white), so its scissors stay clear of the title on the left */
+  .acc-show__tile--3 .acc-show__video {
+    object-fit: contain;
+    object-position: right center;
+  }
+
   .acc-show__examples {
     display: none;
   }
