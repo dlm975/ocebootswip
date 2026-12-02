@@ -1,0 +1,494 @@
+{%- doc -%}
+  The delayed Tinder ("OCEBOOTS Tinder") prompt. Rendered on every page by layout/theme.liquid.
+  It watches how the shopper browses and, once they have looked around but not decided, slides up a
+  small card ("Can't decide? Swipe through boots in your size") with Play and a close. Play opens the
+  game on the page they are on, with the size and silo they have been browsing already picked.
+
+  Rules (all must hold):
+  - Browsing: 3+ boot pages viewed this visit, or 2+ searches or filter changes plus 1+ boot page.
+    The strongest sign: 3+ boots of one silo viewed and nothing added; then 45 s on site is enough.
+  - Time: 90 s+ on the site this visit and 15 s+ on this page.
+  - A pause: no scrolling for 4 s, or scrolling back up a collection (40% of a screen).
+  - Page: a collection, search results or product page.
+  Never when: the cart, add-ons popup, menu, search or any dialog is open; something was added to
+  the cart in the last 2 minutes; the game was used in the last 7 days; already shown this visit;
+  dismissed in the last 3 days; dismissed twice (then 30 days).
+  Holdout: half of shoppers (fixed per browser) never see it; for them "would show" is recorded.
+  Events go to Shopify's customer events as 'oce_bm_nudge' ({ action: shown | would_show | play |
+  dismiss }).
+
+  Testing: ?bm-nudge shows it on this page now (rules skipped, holdout ignored); ?bm-nudge-reset
+  forgets the visit, dismissals, last game use and holdout group.
+{%- enddoc -%}
+
+{%- liquid
+  assign page_kind = ''
+  case template.name
+    when 'collection'
+      assign page_kind = 'collection'
+    when 'search'
+      assign page_kind = 'search'
+    when 'product'
+      assign page_kind = 'product'
+  endcase
+
+  # A boot (it has sizes) and its silo, from its generation tag (gen:nike-mercurial-...)
+  assign is_boot = false
+  assign boot_gen = ''
+  if product and page_kind == 'product'
+    for option in product.options
+      if option == 'Size'
+        assign is_boot = true
+      endif
+    endfor
+    for tag in product.tags
+      if tag contains 'gen:'
+        assign boot_gen = tag | remove_first: 'gen:' | strip
+      endif
+    endfor
+  endif
+-%}
+
+<div
+  class="bm-nudge"
+  data-bm-nudge
+  data-page="{{ page_kind }}"
+  {% if is_boot %}
+    data-boot="{{ product.handle }}"
+    data-gen="{{ boot_gen | escape }}"
+  {% endif %}
+  data-game-url="{{ routes.root_url }}?view=bootmatch"
+  hidden
+>
+  <div class="bm-nudge__card" role="dialog" aria-modal="false" aria-labelledby="bm-nudge-title">
+    <span class="bm-nudge__mark" aria-hidden="true">{%- render 'boot-match-menu-mark' -%}</span>
+    <span class="bm-nudge__text">
+      <span class="bm-nudge__title" id="bm-nudge-title">Can't decide?</span>
+      <span class="bm-nudge__sub" data-bm-nudge-sub>Swipe through boots in your size</span>
+    </span>
+    <button type="button" class="bm-nudge__play" data-bm-nudge-play>Play</button>
+    <button type="button" class="bm-nudge__close" data-bm-nudge-close aria-label="Close">
+      {%- render 'gicon', name: 'close', size: 18 -%}
+    </button>
+  </div>
+</div>
+
+{% stylesheet %}
+  .bm-nudge {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(max(12px + env(safe-area-inset-bottom), var(--bm-nudge-lift, 0px)) + 8px);
+    z-index: 60;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  .bm-nudge[hidden] {
+    display: none;
+  }
+
+  .bm-nudge__card {
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+    align-items: center;
+    gap: 10px;
+    width: min(420px, 100%);
+    padding: 10px 8px 10px 12px;
+    border-radius: 20px;
+    background: #ffffff;
+    color: #121212;
+    box-shadow: 0 0 0 1px rgb(18 18 18 / 0.06), 0 14px 40px rgb(18 18 18 / 0.18);
+    pointer-events: auto;
+  }
+
+  .bm-nudge__mark {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+  }
+
+  /* the logo keeps its own shape (its foil is masked to it): sized by height */
+  .bm-nudge__mark .menu-bm-mark {
+    width: auto;
+    height: 38px;
+  }
+
+  .bm-nudge__text {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .bm-nudge__title {
+    font-family: var(--font-heading--family);
+    font-size: 1.0625rem;
+    font-weight: 750;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+
+  .bm-nudge__sub {
+    font-size: 0.8125rem;
+    line-height: 1.25;
+    color: rgb(18 18 18 / 0.65);
+  }
+
+  .bm-nudge__play {
+    height: 38px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 999px;
+    background: #121212;
+    color: #ffffff;
+    font: inherit;
+    font-size: 0.9375rem;
+    font-weight: 750;
+    cursor: pointer;
+    transition: transform 0.2s cubic-bezier(0.3, 0.7, 0.3, 1);
+  }
+
+  .bm-nudge__play:active {
+    transform: scale(0.96);
+  }
+
+  .bm-nudge__close {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: rgb(18 18 18 / 0.55);
+    cursor: pointer;
+  }
+
+  .bm-nudge__close svg {
+    width: 18px;
+    height: 18px;
+    fill: currentColor;
+  }
+
+  @media screen and (min-width: 750px) {
+    .bm-nudge {
+      left: 24px;
+      right: auto;
+      bottom: calc(max(24px, var(--bm-nudge-lift, 0px)) + 8px);
+      justify-content: flex-start;
+    }
+
+    .bm-nudge__card {
+      width: 380px;
+    }
+  }
+{% endstylesheet %}
+
+<script type="module">
+  import { animate } from 'motion';
+
+  const el = document.querySelector('[data-bm-nudge]');
+  if (el && !el.dataset.ready) {
+    el.dataset.ready = '1';
+
+    const MIN = 60 * 1000;
+    const DAY = 24 * 60 * MIN;
+    const EASE = [0.3, 0.7, 0.3, 1];
+    const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const now = () => Date.now();
+    const local = {
+      get(key) {
+        try { return localStorage.getItem(key); } catch (e) { return null; }
+      },
+      set(key, value) {
+        try { localStorage.setItem(key, value); } catch (e) {}
+      },
+      remove(key) {
+        try { localStorage.removeItem(key); } catch (e) {}
+      },
+    };
+    const VISIT_KEY = 'oce-bm-visit';
+    const readVisit = () => {
+      try {
+        const v = JSON.parse(sessionStorage.getItem(VISIT_KEY) || 'null');
+        if (v && v.start) return v;
+      } catch (e) {}
+      return { start: now(), boots: [], silos: {}, looks: [], lastAdd: 0, shown: false };
+    };
+    const saveVisit = () => {
+      try { sessionStorage.setItem(VISIT_KEY, JSON.stringify(visit)); } catch (e) {}
+    };
+    const publish = (action, extra) => {
+      try { window.Shopify?.analytics?.publish?.('oce_bm_nudge', { action, page: el.dataset.page, ...extra }); } catch (e) {}
+    };
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('bm-nudge-reset')) {
+      try { sessionStorage.removeItem(VISIT_KEY); } catch (e) {}
+      ['oce-bm-nudge-dismiss', 'oce-bm-last-open', 'oce-bm-ab'].forEach(local.remove);
+    }
+    const forced = params.has('bm-nudge');
+
+    // Half of shoppers (fixed per browser) are held back, to measure what the prompt changes
+    let group = local.get('oce-bm-ab');
+    if (group !== 'nudge' && group !== 'hold') {
+      group = Math.random() < 0.5 ? 'nudge' : 'hold';
+      local.set('oce-bm-ab', group);
+    }
+
+    /* ---------- What this visit has looked at ---------- */
+    const visit = readVisit();
+    const kind = el.dataset.page;
+    const loadedAt = now();
+    // a silo id as the game uses it: gen:nike-mercurial-... -> nike-mercurial
+    const siloOf = (gen) => {
+      if (!gen) return '';
+      const parts = gen.split('-');
+      let name = parts[1] || '';
+      if (name === 'adipure') name = '11pro';
+      if (name === 'total') name = 'total-90';
+      return parts[0] + '-' + name;
+    };
+    if (el.dataset.boot && !visit.boots.includes(el.dataset.boot)) {
+      visit.boots.push(el.dataset.boot);
+      const silo = siloOf(el.dataset.gen);
+      if (silo) visit.silos[silo] = (visit.silos[silo] || 0) + 1;
+    }
+    // a search, or a collection with filters or a sort applied (each different one counts once)
+    const look = window.location.pathname + window.location.search;
+    const isLook = kind === 'search' || (kind === 'collection' && /[?&](filter\.|sort_by)/.test(window.location.search));
+    if (isLook && !visit.looks.includes(look)) visit.looks.push(look);
+    saveVisit();
+    // filters applied without a page load (the theme updates the address)
+    let lastUrl = window.location.href;
+    setInterval(() => {
+      if (window.location.href === lastUrl) return;
+      lastUrl = window.location.href;
+      const l = window.location.pathname + window.location.search;
+      if (kind === 'collection' && /[?&](filter\.|sort_by)/.test(window.location.search) && !visit.looks.includes(l)) {
+        visit.looks.push(l);
+        saveVisit();
+      }
+    }, 1000);
+
+    // the size they picked on a boot page ("US 9 - UK 8 - EU 42.5"): a size button (the page's size
+    // grid or the floating bar's list) or the size dropdown
+    const SIZE = /^US [0-9].* - UK .* - EU /;
+    const noteSize = (label) => {
+      if (!label || !SIZE.test(label)) return;
+      visit.size = label;
+      saveVisit();
+      if (!el.hidden) sizeLine();
+    };
+    document.addEventListener('click', (event) => {
+      const pick = event.target instanceof Element ? event.target.closest('[data-value]') : null;
+      if (pick) noteSize(pick.getAttribute('data-value'));
+    });
+    document.addEventListener('change', (event) => {
+      const input = event.target;
+      if (input instanceof HTMLSelectElement && /\[Size\]/.test(input.name)) noteSize(input.value);
+      if (input instanceof HTMLInputElement && input.checked) noteSize(input.value);
+    });
+
+    // anything into the cart: they've decided, so don't interrupt
+    document.addEventListener('cart:update', (event) => {
+      if (event.detail?.data?.didError) return;
+      visit.lastAdd = now();
+      saveVisit();
+      if (!el.hidden) hide();
+    });
+
+    /* ---------- The rules ---------- */
+    const busy = () =>
+      Boolean(
+        document.querySelector('dialog[open]') ||
+          document.querySelector('header-drawer details[open]') ||
+          document.querySelector('.psb[data-open]') ||
+          document.querySelector('[data-bm-dlg][open], .bm-intro[open]')
+      );
+
+    function allowedNow() {
+      if (!kind) return false;
+      if (visit.shown) return false;
+      if (now() - (visit.lastAdd || 0) < 2 * MIN) return false;
+      const lastGame = Number(local.get('oce-bm-last-open')) || 0;
+      if (now() - lastGame < 7 * DAY) return false;
+      let dismissed = { n: 0, at: 0 };
+      try { dismissed = JSON.parse(local.get('oce-bm-nudge-dismiss') || '') || dismissed; } catch (e) {}
+      if (dismissed.n >= 2 && now() - dismissed.at < 30 * DAY) return false;
+      if (dismissed.n >= 1 && now() - dismissed.at < 3 * DAY) return false;
+      return true;
+    }
+
+    function browsedEnough() {
+      const boots = visit.boots.length;
+      const topSilo = Math.max(0, ...Object.values(visit.silos));
+      const onSite = now() - visit.start;
+      // the strongest sign: 3+ boots of one silo, nothing added
+      if (topSilo >= 3 && !visit.lastAdd && onSite >= 45 * 1000) return true;
+      if (onSite < 90 * 1000) return false;
+      return boots >= 3 || (visit.looks.length >= 2 && boots >= 1);
+    }
+
+    /* ---------- The moment: a pause, or scrolling back up a collection ---------- */
+    let lastScroll = now();
+    let lastY = window.scrollY;
+    let upRun = 0;
+    let backUp = false;
+    window.addEventListener(
+      'scroll',
+      () => {
+        const y = window.scrollY;
+        if (y < lastY) {
+          upRun += lastY - y;
+          if (kind === 'collection' && upRun > window.innerHeight * 0.4) backUp = true;
+        } else {
+          upRun = 0;
+        }
+        lastY = y;
+        lastScroll = now();
+      },
+      { passive: true }
+    );
+
+    function check() {
+      if (!el.hidden) return;
+      if (!forced) {
+        if (now() - loadedAt < 15 * 1000) return;
+        if (!allowedNow() || !browsedEnough()) return;
+        const paused = now() - lastScroll >= 4000;
+        if (!paused && !backUp) return;
+      }
+      if (busy()) return;
+      if (group === 'hold' && !forced) {
+        visit.shown = true;
+        saveVisit();
+        publish('would_show', { boots: visit.boots.length, looks: visit.looks.length });
+        return;
+      }
+      show();
+    }
+    const timer = setInterval(() => {
+      check();
+      if (visit.shown) clearInterval(timer);
+    }, 1000);
+    if (forced) setTimeout(check, 1200);
+
+    /* ---------- The card ---------- */
+    // size from a boot page: "US 9 - UK 8 - EU 42.5" -> system US, size 9
+    function sizeGuess() {
+      const label = visit.size;
+      if (!label) return null;
+      const system = local.get('oce-bm-system') || 'US';
+      const m = new RegExp(system + '\\s+([0-9]+(?:\\.[0-9]+)?(?:\\s+[0-9]/[0-9])?)').exec(label);
+      if (!m) return null;
+      const [whole, frac] = m[1].split(' ');
+      let n = parseFloat(whole);
+      if (frac) {
+        const [a, b] = frac.split('/');
+        n += Number(a) / Number(b);
+      }
+      const part = n - Math.floor(n);
+      const r = Math.abs(part - 1 / 3) < 0.02 ? Math.floor(n) : Math.abs(part - 2 / 3) < 0.02 ? Math.ceil(n) : n;
+      return { system, key: String(Math.round(r * 2) / 2) };
+    }
+
+    // keeps clear of the product page's floating add-to-cart bar and the phone's bottom nav
+    function lift() {
+      let h = 0;
+      for (const sel of ['.psb:not([data-hidden]) .psb__bar', '.mdock']) {
+        const node = document.querySelector(sel);
+        if (!node) continue;
+        const r = node.getBoundingClientRect();
+        if (r.height && getComputedStyle(node).position === 'fixed') h = Math.max(h, window.innerHeight - r.top - 4);
+      }
+      el.style.setProperty('--bm-nudge-lift', Math.max(0, h) + 'px');
+    }
+
+    // "Swipe through boots in US 9½" once a size is known
+    function sizeLine() {
+      const guess = sizeGuess();
+      if (guess) el.querySelector('[data-bm-nudge-sub]').textContent = 'Swipe through boots in ' + guess.system + '\u00a0' + guess.key.replace('.5', '½');
+    }
+
+    function show() {
+      visit.shown = true;
+      saveVisit();
+      sizeLine();
+      lift();
+      el.hidden = false;
+      publish('shown', { boots: visit.boots.length, looks: visit.looks.length });
+      if (!reduced()) {
+        animate(el.firstElementChild, { opacity: [0, 1], transform: ['translateY(24px) scale(0.98)', 'none'] }, { duration: 0.55, ease: EASE });
+      }
+    }
+
+    function hide() {
+      if (el.hidden) return Promise.resolve();
+      const done = () => {
+        el.hidden = true;
+      };
+      if (reduced()) return Promise.resolve(done());
+      return animate(el.firstElementChild, { opacity: [1, 0], transform: ['none', 'translateY(12px)'] }, { duration: 0.2, ease: 'easeIn' }).finished.then(done);
+    }
+
+    el.querySelector('[data-bm-nudge-close]').addEventListener('click', () => {
+      let dismissed = { n: 0, at: 0 };
+      try { dismissed = JSON.parse(local.get('oce-bm-nudge-dismiss') || '') || dismissed; } catch (e) {}
+      local.set('oce-bm-nudge-dismiss', JSON.stringify({ n: (dismissed.n || 0) + 1, at: now() }));
+      publish('dismiss');
+      hide();
+    });
+
+    /* ---------- Play: open the game here, with what they've been browsing picked ---------- */
+    async function loadGame() {
+      if (document.querySelector('[data-bm]')) return document.querySelector('[data-bm]');
+      const html = await fetch(el.dataset.gameUrl, { credentials: 'same-origin' }).then((r) => r.text());
+      const box = document.createElement('div');
+      box.innerHTML = html;
+      const root = box.querySelector('[data-bm]');
+      if (!root) return null;
+      const scripts = [...box.querySelectorAll('script')];
+      scripts.forEach((s) => s.remove());
+      document.body.appendChild(box);
+      // scripts added as markup don't run: add them again as script elements
+      scripts.forEach((old) => {
+        const s = document.createElement('script');
+        [...old.attributes].forEach((a) => s.setAttribute(a.name, a.value));
+        s.textContent = old.textContent;
+        document.body.appendChild(s);
+      });
+      return root;
+    }
+
+    el.querySelector('[data-bm-nudge-play]').addEventListener('click', async () => {
+      publish('play');
+      // what they've been browsing, unless they've already set their own
+      const guess = sizeGuess();
+      if (guess && !local.get('oce-bm-sizes')) {
+        local.set('oce-bm-system', guess.system);
+        local.set('oce-bm-sizes', guess.key);
+      }
+      // the card already said what it is: straight into the game, not its welcome
+      local.set('oce-bm-intro', '1');
+      const silos = Object.entries(visit.silos).sort((a, b) => b[1] - a[1]);
+      if (silos.length && !local.get('oce-bm-silos')) local.set('oce-bm-silos', silos[0][0]);
+      const play = el.querySelector('[data-bm-nudge-play]');
+      play.disabled = true;
+      try {
+        const root = await loadGame();
+        await hide();
+        if (!root) return;
+        // wait for the game to set itself up; its welcome may open by itself (first time)
+        for (let i = 0; i < 100 && !root.dataset.ready; i++) await new Promise((r) => setTimeout(r, 50));
+        await new Promise((r) => setTimeout(r, 60));
+        if (!document.querySelector('[data-bm-dlg][open], .bm-intro[open]')) root.querySelector('[data-bm-open]')?.click();
+      } finally {
+        play.disabled = false;
+      }
+    });
+  }
+</script>

@@ -1,0 +1,94 @@
+{%- doc -%}
+  An add-on's picture (16:9) as a short film drawn on a canvas, frame by frame, with the title as
+  live text over it that shrinks with the camera's pull-back. Behaviour: the <addon-film> element in
+  blocks/product-addons.liquid. On the product page the scroll position picks the frame (scrolling
+  back runs it in reverse); in the add-ons popup it simply plays once when the popup opens, every film in the same
+  3.6 s (the studs' natural length) so they finish together. With
+  reduced motion it shows the last frame.
+
+  Films (1024x576 WebP frames):
+  - studs (257 frames): a test tube floats close up, the cap pops off, the tube tips and the studs pour into a
+    pile, the OCEBOOTS wordmark printed on the tube (docs/stud-spill/tube-logo).
+    assets/stud-film-000..256 (black, Nike) and stud-film-adidas-000..256 (the same footage
+    recoloured green). The 24fps clip with two optical-flow in-betweens per frame.
+    docs/stud-spill/README.md.
+  - sock (385 frames): the boot floats, small scissors snip through the base of the sock collar,
+    the collar lifts away, the boot drops and lands as the low-cut version with a clean edge.
+    assets/sock-film-000..384: a Higgsfield clip (mirrored, zoomed 1.2x) with two optical-flow
+    in-betweens per frame, its backdrop flattened to white (docs/sock-conversion/README.md).
+
+  @param {string} kind - 'studs' or 'sock'
+  @param {string} [brand] - Studs: the brand for the title ('Nike', 'Adidas')
+  @param {string} [tint] - Studs: 'green' for the Adidas studs; black otherwise
+{%- enddoc -%}
+
+{%- liquid
+  if kind == 'sock'
+    assign set = 'sock-film-'
+    assign title_html = 'Sock<br>Conversion:'
+    assign alt = 'A boot with a sock collar has the collar cut off with scissors and lands as a low-cut boot'
+    assign last = 384
+    comment
+      More happens per scroll than in the studs, so its speed limit is lower (it takes at least
+      3.0 s however fast the scroll)
+    endcomment
+    assign min_run = 3.0
+    comment
+      On the page: starts a little after the studs; the scissors (frames 0-250, 65% of the film)
+      get 80% more scroll (warp 0.65 of the film at 0.77 of its scroll) while the drop and landing
+      keep their pace, so the film takes 1.52x the studs' scroll in all
+    endcomment
+    assign start_lag = 0.06
+    assign span = 1.52
+    assign warp = '0.65:0.77'
+    comment
+      The camera barely moves; the title settles from a touch larger over the first ~1.2 s
+    endcomment
+    assign zoom_end = 90
+    assign title_from = 1.08
+  else
+    assign title_1 = brand | default: 'Nike' | append: ' FG/AG'
+    assign set = 'stud-film-'
+    if tint == 'green'
+      assign set = 'stud-film-adidas-'
+    endif
+    assign title_html = title_1 | append: '<br>Studs:'
+    assign alt = title_1 | append: ' studs pouring out of a test tube'
+    assign last = 256
+    assign min_run = 2.2
+    assign zoom_end = 66
+    assign title_from = 1.35
+  endif
+-%}
+{%- capture frames -%}
+  {%- for i in (0..last) -%}
+    {%- assign n = i | prepend: '00' | slice: -3, 3 -%}
+    {{- set | append: n | append: '.webp' | asset_url -}}
+    {%- unless forloop.last -%}|{%- endunless -%}
+  {%- endfor -%}
+{%- endcapture -%}
+
+<addon-film
+  class="addon-film"
+  data-frames="{{ frames | strip }}"
+  data-zoom-end="{{ zoom_end }}"
+  data-title-from="{{ title_from }}"
+  data-duration="3.6"
+  data-min-run="{{ min_run }}"
+  {%- if start_lag %} data-start-lag="{{ start_lag }}"{% endif -%}
+  {%- if span %} data-span="{{ span }}"{% endif -%}
+  {%- if warp %} data-warp="{{ warp }}"{% endif -%}
+  {%- comment %} every film plays on by itself once the scroll slows or stops part-way {% endcomment %} data-play-on-stop
+>
+  <img
+    class="addon-film__poster"
+    src="{{ set | append: '000.webp' | asset_url }}"
+    width="1024"
+    height="576"
+    alt="{{ alt }}"
+    loading="lazy"
+    decoding="async"
+  >
+  <canvas class="addon-film__canvas" aria-hidden="true"></canvas>
+  <span class="pa-tile__title addon-film__title" data-sf-title>{{ title_html }}</span>
+</addon-film>

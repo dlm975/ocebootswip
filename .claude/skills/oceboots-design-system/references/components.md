@@ -1,0 +1,158 @@
+# OCEBOOTS components
+
+How the existing pieces look and behave. Open the file before building anything similar and reuse
+its structure. Descriptions are condensed from each file's own doc comment.
+
+## Contents
+1. Navigation: header, menus, drill-downs, mobile dock
+2. Search
+3. Home page sections
+4. Collection pages and filters
+5. Product cards and product page
+6. Cart
+7. Wishlist
+8. Tinder (the swipe game)
+9. Patterns that repeat across components
+
+---
+
+## 1. Navigation
+
+**Header menu** (`snippets/header-menu.liquid`, `assets/header-menu.js`). On collection pages, on
+desktop, the menu becomes a small dock of Material icons (storefront, widgets, straighten, more,
+percent_discount). Dropdowns are white rounded trays.
+
+**Menu drawer — phones** (`snippets/header-drawer.liquid`, `assets/header-drawer.js`). The
+reference for motion quality: items slide with `RETURN_TIMING = { duration: 550, easing:
+'cubic-bezier(0.3, 0.7, 0.3, 1)' }`; titles slide up from where they were and the panel eases to its
+new height in the same frame. The "Sale" item is the red 850-weight word (see tokens).
+
+**Shop by Silo — brand drill-down** (`snippets/brand-drill-menu.liquid`, `assets/brand-drill-menu.js`).
+Brands stacked in bold with product counts; hovering (desktop) or tapping (touch) one **blurs the
+other brands** and shows its models beside it in the same name-and-count format, a little smaller.
+On touch the first tap opens, the second follows the link.
+
+**Shop by Size** (`snippets/size-drill-menu.liquid`, `assets/size-drill-menu.js`). US / UK / EU in
+big bold type; pointing at one blurs the others and opens its sizes as bold numbers with small
+counts. Desktop: systems in a column, sizes across the dropdown. Drawer: systems on one line, sizes
+in a 3-wide grid. Sizes are read from collection titles like "US 8 - UK 7.5 - EU 41 1/3"; one
+number in several collections shows once with counts added.
+
+**Mobile dock** (`snippets/mobile-dock.liquid`). Phones only: a small floating nav at the bottom
+middle with a search icon and a size icon. Search grows into a bar that glides up, the page fading
+behind a white blur; Size slides up a sheet with the size drill-down. Not shown on the home page,
+product pages (the floating buy bar lives there) or reading pages (guides, FAQ, policies, blog,
+contact, account). Animated with Motion.
+
+**Breadcrumbs** (`snippets/breadcrumbs.liquid`): the custom breadcrumb is used above product images.
+
+## 2. Search
+
+**Full-screen search** (`snippets/custom-search-overlay.liquid`, results from
+`sections/search-overlay-results.liquid`). A very slightly see-through white sheet
+(`rgb(255 255 255 / 0.94)`, `blur(18px) saturate(140%)`). As you type: up to 4 category suggestions
+built from matching product titles ("vapor" → "Nike Mercurial", "Nike Mercurial Vapor"…), then
+recommended products as white cards 2 wide. Pressing Enter shows suggestions and cards. Misspellings
+are handled by `assets/search-spelling.js`. **Search results page** (`sections/search-summary.liquid`):
+"You searched for", the term, and the same category suggestions above the cards.
+
+## 3. Home page sections
+
+- **Image hero** (`sections/image-hero.liquid`): full-width photo under a dark overlay, bold white
+  heading, a line of text and buttons; the bottom fades into the next section's white. Entrance:
+  the photo settles from a slight zoom, the text rises in piece by piece (Motion; skipped with
+  reduced motion; everything shows if the script fails).
+- **Hero finder** (`sections/hero-finder.liquid`): hero image with a floating finder panel in the
+  lower quarter — pick a model, pick a size, then a button to that combination.
+- **Popular categories** (`sections/popular-categories.liquid`): a small label over a stack of big
+  category names in heading style, sized to fit one screen; pointing at one steps the others back
+  and slides a round **iridescent arrow** (`.popcat__arrow`, foil disk) in beside it. CSS
+  transitions, house timing.
+- **Shop by Silo** (`sections/shop-by-silo.liquid`): a card per brand, two a row (image, name over
+  it, a plus). Opening a brand widens its card to fill the row (others slide and step back), its
+  image fades to white and its silos roll down in a joined panel; a silo opens its generations the
+  same way. Plus turns into X; one open at a time; scrolls the opened card under the header.
+  Motion, house timing.
+- **Player reels** (`sections/player-reels.liquid`): tall cards of muted looping clips, player name
+  in bold beside a holographic disk arrow; phones swipe, desktop side by side; clips only play on
+  screen and never with reduced motion.
+- **Worn by pros** (`sections/worn-by-pros.liquid`): big heading left, league logos floating in a
+  close jumble right; tapping one pulls it forward onto a card with the players, photo, club,
+  country and boots. A ring travels logo to logo with a "Tap a league" hint until the first tap.
+  Motion.
+- **Instagram feed** (`sections/instagram-feed.liquid`): "What's new on @oceboots ✓" — newest posts
+  (reels too), most-liked first, as cards from "Instagram post" metaobjects; hidden until there's a
+  post; trial reels not shown until shared to the feed.
+
+## 4. Collection pages and filters
+
+- **Silo / brand header** (`sections/collection-silo-header.liquid`): the title in big bold type,
+  then its generations in a sideways-scrolling row, newest first (from each boot's `gen:` tag).
+- **Collection banner** (`sections/collection-page-banner.liquid`): only player collections keep the
+  photo banner; others show the silo header.
+- **Collection SEO text** (`sections/collection-seo.liquid`): a few short paragraphs under the
+  products, folded to the first lines until "Read more".
+- **Filters** (`snippets/list-filter.liquid` + `assets/base.css` "Collection filters"): styled like
+  the header menus. Brand, Condition and Surface as names in big bold type with no tick boxes; a
+  chosen one is **underlined 3px**. Size: US / UK / EU in big bold type (chosen dark, others 22%
+  opacity), sizes as bold numbers with no boxes, a chosen size an **ink pill**. Desktop dropdown is a
+  white tray, radius 22. Filter options animate in from script (`assets/filter-drawer-focus.js`).
+
+## 5. Product cards and product page
+
+- **Card** (`snippets/product-card.liquid`, `blocks/_product-card-gallery.liquid`): product photo on
+  white, title 13px/700, price 12px/400, wishlist heart in the image's top-right
+  (`snippets/wishlist-button.liquid`: ink outline that turns red and fills when saved). Sale: red
+  "% off" on the image's bottom-left and "Sale: <price>". Quick add uses scheme 6 (green).
+- **Product page**: title 27px/750; price 22px; sale shown as the `.pdp-sale` grid. The buy button
+  is the **foil key** (radius 12 beside Shop Pay). A floating buy bar (`.psb`) appears only after
+  scrolling past the main Add to cart. Photos: pinch to zoom in place on phones; full-screen view
+  fits the photo with a 16px margin. "Trusted by the pros" sits under the trust icons in the right
+  column. Add-ons (`.pa__*`) offer extras with small foil "+ Add" keys and pop up after add to cart.
+
+## 6. Cart drawer
+
+Mist background `#F1F5F9`. From the top: free-shipping status bar (green when unlocked; free
+shipping depends on what the cart contains, not its value), items in white image boxes (radius 10),
+green stars "1000+ HAPPY CUSTOMERS", "SECURE FREE SHIPPING" notice with a green dot,
+recommendations "You might also like" with foil "+ Add" keys, trust row, and the **foil key
+Checkout** ("CHECKOUT w/ FREE Shipping"). Opens automatically after add to cart. Closing it returns
+to the product page, not to any add-ons popup that opened it.
+
+## 7. Wishlist
+
+`sections/wishlist.liquid` (page `/collections/all?view=wishlist`): saved in the browser
+(`assets/wishlist.js`); each card fetched from the product so prices are in the shopper's currency
+(`sections/wishlist-card.liquid`); Buy opens a mini product page (`sections/wishlist-quickview.liquid`)
+in a dialog with its own scrim while the page stays still.
+
+## 8. Tinder ("OCEBOOTS Tinder")
+
+`sections/boot-match.liquid` (home page), menu item in both menus
+(`snippets/boot-match-menu-mark.liquid` for its iridescent logo). Visual language:
+- Launcher: a foil disk coin bottom-right with the flame-and-ball logo.
+- Window: white panel, radius 24; phones float 10px from the edges; desktop 400px wide centred.
+  Dark scrim `rgb(6 6 6 / 0.68)` with blur 12px once settled. Opens by scaling from its centre
+  (0.86 → 1, 0.45s); closes to 0.94 with a 0.2s fade. The page behind is pinned (`position: fixed`)
+  so iPhone rubber-banding can't drag it.
+- Header: back, the logo (foil inside black lines), title in heading type, step counter "1/4", close.
+- Steps: size (same drill style as the menus, US/UK/EU), ground (three full-width photo bands with
+  a slight dark overlay and bold white names), price (dual range slider over a histogram), silos
+  (brand tabs in big type, rows with ticks, small picked pills). Each has "Clear all" and "Any X".
+- Deck: cards with LOVE / PASS / SUPER LIKE stamps; actions undo, ✕, gold Super Like, foil love.
+- Match screen: "Discount auto-applied at checkout" gold strip, glowing gold card for the Super-Liked
+  boot with its discounted price and "Claim $15", liked boots 4 across, Keep swiping / View this
+  boot / gold Checkout.
+- Welcome: the page darkens and blurs, the flame pops in and flickers, "Play and **EARN**" (gold),
+  then "SUPER LIKE = $15 NZD OFF" (amount in the shopper's currency, rounded down to a clean
+  figure), email sign-up with the consent line, then "Super Like UNLOCKED".
+
+## 9. Patterns that repeat
+
+- **Blur the siblings** to focus one choice (drill menus, size systems, Tinder size step).
+- **Big bold type as the control** instead of boxes and checkboxes (menus, filters, silos).
+- **Ink pill = selected** (sizes, variant pills); underline = selected text option.
+- **Counts** beside names in a small muted size.
+- **Rounded white cards on a mist or dark ground** for products.
+- **Foil on the one most important action**, never on decoration.
+- **White sheet + blur** for search; **dark scrim + blur** for immersive modes (Tinder).
