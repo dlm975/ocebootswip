@@ -1086,6 +1086,11 @@
         const own = this.getBoundingClientRect();
         if (own.top >= (window.innerHeight || 800)) {
           this.carry = 0;
+          // out of sight: straight back to the start, ready to play again
+          if (this.shown) {
+            this.shown = 0;
+            this.render(0);
+          }
           return 0;
         }
         if (this.seen() < SEEN) return this.shown;
