@@ -1165,7 +1165,7 @@
         this.frame = 0;
         const natural = 1 / this.duration;
         // start no faster than 3x its own pace (a flick in progress) and never backwards
-        let vel = Math.min(Math.max(this.vel || 0, 0), natural * 3);
+        let vel = Math.min(Math.max(this.vel || 0, 0), natural * 3, 1 / (this.minRun * 1000));
         let last = 0;
         const tick = (now) => {
           const dt = last ? Math.min(64, now - last) : 16;
@@ -1178,9 +1178,12 @@
           }
           vel += (natural - vel) * (1 - Math.exp(-dt / HANDOFF));
           let next = this.shown + vel * dt;
-          // a faster scroll forward still leads
+          // a faster scroll forward still leads, within the speed limit (minRun)
           const goal = this.target();
-          if (goal > next) next = Math.min(goal, this.shown + Math.max(vel * dt, (goal - this.shown) * 0.14));
+          if (goal > next) {
+            const step = Math.min(Math.max(vel * dt, (goal - this.shown) * 0.14), dt / (this.minRun * 1000));
+            next = Math.min(goal, this.shown + Math.max(vel * dt, step));
+          }
           this.shown = Math.min(1, next);
           this.carry = this.shown;
           this.render(this.shown);
