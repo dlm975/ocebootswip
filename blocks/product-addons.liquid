@@ -947,7 +947,7 @@
     const DESKTOP = window.matchMedia('(min-width: 750px)');
     const MIN_RUN = 2.2; // default; a film can ask for longer (data-min-run: the sock 3.0)
     // A film only moves while at least this much of its picture is on screen
-    const SEEN = 0.6;
+    const SEEN = 0.35;
     const FOLLOW_LAG = 0.24;
     // Play-on (the sock): the film takes over by itself once the scroll slows right down (its
     // pace drops below SLOW_SHARE of the gesture's peak) or stops for STOP_AFTER ms. It picks up
@@ -1007,9 +1007,26 @@
           this.pop.addEventListener('pa:pop-open', this.onOpen);
           return;
         }
+        this.lastY = window.scrollY;
         this.onScroll = () => {
+          const y = window.scrollY;
+          const up = y < this.lastY - 1;
+          const down = y > this.lastY + 1;
+          this.lastY = y;
+          // Scrolling back up: the film follows the scroll backwards (within the speed limit),
+          // whatever it had played on to
+          if (up) {
+            this.carry = 0;
+            if (this.auto) {
+              cancelAnimationFrame(this.autoFrame);
+              this.auto = false;
+            }
+          }
           this.kick();
           if (!this.playOnStop) return;
+          // Scrolling down with the film under way: it plays forward by itself at its own pace
+          // (faster with a faster scroll, up to the speed limit), so it never stalls part-way
+          if (down) this.playOn();
           this.watchPace();
           clearTimeout(this.stopTimer);
           this.stopTimer = setTimeout(() => this.playOn(), STOP_AFTER);
