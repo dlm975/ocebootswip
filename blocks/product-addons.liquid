@@ -236,7 +236,7 @@
     "
     {{ block.shopify_attributes }}
   >
-    <div class="pa__list pa__list--tiles">{{ tiles }}</div>
+    <div class="pa__list pa__list--tiles{% if block.settings.tile_layout == 'pair' %} pa__list--pair{% endif %}">{{ tiles }}</div>
   </div>
 
   {%- comment -%}
@@ -667,6 +667,13 @@
     grid-template-columns: 1fr;
     gap: 22px;
     padding-inline-start: 0;
+  }
+
+  /* "Two side by side" (the block's Layout setting): the add-ons in one row. Titles and Add keys
+     are sized off each picture (container units), so they shrink with the narrower tiles */
+  .pa__list.pa__list--tiles.pa__list--pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
   }
 
   .pa-tile {
@@ -1446,6 +1453,16 @@
       "step": 1,
       "unit": "pcs",
       "default": 2
+    },
+    {
+      "type": "select",
+      "id": "tile_layout",
+      "label": "Layout",
+      "options": [
+        { "value": "stack", "label": "One per row" },
+        { "value": "pair", "label": "Two side by side" }
+      ],
+      "default": "stack"
     },
     {
       "type": "header",
