@@ -1015,6 +1015,7 @@
           this.lastY = y;
           // Scrolling back up: the film follows the scroll backwards (within the speed limit),
           // whatever it had played on to
+          if (up || down) this.dir = up ? 'up' : 'down';
           if (up) {
             this.carry = 0;
             if (this.auto) {
@@ -1108,6 +1109,14 @@
             this.render(0);
           }
           return 0;
+        }
+        // Scrolling up: a fast rewind across the middle 75% of the screen, by this film's own
+        // picture: fully played while its centre is in the top eighth, back at the start once its
+        // centre reaches the bottom eighth. Only ever backwards while scrolling up
+        if (this.dir === 'up') {
+          const vh = window.innerHeight || 800;
+          const centre = (own.top + own.bottom) / 2;
+          return Math.min(this.shown, 1 - clamp((centre - vh * 0.125) / (vh * 0.75)));
         }
         if (this.seen() < SEEN) return this.shown;
         const lead = this.closest('.pa__list')?.querySelector('addon-film');
@@ -1219,10 +1228,12 @@
         let last = 0;
         const step = (now) => {
           const goal = this.target();
-          let move = (goal - this.shown) * 0.14;
+          const rewinding = this.dir === 'up' && goal < this.shown;
+          // a rewind follows the scroll closely (no speed limit), forward is smoothed and limited
+          let move = (goal - this.shown) * (rewinding ? 0.35 : 0.14);
           // A speed limit, so a fast flick still plays the film out rather than jumping through
           // it (the whole film takes at least minRun seconds)
-          if (last) {
+          if (last && !rewinding) {
             const cap = (now - last) / (this.minRun * 1000);
             move = Math.max(-cap, Math.min(cap, move));
           }
