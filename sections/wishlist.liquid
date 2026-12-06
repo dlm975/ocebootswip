@@ -614,6 +614,57 @@
     font-variant-numeric: tabular-nums;
   }
 
+  .wlq__list-sizes {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    min-width: 0;
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1.35;
+    color: rgb(18 18 18 / 0.55);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .wlq__list[data-sys='us'] .wlq__list-sizes:is([data-sys='uk'], [data-sys='eu']),
+  .wlq__list[data-sys='uk'] .wlq__list-sizes:is([data-sys='us'], [data-sys='eu']),
+  .wlq__list[data-sys='eu'] .wlq__list-sizes:is([data-sys='us'], [data-sys='uk']),
+  .wlq__list:not([data-sys]) .wlq__list-sizes:is([data-sys='uk'], [data-sys='eu']) {
+    display: none;
+  }
+
+  /* One line: sizes that don't fit wrap below and are clipped; the script counts them into +N */
+  .wlq__list-sizes-row {
+    display: flex;
+    flex-wrap: wrap;
+    min-width: 0;
+    height: 1.35em;
+    overflow: hidden;
+    column-gap: 0;
+  }
+
+  .wlq__list-sys {
+    margin-right: 6px;
+    font-weight: 650;
+    color: rgb(18 18 18 / 0.75);
+  }
+
+  .wlq__list-size + .wlq__list-size::before {
+    content: '\00b7';
+    margin: 0 5px;
+    color: rgb(18 18 18 / 0.3);
+  }
+
+  .wlq__list-more {
+    flex: none;
+    font-weight: 650;
+    color: rgb(18 18 18 / 0.75);
+  }
+
+  .wlq__list-more[hidden] {
+    display: none;
+  }
+
   .wlq__list-sale {
     color: #e8323c;
   }

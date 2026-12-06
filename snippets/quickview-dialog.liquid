@@ -210,9 +210,10 @@
     }
 
     /** Swap what the open window shows, easing its height and fading the new content in */
-    function swap(node) {
+    function swap(node, prepare) {
       const start = sheet.getBoundingClientRect();
       body.replaceChildren(node);
+      prepare?.(node);
       sheet.scrollTop = 0;
       if (reduced()) return;
       // Measured in the same frame as the swap; the window eases from its old size to the new one
@@ -233,15 +234,37 @@
       animate(node, { opacity: [0, 1] }, { duration: 0.25, ease: 'linear' });
     }
 
+    /**
+     * Each product's sizes stay on one line: sizes that don't fit wrap out of sight and a "+N"
+     * says how many more. Measured at the list's final size, before the window eases to it.
+     */
+    function fitSizes(node) {
+      node.querySelectorAll('.wlq__list-sizes').forEach((line) => {
+        if (!line.offsetParent) return;
+        const sizes = [...line.querySelectorAll('.wlq__list-size')];
+        const more = line.querySelector('.wlq__list-more');
+        more.hidden = true;
+        for (let pass = 0; pass < 3; pass++) {
+          const top = sizes[0]?.offsetTop ?? 0;
+          const hidden = sizes.filter((size) => size.offsetTop > top).length;
+          more.textContent = '+' + hidden;
+          if (more.hidden === !hidden) break;
+          more.hidden = !hidden;
+        }
+      });
+    }
+
     /** "Products in this post": the opener's list; a product picked from it opens in place */
     function showList(template, from) {
       list = template;
       current = null;
       const node = template.content.firstElementChild.cloneNode(true);
+      node.dataset.sys = savedSystem();
       back.hidden = true;
       if (!dialog.open) {
         opener = from;
         body.replaceChildren(node);
+        fitSizes(node);
         dialog.showModal();
         document.documentElement.classList.add('wlq-open');
         if (!reduced()) {
@@ -249,7 +272,7 @@
           animate(sheet, { opacity: [0, 1], transform: ['scale(0.86)', 'scale(1)'] }, { duration: MOVE, ease: EASE });
         }
       } else {
-        swap(node);
+        swap(node, fitSizes);
       }
       node.querySelectorAll('[data-wlq-pick]').forEach((item) => load(item.dataset.wlqPick));
       node.querySelector('[data-wlq-pick]')?.focus({ preventScroll: true });
@@ -386,7 +409,10 @@
       }
       const handles = button.dataset.wlqOpen.split(',').filter(Boolean);
       const focusTo = button.matches('button, a') ? button : button.querySelector('button, a') || button;
-      const template = button.querySelector('template[data-wlq-list]');
+      // The list sits in the opener itself or, for a button inside it (a post's shop bar), in the opener around it
+      const template =
+        button.querySelector('template[data-wlq-list]') ||
+        button.parentElement?.closest('[data-wlq-open]')?.querySelector('template[data-wlq-list]');
       if (handles.length > 1 && template) showList(template, focusTo);
       else if (handles.length) open(handles[0], focusTo);
     });

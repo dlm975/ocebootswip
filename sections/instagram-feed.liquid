@@ -254,6 +254,69 @@
                                       {{ v.price | money_with_currency }}
                                     {%- endif -%}
                                   </span>
+                                  {%- liquid
+                                    # Sizes in stock, one line per size system ("US 10.5 - UK 9.5 - EU 44.5")
+                                    assign size_opt = item.options_by_name['Size']
+                                    assign us = ''
+                                    assign uk = ''
+                                    assign eu = ''
+                                    assign plain = ''
+                                    if size_opt and item.available
+                                      assign at = size_opt.position | minus: 1
+                                      for sv in item.variants
+                                        unless sv.available
+                                          continue
+                                        endunless
+                                        assign size_value = sv.options[at]
+                                        assign parts = size_value | split: ' - '
+                                        if parts.size == 3
+                                          assign n_us = parts[0] | remove_first: 'US ' | strip
+                                          assign n_uk = parts[1] | remove_first: 'UK ' | strip
+                                          assign n_eu = parts[2] | remove_first: 'EU ' | strip
+                                          assign size_key = '|' | append: n_us | append: '|'
+                                          unless us contains size_key
+                                            assign us = us | append: size_key
+                                            assign uk = uk | append: '|' | append: n_uk | append: '|'
+                                            assign eu = eu | append: '|' | append: n_eu | append: '|'
+                                          endunless
+                                        else
+                                          assign size_key = '|' | append: size_value | append: '|'
+                                          unless plain contains size_key
+                                            assign plain = plain | append: size_key
+                                          endunless
+                                        endif
+                                      endfor
+                                    endif
+                                  -%}
+                                  {%- if us != '' -%}
+                                    {%- assign lines = 'us,uk,eu' | split: ',' -%}
+                                    {%- for sys in lines -%}
+                                      {%- case sys -%}
+                                        {%- when 'us' -%}{%- assign vals = us | split: '|' -%}
+                                        {%- when 'uk' -%}{%- assign vals = uk | split: '|' -%}
+                                        {%- else -%}{%- assign vals = eu | split: '|' -%}
+                                      {%- endcase -%}
+                                      <span class="wlq__list-sizes" data-sys="{{ sys }}">
+                                        <span class="wlq__list-sizes-row">
+                                          <span class="wlq__list-sys">{{ sys | upcase }}</span>
+                                          {%- for val in vals -%}
+                                            {%- if val != '' -%}<span class="wlq__list-size">{{ val | escape }}</span>{%- endif -%}
+                                          {%- endfor -%}
+                                        </span>
+                                        <span class="wlq__list-more" hidden></span>
+                                      </span>
+                                    {%- endfor -%}
+                                  {%- elsif plain != '' and plain != '|Default Title|' -%}
+                                    {%- assign vals = plain | split: '|' -%}
+                                    <span class="wlq__list-sizes" data-sys="all">
+                                      <span class="wlq__list-sizes-row">
+                                        {%- for val in vals -%}
+                                          {%- if val != '' -%}<span class="wlq__list-size">{{ val | escape }}</span>{%- endif -%}
+                                        {%- endfor -%}
+                                      </span>
+                                      <span class="wlq__list-more" hidden></span>
+                                    </span>
+                                  {%- endif -%}
                                 </span>
                                 {%- render 'gicon', name: 'chevron_right', class: 'wlq__list-go', size: 20 -%}
                               </button>
