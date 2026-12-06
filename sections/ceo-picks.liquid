@@ -1,9 +1,9 @@
 {%- comment -%}
   CEO's Picks on the home page: boots and gear chosen by hand (the "Picks" product list in the
   editor), under a heading that rearranges itself as it scrolls up the screen. It starts as
-  "OCE'S Picks" and the letters swap places into "CEO'S Picks": the O lifts and arcs over to the
-  end while the C and E slide left under it. The move follows the scroll (back as well as forward),
-  so the shopper sees it happen. With reduced motion the word changes with a quick fade instead.
+  "OCE'S Picks" and the letters swap places into "CEO'S Picks". The move follows the scroll (back as well as forward),
+  so the shopper sees it happen. It goes in phases so the letters never run through each other: the
+  O hops up clear first, the C and E slide left under it, then the O drops into place. With reduced motion the word changes with a quick fade instead.
 
   Cards: photo on white, title, price. A sale is the loudest thing on the card: a red "30% off"
   tag on the photo and the price as "Sale: …" with the old price struck beside it.
@@ -126,16 +126,19 @@
           o.style.transform = c.style.transform = e.style.transform = '';
           return;
         }
-        const p = ease(progress());
-        if (Math.abs(p - last) < 0.0005) return;
-        last = p;
+        const t = progress();
+        if (Math.abs(t - last) < 0.0005) return;
+        last = t;
         const em = parseFloat(getComputedStyle(word).fontSize);
-        const arc = Math.sin(Math.PI * p);
-        // O: two places right, lifted over the others with a little turn
-        o.style.transform = `translate(${(widths.c + widths.e) * p}px, ${-0.42 * em * arc}px) rotate(${-14 * arc}deg)`;
-        // C and E: one O-width left, dipping a touch as the O passes over
-        c.style.transform = `translate(${-widths.o * p}px, ${0.06 * em * arc}px)`;
-        e.style.transform = `translate(${-widths.o * p}px, ${0.06 * em * arc}px)`;
+        // In phases, so no letter ever runs through another: the O hops up clear of the others,
+        // the C and E slide left underneath it, then the O comes down at the end
+        const phase = (from, to) => ease(Math.min(1, Math.max(0, (t - from) / (to - from))));
+        const lift = phase(0, 0.3) * (1 - phase(0.7, 1));
+        const travel = phase(0.15, 0.85);
+        const slide = phase(0.3, 0.7);
+        o.style.transform = `translate(${(widths.c + widths.e) * travel}px, ${-0.86 * em * lift}px) scale(${1 - 0.1 * lift})`;
+        c.style.transform = e.style.transform = `translateX(${-widths.o * slide}px)`;
+        const p = t;
         root.classList.toggle('is-ceo', p > 0.5);
       };
 
@@ -205,12 +208,12 @@
     line-height: 0.95;
   }
 
-  /* The moving word: each letter is its own box so it can travel; the room above lets the O arc */
+  /* The moving word: each letter is its own box so it can travel; the room above is where the O hops */
   .ceo__word {
     display: inline-flex;
     align-items: baseline;
-    padding-top: 0.3em;
-    margin-top: -0.3em;
+    padding-top: 0.9em;
+    margin-top: -0.9em;
   }
 
   .ceo__letter {
