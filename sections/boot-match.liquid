@@ -21,8 +21,10 @@
   screen. Each email joins the store's customers (marketing consent, tagged tinder and
   super-like). Email only: Shopify's theme sign-up form can't save a phone number to a customer.
 
-  Welcome: on a shopper's first visit (or with ?bm-intro in the address), the page darkens and
-  blurs, the mark pops up and flickers like a flame, and it offers the game, then the Super Like.
+  Welcome: it never opens by itself on page load. The game comes in through the delayed nudge
+  (snippets/boot-match-nudge.liquid), the menu item or the shopper's own tap. With ?bm-intro in
+  the address the page darkens and blurs, the mark pops up and flickers like a flame, and it
+  offers the game, then the Super Like.
 
   - Boots come from a JSON feed (templates/collection.bootmatch.liquid), fetched when the shopper
     reaches for the button (hover, touch or focus), so the window opens without waiting; the first
@@ -63,7 +65,6 @@
     data-wishlist-url="{{ routes.all_products_collection_url }}?view=wishlist"
     data-money-format="{{ shop.money_format | strip_html | escape }}"
     data-currency="{{ cart.currency.iso_code }}"
-    data-intro="{{ section.settings.intro_enabled }}"
     data-reward="{{ section.settings.reward_amount }}"
     data-code="{{ section.settings.reward_code | strip | escape }}"
   >
@@ -4276,7 +4277,7 @@
 
     paintSuper();
 
-    // First visit (or ?bm-intro): the welcome as the page comes in
+    // Only ?bm-intro opens the welcome on load; otherwise the game waits for the nudge or a tap
     const forced = /[?&]bm-intro\b/.test(window.location.search);
     const fromMenu = /[?&]bm-open\b/.test(window.location.search);
     if (fromMenu) {
@@ -4285,7 +4286,7 @@
       url.searchParams.delete('bm-open');
       window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
     }
-    if (forced || (root.dataset.intro === 'true' && !store.get('oce-bm-intro'))) {
+    if (forced) {
       store.set('oce-bm-tip', '1');
       requestAnimationFrame(() => showIntro('hello', false));
     } else if (fromMenu) {
@@ -4349,13 +4350,6 @@
     {
       "type": "header",
       "content": "Welcome and Super Like"
-    },
-    {
-      "type": "checkbox",
-      "id": "intro_enabled",
-      "label": "Welcome on first visit",
-      "info": "The page darkens, the flame pops up, and it offers the game and the Super Like. Once per shopper. Preview it any time by adding ?bm-intro to the address.",
-      "default": true
     },
     {
       "type": "number",
