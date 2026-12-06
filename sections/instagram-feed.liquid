@@ -161,9 +161,10 @@
             endif
             assign shop_handles = shop_handles | remove_last: ','
             assign shop_count = shop_handles | split: ',' | size
+            # A shoppable post's photo opens its products, so it isn't a link to Instagram (no href)
             assign slide_tag = 'a'
             if shop_count > 0
-              assign slide_tag = 'div'
+              assign slide_tag = 'shop'
               assign any_shop = true
             endif
           -%}
@@ -173,7 +174,7 @@
                 {%- if slide_count > 1 -%}
                   <div class="igf__slides" data-igf-slides tabindex="-1">
                     {%- for slide in slides -%}
-                      <{{ slide_tag }} class="igf__slide"{% if slide_tag == 'a' %} href="{{ link }}" target="_blank" rel="noopener" aria-label="Open this post on Instagram, photo {{ forloop.index }} of {{ slide_count }}"{% endif %}>
+                      <a class="igf__slide"{% if slide_tag == 'a' %} href="{{ link }}" target="_blank" rel="noopener" aria-label="Open this post on Instagram, photo {{ forloop.index }} of {{ slide_count }}"{% endif %}>
                         {{
                           slide
                           | image_url: width: 720
@@ -184,7 +185,7 @@
                             class: 'igf__image',
                             alt: ''
                         }}
-                      </{{ slide_tag }}>
+                      </a>
                     {%- endfor -%}
                   </div>
                   <span class="igf__badge" aria-hidden="true"><span data-igf-index>1</span>/{{ slide_count }}</span>
@@ -202,7 +203,7 @@
                     </span>
                   </span>
                 {%- else -%}
-                  <{{ slide_tag }} class="igf__slide"{% if slide_tag == 'a' %} href="{{ link }}" target="_blank" rel="noopener" aria-label="Open this post on Instagram"{% endif %}>
+                  <a class="igf__slide"{% if slide_tag == 'a' %} href="{{ link }}" target="_blank" rel="noopener" aria-label="Open this post on Instagram"{% endif %}>
                     {%- if still -%}
                       {{
                         still
@@ -215,7 +216,7 @@
                           alt: ''
                       }}
                     {%- endif -%}
-                  </{{ slide_tag }}>
+                  </a>
                   {%- if is_video -%}
                     <span class="igf__play" aria-hidden="true">
                       {%- render 'gicon', name: 'play_arrow-fill', size: 18 -%}
@@ -277,26 +278,6 @@
                   <svg class="igf__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M22 3 9.22 10.08"/><path d="M11.7 20.33 22 3H2l7.22 7.08 2.48 10.25Z"/></svg>
                 </button>
               </div>
-                          </span>
-                          <span class="igf__product-text">
-                            <span class="igf__product-title">{{ item_title | escape }}</span>
-                            <span class="igf__product-price">
-                              {%- if item.available == false -%}
-                                <span class="igf__product-sold">Sold out</span>
-                              {%- elsif v.compare_at_price > v.price -%}
-                                <span class="igf__product-sale">Sale:</span> {{ v.price | money_with_currency }}
-                              {%- else -%}
-                                {{ v.price | money_with_currency }}
-                              {%- endif -%}
-                            </span>
-                          </span>
-                          {%- render 'gicon', name: 'chevron_right', class: 'igf__product-go', size: 20 -%}
-                        </a>
-                      </li>
-                    {%- endfor -%}
-                  </ul>
-                </div>
-              {%- endif -%}
             </article>
           </li>
         {%- endfor -%}
