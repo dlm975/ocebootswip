@@ -376,7 +376,7 @@
       const button = event.target.closest('[data-wlq-open]');
       if (!button) return;
       // A button or link inside a bigger opener (a carousel arrow on a post) keeps its own job
-      const inner = event.target.closest('button, a');
+      const inner = event.target.closest('button, a[href]');
       if (inner && inner !== button && button.contains(inner) && !inner.hasAttribute('data-wlq-open')) return;
       // A link to the product: a plain tap opens the mini product page instead; a new-tab click
       // (cmd/ctrl/shift, middle button) still opens the product page
