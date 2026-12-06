@@ -150,13 +150,30 @@
               assign slide_count = 1
             endif
           -%}
+          {%- liquid
+            # The post's products (set in admin): the photo opens them in the mini product page
+            assign shop_items = post.products.value
+            assign shop_handles = ''
+            if shop_items != blank
+              for item in shop_items limit: 6
+                assign shop_handles = shop_handles | append: item.handle | append: ','
+              endfor
+            endif
+            assign shop_handles = shop_handles | remove_last: ','
+            assign shop_count = shop_handles | split: ',' | size
+            assign slide_tag = 'a'
+            if shop_count > 0
+              assign slide_tag = 'div'
+              assign any_shop = true
+            endif
+          -%}
           <li class="igf__item">
-            <article class="igf__card"{% if slide_count > 1 %} data-igf-carousel{% endif %}>
-              <div class="igf__media">
+            <article class="igf__card{% if shop_count > 0 %} igf__card--shop{% endif %}"{% if slide_count > 1 %} data-igf-carousel{% endif %}>
+              <div class="igf__media"{% if shop_count > 0 %} data-wlq-open="{{ shop_handles }}"{% endif %}>
                 {%- if slide_count > 1 -%}
                   <div class="igf__slides" data-igf-slides tabindex="-1">
                     {%- for slide in slides -%}
-                      <a class="igf__slide" href="{{ link }}" target="_blank" rel="noopener" aria-label="Open this post on Instagram, photo {{ forloop.index }} of {{ slide_count }}">
+                      <{{ slide_tag }} class="igf__slide"{% if slide_tag == 'a' %} href="{{ link }}" target="_blank" rel="noopener" aria-label="Open this post on Instagram, photo {{ forloop.index }} of {{ slide_count }}"{% endif %}>
                         {{
                           slide
                           | image_url: width: 720
@@ -167,7 +184,7 @@
                             class: 'igf__image',
                             alt: ''
                         }}
-                      </a>
+                      </{{ slide_tag }}>
                     {%- endfor -%}
                   </div>
                   <span class="igf__badge" aria-hidden="true"><span data-igf-index>1</span>/{{ slide_count }}</span>
@@ -185,7 +202,7 @@
                     </span>
                   </span>
                 {%- else -%}
-                  <a class="igf__slide" href="{{ link }}" target="_blank" rel="noopener" aria-label="Open this post on Instagram">
+                  <{{ slide_tag }} class="igf__slide"{% if slide_tag == 'a' %} href="{{ link }}" target="_blank" rel="noopener" aria-label="Open this post on Instagram"{% endif %}>
                     {%- if still -%}
                       {{
                         still
@@ -198,11 +215,52 @@
                           alt: ''
                       }}
                     {%- endif -%}
-                  </a>
+                  </{{ slide_tag }}>
                   {%- if is_video -%}
                     <span class="igf__play" aria-hidden="true">
                       {%- render 'gicon', name: 'play_arrow-fill', size: 18 -%}
                     </span>
+                  {%- endif -%}
+                {%- endif -%}
+                {%- if shop_count > 0 -%}
+                  <button type="button" class="igf__shop-bar" data-wlq-open="{{ shop_handles }}" aria-haspopup="dialog">
+                    {%- render 'gicon', name: 'shopping_bag', class: 'igf__shop-icon', size: 18 -%}
+                    <span>{% if shop_count == 1 %}View product{% else %}View products{% endif %}</span>
+                    {%- render 'gicon', name: 'chevron_right', class: 'igf__shop-go', size: 18 -%}
+                  </button>
+                  {%- if shop_count > 1 -%}
+                    <template data-wlq-list>
+                      <div class="wlq__list">
+                        <p class="wlq__list-title" id="wlq-title">Products in this post</p>
+                        <ul class="wlq__list-items" role="list">
+                          {%- for item in shop_items limit: 6 -%}
+                            {%- assign v = item.selected_or_first_available_variant -%}
+                            <li>
+                              <button type="button" class="wlq__list-item" data-wlq-pick="{{ item.handle }}">
+                                <span class="wlq__list-media">
+                                  {%- if item.featured_image -%}
+                                    {{ item.featured_image | image_url: width: 200 | image_tag: loading: 'lazy', alt: '', width: 100, height: 100 }}
+                                  {%- endif -%}
+                                </span>
+                                <span class="wlq__list-text">
+                                  <span class="wlq__list-name">{{ item.title | replace: 'adidas', 'Adidas' | escape }}</span>
+                                  <span class="wlq__list-price">
+                                    {%- if item.available == false -%}
+                                      <span class="wlq__list-sold">Sold out</span>
+                                    {%- elsif v.compare_at_price > v.price -%}
+                                      <span class="wlq__list-sale">Sale:</span> {{ v.price | money_with_currency }}
+                                    {%- else -%}
+                                      {{ v.price | money_with_currency }}
+                                    {%- endif -%}
+                                  </span>
+                                </span>
+                                {%- render 'gicon', name: 'chevron_right', class: 'wlq__list-go', size: 20 -%}
+                              </button>
+                            </li>
+                          {%- endfor -%}
+                        </ul>
+                      </div>
+                    </template>
                   {%- endif -%}
                 {%- endif -%}
               </div>
@@ -219,23 +277,6 @@
                   <svg class="igf__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M22 3 9.22 10.08"/><path d="M11.7 20.33 22 3H2l7.22 7.08 2.48 10.25Z"/></svg>
                 </button>
               </div>
-              {%- assign shop_items = post.products.value -%}
-              {%- if shop_items != blank and shop_items.size > 0 -%}
-                {%- comment -%} The products in the post (set in admin), each linked to its page {%- endcomment -%}
-                <div class="igf__shop">
-                  <p class="igf__shop-label">In this post</p>
-                  <ul class="igf__shop-list" role="list">
-                    {%- for item in shop_items limit: 3 -%}
-                      {%- liquid
-                        assign v = item.selected_or_first_available_variant
-                        assign item_title = item.title | replace: 'adidas', 'Adidas'
-                      -%}
-                      <li>
-                        <a class="igf__product" href="{{ item.url }}">
-                          <span class="igf__product-media">
-                            {%- if item.featured_image -%}
-                              {{ item.featured_image | image_url: width: 160 | image_tag: loading: 'lazy', alt: '', width: 80, height: 80 }}
-                            {%- endif -%}
                           </span>
                           <span class="igf__product-text">
                             <span class="igf__product-title">{{ item_title | escape }}</span>
@@ -260,6 +301,9 @@
           </li>
         {%- endfor -%}
       </ul>
+      {%- if any_shop -%}
+        {%- render 'quickview-dialog' -%}
+      {%- endif -%}
     {%- else -%}
       <p class="igf__empty">
         No posts yet: add them in Shopify admin under Content &gt; Metaobjects &gt; Instagram post (only shown in the editor).
@@ -793,125 +837,82 @@
     }
   }
 
-  /* The products in the post: compact rows in the product-card style (photo on white in a
-     radius-10 box, title 13px/700, price 12px/400 tabular with its currency code, "Sale:" in sale
-     red), each linking to its product page */
-  .igf__shop {
-    margin-top: auto;
-    padding: 8px 8px 10px;
-    border-top: 1px solid rgb(18 18 18 / 0.08);
+  /* A post with products, in Instagram's shopping style: the photo opens them (the mini product page,
+     or "Products in this post" first when there are several), and a "View products" bar across the
+     bottom of the photo says so */
+  .igf__card--shop .igf__media {
+    cursor: pointer;
   }
 
-  .igf__shop-label {
-    margin: 0 0 4px;
-    padding-inline: 4px;
-    color: rgb(18 18 18 / 0.55);
-    font-size: 0.75rem;
-    font-weight: 600;
-    line-height: 1.3;
-  }
-
-  .igf__shop-list {
-    display: grid;
-    gap: 2px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .igf__product {
+  .igf__shop-bar {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 2;
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 4px;
-    border-radius: var(--brand-radius-md, 14px);
-    color: var(--brand-ink, #121212);
-    text-decoration: none;
+    gap: 8px;
+    height: 42px;
+    margin: 0;
+    padding: 0 10px 0 12px;
+    border: 0;
+    background: rgb(18 18 18 / 0.62);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    color: #ffffff;
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    text-align: left;
+    cursor: pointer;
     -webkit-tap-highlight-color: transparent;
     transition: background-color 0.18s ease;
   }
 
-  .igf__product-media {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    overflow: hidden;
-    border-radius: var(--brand-radius-sm, 10px);
-    background: #ffffff;
-    box-shadow: 0 0 0 1px rgb(18 18 18 / 0.08);
-  }
-
-  .igf__product-media img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-  }
-
-  .igf__product-text {
-    display: grid;
+  .igf__shop-bar span {
     flex: 1;
-    gap: 1px;
-    min-width: 0;
   }
 
-  .igf__product-title {
-    overflow: hidden;
-    font-size: 0.8125rem;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    line-height: 1.3;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .igf__product-price {
-    font-size: 0.75rem;
-    font-weight: 400;
-    letter-spacing: -0.01em;
-    font-variant-numeric: tabular-nums;
-    line-height: 1.3;
-  }
-
-  .igf__product-sale {
-    color: #e8323c;
-  }
-
-  .igf__product-sold {
-    color: rgb(18 18 18 / 0.5);
-  }
-
-  .igf__product-go {
+  .igf__shop-icon,
+  .igf__shop-go {
     flex: none;
-    width: 20px;
-    height: 20px;
-    color: rgb(18 18 18 / 0.4);
-    transition: transform 0.25s cubic-bezier(0.3, 0.7, 0.3, 1), color 0.18s ease;
+    width: 18px;
+    height: 18px;
+    fill: currentColor;
   }
 
-  .igf__product:active {
-    background: var(--brand-mist, #f1f5f9);
+  .igf__shop-go {
+    transition: transform 0.25s cubic-bezier(0.3, 0.7, 0.3, 1);
   }
 
-  .igf__product:focus-visible {
-    outline: 2px solid var(--brand-ink, #121212);
-    outline-offset: 0;
+  .igf__shop-bar:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: -4px;
+  }
+
+  /* The carousel dots and a reel's play mark sit above the bar */
+  .igf__card--shop .igf__dots {
+    bottom: 52px;
   }
 
   @media (hover: hover) {
-    .igf__product:hover {
-      background: var(--brand-mist, #f1f5f9);
+    .igf__card--shop .igf__media:hover .igf__shop-bar {
+      background: rgb(18 18 18 / 0.78);
     }
 
-    .igf__product:hover .igf__product-go {
-      color: var(--brand-ink, #121212);
-      transform: translateX(2px);
+    .igf__card--shop .igf__media:hover .igf__shop-go {
+      transform: translateX(3px);
     }
   }
 
+  .igf__card--shop .igf__media:active .igf__shop-bar {
+    background: rgb(18 18 18 / 0.85);
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    .igf__product-go {
+    .igf__shop-go {
       transition: none;
     }
   }

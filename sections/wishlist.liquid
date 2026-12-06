@@ -45,322 +45,7 @@
   </div>
 </div>
 
-{%- comment -%}
-  Mini product page for the See Details buttons: a window that zooms open in the middle of the screen.
-  Its content is sections/wishlist-quickview.liquid, fetched per product.
-{%- endcomment -%}
-<dialog
-  class="wlq"
-  data-wlq
-  aria-labelledby="wlq-title"
->
-  <div
-    class="wlq__scrim"
-    data-wlq-scrim
-  ></div>
-  <div
-    class="wlq__sheet"
-    data-wlq-sheet
-  >
-    <span
-      class="wlq__grabber"
-      aria-hidden="true"
-    ></span>
-    <button
-      type="button"
-      class="wlq__close"
-      data-wlq-close
-      aria-label="Close"
-    >
-      {%- render 'gicon', name: 'close', size: 22 -%}
-    </button>
-    <div
-      class="wlq__body"
-      data-wlq-body
-    ></div>
-  </div>
-</dialog>
-
-<script type="module">
-  import { animate } from 'motion';
-  import { pinchZoom } from '{{ 'pdp-pinch-zoom.js' | asset_url }}';
-  import { CartAddEvent } from '@theme/events';
-
-  const dialog = document.querySelector('[data-wlq]');
-  const grid = document.querySelector('[data-wishlist-grid]');
-  if (dialog && grid) {
-    const sheet = dialog.querySelector('[data-wlq-sheet]');
-    const body = dialog.querySelector('[data-wlq-body]');
-    const scrim = dialog.querySelector('[data-wlq-scrim]');
-    const EASE = [0.3, 0.7, 0.3, 1];
-    const MOVE = 0.55;
-    const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const SYSTEMS = ['us', 'uk', 'eu'];
-    const SYSTEM_KEY = 'csh-size-system'; // shared with the collection pages' size switch
-    const cache = new Map();
-    let current = null;
-    let opener = null;
-    let closing = null;
-
-    const load = (handle) => {
-      if (!cache.has(handle)) {
-        cache.set(
-          handle,
-          fetch('/products/' + encodeURIComponent(handle) + '?section_id=wishlist-quickview')
-            .then((response) => (response.ok ? response.text() : ''))
-            .then((html) => new DOMParser().parseFromString(html, 'text/html').querySelector('[data-wlq-product]'))
-            .catch(() => null)
-        );
-      }
-      return cache.get(handle);
-    };
-
-    const skeleton = () => {
-      const el = document.createElement('div');
-      el.className = 'wlq__product wlq__product--ghost';
-      el.innerHTML =
-        '<div class="wlq__gallery"><div class="wlq__ghost wlq__ghost--image"></div></div>' +
-        '<div class="wlq__info"><div class="wlq__ghost wlq__ghost--line"></div><div class="wlq__ghost wlq__ghost--line wlq__ghost--short"></div><div class="wlq__ghost wlq__ghost--sizes"></div><div class="wlq__ghost wlq__ghost--button"></div></div>';
-      return el;
-    };
-
-    const savedSystem = () => {
-      try {
-        const saved = localStorage.getItem(SYSTEM_KEY);
-        if (SYSTEMS.includes(saved)) return saved;
-      } catch (e) {}
-      return 'us';
-    };
-
-    /** Wire up a freshly loaded product: photos, size system, sizes and the add button */
-    function setUp(root) {
-      // Photos: a swipeable track, with a counter and thumbnails that follow it
-      const track = root.querySelector('[data-wlq-track]');
-      // Pinch a photo to zoom in; it eases back to normal when let go
-      if (track) pinchZoom(track, { slide: '[data-wlq-slide]', target: (slide) => slide.querySelector('.wlq__image') });
-      const thumbs = [...root.querySelectorAll('[data-wlq-thumb]')];
-      const counter = root.querySelector('[data-wlq-counter]');
-      const total = root.querySelectorAll('[data-wlq-slide]').length;
-      let frame = 0;
-      track.addEventListener(
-        'scroll',
-        () => {
-          cancelAnimationFrame(frame);
-          frame = requestAnimationFrame(() => {
-            const index = Math.round(track.scrollLeft / track.clientWidth);
-            if (counter) counter.textContent = index + 1 + ' / ' + total;
-            thumbs.forEach((thumb, i) => thumb.classList.toggle('is-active', i === index));
-          });
-        },
-        { passive: true }
-      );
-      thumbs.forEach((thumb) =>
-        thumb.addEventListener('click', () => {
-          track.scrollTo({ left: Number(thumb.dataset.wlqThumb) * track.clientWidth, behavior: reduced() ? 'instant' : 'smooth' });
-        })
-      );
-
-      // Size system (US / UK / EU), remembered with the collection pages' switch
-      const setSystem = (sys, remember) => {
-        root.dataset.sys = sys;
-        root.querySelectorAll('[data-wlq-sys]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.wlqSys === sys)));
-        if (!remember) return;
-        try {
-          localStorage.setItem(SYSTEM_KEY, sys);
-        } catch (e) {}
-        document.dispatchEvent(new CustomEvent('size-system:change', { detail: sys }));
-      };
-      setSystem(savedSystem(), false);
-      root.querySelectorAll('[data-wlq-sys]').forEach((b) => b.addEventListener('click', () => setSystem(b.dataset.wlqSys, true)));
-
-      // Sizes
-      const add = root.querySelector('[data-wlq-add]');
-      const addText = root.querySelector('[data-wlq-add-text]');
-      const error = root.querySelector('[data-wlq-error]');
-      const price = root.querySelector('[data-wlq-price]');
-      const was = root.querySelector('[data-wlq-was]');
-      const condition = root.querySelector('[data-wlq-condition]');
-      const full = root.querySelector('[data-wlq-full]');
-      let selected = root.querySelector('.wlq__size.is-selected')?.dataset.wlqVariant || null;
-      root.querySelectorAll('[data-wlq-variant]').forEach((button) =>
-        button.addEventListener('click', () => {
-          root.querySelectorAll('[data-wlq-variant]').forEach((b) => {
-            const on = b === button;
-            b.classList.toggle('is-selected', on);
-            b.setAttribute('aria-checked', String(on));
-          });
-          selected = button.dataset.wlqVariant;
-          price.textContent = button.dataset.price;
-          was.textContent = button.dataset.was || '';
-          was.hidden = !button.dataset.was;
-          if (condition && button.dataset.condition) condition.textContent = button.dataset.condition;
-          full.textContent = button.dataset.full;
-          add.disabled = false;
-          addText.textContent = 'Checkout now';
-          error.hidden = true;
-        })
-      );
-
-      add.addEventListener('click', async () => {
-        if (!selected || add.disabled) return;
-        add.disabled = true;
-        addText.textContent = 'Going to checkout…';
-        error.hidden = true;
-        const sections = [...document.querySelectorAll('cart-items-component')]
-          .map((el) => el.dataset.sectionId)
-          .filter(Boolean);
-        try {
-          const response = await fetch((window.Theme?.routes?.cart_add_url || '/cart/add') + '.js', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify({ id: Number(selected), quantity: 1, sections: sections.join(',') }),
-          });
-          const result = await response.json();
-          if (!response.ok || result.status) throw new Error(result.description || result.message || 'Couldn’t add it to your cart.');
-          addText.textContent = 'Going to checkout…';
-          // The theme's own event: the cart count, cart drawer and anything else listening update
-          dialog.dispatchEvent(
-            new CartAddEvent({}, String(selected), {
-              source: 'product-form-component',
-              itemCount: 1,
-              productId: root.dataset.productId,
-              sections: result.sections,
-            })
-          );
-          // Checkout now: straight on to checkout with it in the cart
-          window.location.assign(window.Theme?.routes?.checkout_url || '/checkout');
-        } catch (e) {
-          error.textContent = e.message;
-          error.hidden = false;
-          add.disabled = false;
-          addText.textContent = 'Checkout now';
-        }
-      });
-    }
-
-    async function open(handle, from) {
-      if (current === handle) return; // a second tap while it opens
-      if (closing) await closing;
-      current = handle;
-      opener = from;
-      // Wait briefly for the product (usually already fetched on hover or press), so the window
-      // opens at its full size with the sizes in place, rather than growing once they arrive.
-      const loading = load(handle);
-      const early = await Promise.race([loading, new Promise((resolve) => setTimeout(() => resolve(undefined), 600))]);
-      if (current !== handle) return;
-      const ready = early !== undefined;
-
-      if (ready && early) {
-        const fresh = early.cloneNode(true);
-        body.replaceChildren(fresh);
-        setUp(fresh);
-      } else if (ready) {
-        body.replaceChildren(failed(handle));
-      } else {
-        body.replaceChildren(skeleton());
-      }
-      dialog.showModal();
-      document.documentElement.classList.add('wlq-open');
-      if (!reduced()) {
-        animate(scrim, { opacity: [0, 1] }, { duration: 0.3, ease: 'linear' });
-        // Zooms open in the middle of the screen (phones and desktop)
-        animate(sheet, { opacity: [0, 1], transform: ['scale(0.86)', 'scale(1)'] }, { duration: MOVE, ease: EASE });
-      }
-      if (ready) return;
-
-      // Slow connection: the placeholder shows first, then the product takes its place
-      const product = await loading;
-      if (!dialog.open || current !== handle) return;
-      const startHeight = sheet.getBoundingClientRect().height;
-      if (!product) {
-        body.replaceChildren(failed(handle));
-        return;
-      }
-      const fresh = product.cloneNode(true);
-      body.replaceChildren(fresh);
-      setUp(fresh);
-      if (reduced()) return;
-      const endHeight = sheet.getBoundingClientRect().height;
-      if (Math.abs(endHeight - startHeight) > 1) {
-        sheet.style.overflow = 'hidden';
-        animate(sheet, { height: [startHeight + 'px', endHeight + 'px'] }, { duration: 0.45, ease: EASE }).then(() => {
-          sheet.style.removeProperty('height');
-          sheet.style.removeProperty('overflow');
-        });
-      }
-      animate(fresh, { opacity: [0, 1] }, { duration: 0.3, ease: 'linear' });
-    }
-
-    function failed(handle) {
-      const p = document.createElement('p');
-      p.className = 'wlq__failed';
-      p.innerHTML = 'Couldn’t load this boot. <a href="/products/' + encodeURIComponent(handle) + '">Open its page</a>';
-      return p;
-    }
-
-    function close() {
-      if (closing) return closing;
-      if (!dialog.open) return Promise.resolve();
-      current = null;
-      const finish = () => {
-        dialog.close();
-        document.documentElement.classList.remove('wlq-open');
-        [sheet, scrim].forEach((el) => {
-          el.getAnimations().forEach((a) => a.cancel());
-          el.style.removeProperty('opacity');
-          el.style.removeProperty('transform');
-          el.style.removeProperty('height');
-          el.style.removeProperty('overflow');
-        });
-        body.replaceChildren();
-        closing = null;
-        if (opener && document.contains(opener)) opener.focus({ preventScroll: true });
-      };
-      if (reduced()) {
-        finish();
-        return Promise.resolve();
-      }
-      const out = [0.4, 0, 1, 1];
-      const scrimOpacity = parseFloat(getComputedStyle(scrim).opacity);
-      const fades = [animate(scrim, { opacity: [scrimOpacity, 0] }, { duration: 0.24, ease: 'linear' })];
-      fades.push(animate(sheet, { opacity: [1, 0], transform: ['scale(1)', 'scale(0.92)'] }, { duration: 0.2, ease: out }));
-      closing = Promise.all(fades).then(finish, finish);
-      return closing;
-    }
-
-    grid.addEventListener('click', (event) => {
-      const button = event.target.closest('[data-wlq-open]');
-      if (!button) return;
-      // The card's photo is a link to the product page: a plain tap opens the mini product page
-      // instead; a new-tab click (cmd/ctrl/shift, middle button) still opens the product page
-      if (button.tagName === 'A') {
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        event.preventDefault();
-      }
-      open(button.dataset.wlqOpen, button);
-    });
-    // Start fetching as soon as a Buy button is pointed at or pressed
-    const warm = (event) => {
-      const button = event.target.closest && event.target.closest('[data-wlq-open]');
-      if (button) load(button.dataset.wlqOpen);
-    };
-    grid.addEventListener('pointerover', warm, { passive: true });
-    grid.addEventListener('pointerdown', warm, { passive: true });
-    // Fetch each saved boot's details once the page is quiet, so See Details opens straight away
-    const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 400));
-    const prefetch = () =>
-      idle(() => grid.querySelectorAll('[data-wlq-open]').forEach((button) => load(button.dataset.wlqOpen)));
-    new MutationObserver(prefetch).observe(grid, { childList: true, subtree: true });
-    prefetch();
-
-    dialog.querySelector('[data-wlq-close]').addEventListener('click', () => close());
-    scrim.addEventListener('click', () => close());
-    dialog.addEventListener('cancel', (event) => {
-      event.preventDefault();
-      close();
-    });
-  }
-</script>
+{%- render 'quickview-dialog' -%}
 
 <script>
   (function () {
@@ -807,6 +492,156 @@
     color: #121212;
     box-shadow: 0 2px 10px rgb(0 0 0 / 0.12);
     cursor: pointer;
+  }
+
+  /* Back to "Products in this post" (a product picked from an Instagram post's list) */
+  .wlq__back {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.92);
+    color: #121212;
+    box-shadow: 0 2px 10px rgb(0 0 0 / 0.12);
+    cursor: pointer;
+  }
+
+  .wlq__back[hidden] {
+    display: none;
+  }
+
+  /* "Products in this post", in Instagram's shopping style: a centred title over a hairline, then
+     each product as a row (photo on white, name 700, price 400 tabular with its currency code) */
+  .wlq__list {
+    padding-block-end: 8px;
+  }
+
+  .wlq__list-title {
+    margin: 0;
+    padding: 22px 60px 16px;
+    border-bottom: 1px solid rgb(18 18 18 / 0.08);
+    font-size: 1rem;
+    font-weight: 700;
+    font-variation-settings: 'opsz' 32;
+    letter-spacing: -0.02em;
+    text-align: center;
+  }
+
+  .wlq__list-items {
+    margin: 0;
+    padding: 6px 8px 0;
+    list-style: none;
+  }
+
+  .wlq__list-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    margin: 0;
+    padding: 8px;
+    border: 0;
+    border-radius: var(--brand-radius-md, 14px);
+    background: none;
+    color: #121212;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 0.18s ease;
+  }
+
+  .wlq__list-media {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    overflow: hidden;
+    border-radius: var(--brand-radius-sm, 10px);
+    background: #ffffff;
+    box-shadow: 0 0 0 1px rgb(18 18 18 / 0.08);
+  }
+
+  .wlq__list-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .wlq__list-text {
+    display: grid;
+    flex: 1;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .wlq__list-name {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 0.875rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  .wlq__list-price {
+    font-size: 0.8125rem;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .wlq__list-sale {
+    color: #e8323c;
+  }
+
+  .wlq__list-sold {
+    color: rgb(18 18 18 / 0.5);
+  }
+
+  .wlq__list-go {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    color: rgb(18 18 18 / 0.4);
+    transition: transform 0.25s cubic-bezier(0.3, 0.7, 0.3, 1), color 0.18s ease;
+  }
+
+  .wlq__list-item:active {
+    background: var(--brand-mist, #f1f5f9);
+  }
+
+  .wlq__list-item:focus-visible {
+    outline: 2px solid #121212;
+    outline-offset: -2px;
+  }
+
+  @media (hover: hover) {
+    .wlq__list-item:hover {
+      background: var(--brand-mist, #f1f5f9);
+    }
+
+    .wlq__list-item:hover .wlq__list-go {
+      color: #121212;
+      transform: translateX(2px);
+    }
+  }
+
+  /* Desktop: the list is a narrow window (the product beside it is the wide one) */
+  @media screen and (min-width: 750px) {
+    .wlq__sheet:has(.wlq__list) {
+      width: min(460px, calc(100vw - 48px));
+    }
   }
 
   .wlq__gallery {
