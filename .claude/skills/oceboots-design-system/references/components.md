@@ -84,9 +84,11 @@ are handled by `assets/search-spelling.js`. **Search results page** (`sections/s
   (reels too), most-liked first, as cards from "Instagram post" metaobjects; hidden until there's a
   post; trial reels not shown until shared to the feed. The 12 shown are fixed for a week (the daily
   sync picks them on Mondays into "This week's position"; like counts still update daily). Products
-  linked to a post ("Products in this post") show under it as "In this post" rows: 44px photo on
-  white (radius 10, hairline), title 13px/700 on one line, price 12px/400 tabular with currency
-  code ("Sale:" in sale red, "Sold out" muted), chevron; mist background on hover/press.
+  linked to a post ("Products in this post" in admin) make it shoppable, Instagram-style: a dark
+  blurred "View products" bar (shopping bag icon, chevron) across the bottom of the photo, and the
+  photo opens them in the mini product page (`snippets/quickview-dialog.liquid`, shared with the
+  wishlist). Several products show "Products in this post" first (centred title, rows: 64px photo on
+  white, name 700, price 400 tabular), with a back arrow from a product to the list.
 
 ## 4. Collection pages and filters
 
