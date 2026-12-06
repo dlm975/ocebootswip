@@ -517,6 +517,19 @@
     display: none;
   }
 
+  /* The photo counter moves along to make room for it */
+  .wlq:has(.wlq__back:not([hidden])) .wlq__counter {
+    top: 21px;
+    left: 60px;
+  }
+
+  @media screen and (min-width: 750px) {
+    .wlq:has(.wlq__back:not([hidden])) .wlq__counter {
+      top: 28px;
+      left: 64px;
+    }
+  }
+
   /* "Products in this post", in Instagram's shopping style: a centred title over a hairline, then
      each product as a row (photo on white, name 700, price 400 tabular with its currency code) */
   .wlq__list {
