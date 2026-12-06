@@ -1091,6 +1091,20 @@
         "padding_top": 32,
         "padding_bottom": 32
       }
+    },
+    "ceo_picks": {
+      "type": "ceo-picks",
+      "settings": {
+        "subheading": "Hand-picked by our CEO. The pairs worth grabbing right now.",
+        "products": [
+          "nike-phantom-vision-2-elite-sg-pro",
+          "adidas-x-ghosted-fg-le-peregrine-falcon",
+          "nike-mercurial-superfly-11-elite-fg-mbappe-special-custom-061226",
+          "nike-tiempo-legend-9-elite-fg-rawdacious-190926"
+        ],
+        "padding_top": 32,
+        "padding_bottom": 32
+      }
     }
   },
   "order": [
@@ -1104,6 +1118,7 @@
     "player_reels_main",
     "newly_listed_fc",
     "accessories_showcase",
+    "ceo_picks",
     "popular_categories_main",
     "boot_match"
   ]
