@@ -73,6 +73,24 @@
     endif
   endfor
   assign keys = mixed | split: ','
+
+  # This week's pick: once a week (Mondays, by the daily Instagram sync) the posts to show are fixed
+  # in "This week's position" (1 = first), so the row stays the same all week while their like
+  # counts keep updating. Without a pick, the live ranking above is used.
+  assign picked = ''
+  for post in shop.metaobjects.instagram_post.values
+    assign rank = post.featured_rank.value | default: 0
+    if rank > 0
+      assign pick_key = rank | prepend: '000' | slice: -3, 3 | append: '|' | append: post.system.handle
+      assign picked = picked | append: pick_key | append: ','
+    endif
+  endfor
+  if picked != blank
+    assign keys = picked | split: ',' | sort
+    if keys.size > limit
+      assign keys = keys | slice: 0, limit
+    endif
+  endif
 -%}
 
 {%- if keys.size > 0 or request.design_mode -%}
@@ -201,6 +219,43 @@
                   <svg class="igf__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M22 3 9.22 10.08"/><path d="M11.7 20.33 22 3H2l7.22 7.08 2.48 10.25Z"/></svg>
                 </button>
               </div>
+              {%- assign shop_items = post.products.value -%}
+              {%- if shop_items != blank and shop_items.size > 0 -%}
+                {%- comment -%} The products in the post (set in admin), each linked to its page {%- endcomment -%}
+                <div class="igf__shop">
+                  <p class="igf__shop-label">In this post</p>
+                  <ul class="igf__shop-list" role="list">
+                    {%- for item in shop_items limit: 3 -%}
+                      {%- liquid
+                        assign v = item.selected_or_first_available_variant
+                        assign item_title = item.title | replace: 'adidas', 'Adidas'
+                      -%}
+                      <li>
+                        <a class="igf__product" href="{{ item.url }}">
+                          <span class="igf__product-media">
+                            {%- if item.featured_image -%}
+                              {{ item.featured_image | image_url: width: 160 | image_tag: loading: 'lazy', alt: '', width: 80, height: 80 }}
+                            {%- endif -%}
+                          </span>
+                          <span class="igf__product-text">
+                            <span class="igf__product-title">{{ item_title | escape }}</span>
+                            <span class="igf__product-price">
+                              {%- if item.available == false -%}
+                                <span class="igf__product-sold">Sold out</span>
+                              {%- elsif v.compare_at_price > v.price -%}
+                                <span class="igf__product-sale">Sale:</span> {{ v.price | money_with_currency }}
+                              {%- else -%}
+                                {{ v.price | money_with_currency }}
+                              {%- endif -%}
+                            </span>
+                          </span>
+                          {%- render 'gicon', name: 'chevron_right', class: 'igf__product-go', size: 20 -%}
+                        </a>
+                      </li>
+                    {%- endfor -%}
+                  </ul>
+                </div>
+              {%- endif -%}
             </article>
           </li>
         {%- endfor -%}
@@ -738,6 +793,129 @@
     }
   }
 
+  /* The products in the post: compact rows in the product-card style (photo on white in a
+     radius-10 box, title 13px/700, price 12px/400 tabular with its currency code, "Sale:" in sale
+     red), each linking to its product page */
+  .igf__shop {
+    margin-top: auto;
+    padding: 8px 8px 10px;
+    border-top: 1px solid rgb(18 18 18 / 0.08);
+  }
+
+  .igf__shop-label {
+    margin: 0 0 4px;
+    padding-inline: 4px;
+    color: rgb(18 18 18 / 0.55);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .igf__shop-list {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .igf__product {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px;
+    border-radius: var(--brand-radius-md, 14px);
+    color: var(--brand-ink, #121212);
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 0.18s ease;
+  }
+
+  .igf__product-media {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    overflow: hidden;
+    border-radius: var(--brand-radius-sm, 10px);
+    background: #ffffff;
+    box-shadow: 0 0 0 1px rgb(18 18 18 / 0.08);
+  }
+
+  .igf__product-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .igf__product-text {
+    display: grid;
+    flex: 1;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  .igf__product-title {
+    overflow: hidden;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .igf__product-price {
+    font-size: 0.75rem;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.3;
+  }
+
+  .igf__product-sale {
+    color: #e8323c;
+  }
+
+  .igf__product-sold {
+    color: rgb(18 18 18 / 0.5);
+  }
+
+  .igf__product-go {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    color: rgb(18 18 18 / 0.4);
+    transition: transform 0.25s cubic-bezier(0.3, 0.7, 0.3, 1), color 0.18s ease;
+  }
+
+  .igf__product:active {
+    background: var(--brand-mist, #f1f5f9);
+  }
+
+  .igf__product:focus-visible {
+    outline: 2px solid var(--brand-ink, #121212);
+    outline-offset: 0;
+  }
+
+  @media (hover: hover) {
+    .igf__product:hover {
+      background: var(--brand-mist, #f1f5f9);
+    }
+
+    .igf__product:hover .igf__product-go {
+      color: var(--brand-ink, #121212);
+      transform: translateX(2px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .igf__product-go {
+      transition: none;
+    }
+  }
+
   .igf__likes,
   .igf__caption,
   .igf__comments {
@@ -817,7 +995,7 @@
   "settings": [
     {
       "type": "paragraph",
-      "content": "Posts come from Shopify admin: Content > Metaobjects > Instagram post (newest first), with their like and comment counts. The section is hidden until there is at least one post."
+      "content": "Posts come from Shopify admin: Content > Metaobjects > Instagram post. The daily sync picks the week's posts every Monday (This week's position) and keeps their like and comment counts current. Add a post's boots under Products in this post to show them under it. Hidden until there is at least one post."
     },
     {
       "type": "text",
