@@ -224,10 +224,8 @@
                   {%- endif -%}
                 {%- endif -%}
                 {%- if shop_count > 0 -%}
-                  <button type="button" class="igf__shop-bar oce-foil-fill" data-wlq-open="{{ shop_handles }}" aria-haspopup="dialog">
-                    {%- render 'gicon', name: 'shopping_bag', class: 'igf__shop-icon', size: 18 -%}
-                    <span>{% if shop_count == 1 %}View product{% else %}View products{% endif %}</span>
-                    {%- render 'gicon', name: 'chevron_right', class: 'igf__shop-go', size: 18 -%}
+                  <button type="button" class="igf__shop-tag" data-wlq-open="{{ shop_handles }}" aria-haspopup="dialog" aria-label="{% if shop_count == 1 %}View the product in this post{% else %}View the products in this post{% endif %}">
+                    {%- render 'gicon', name: 'sell', class: 'igf__shop-icon', size: 18 -%}
                   </button>
                   {%- if shop_count > 1 -%}
                     <template data-wlq-list>
@@ -887,82 +885,61 @@
   }
 
   /* A post with products, in Instagram's shopping style: the photo opens them (the mini product page,
-     or "Products in this post" first when there are several), and a "View products" bar across the
-     bottom of the photo says so */
+     or "Products in this post" first when there are several), and a round swing-tag button in the
+     bottom-right corner says so */
   .igf__card--shop .igf__media {
     cursor: pointer;
   }
 
-  .igf__shop-bar {
+  /* A round swing-tag button in the photo's bottom-right corner, in the glass of the play mark */
+  .igf__shop-tag {
     position: absolute;
-    right: 0;
-    bottom: 0;
-    left: 0;
+    right: 10px;
+    bottom: 10px;
     z-index: 2;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    height: 27px;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
     margin: 0;
-    padding: 0 10px 0 12px;
+    padding: 0;
     border: 0;
-    /* The liquid foil strip (.oce-foil-fill in base.css) with ink type */
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.72);
+    -webkit-backdrop-filter: blur(14px) saturate(180%);
+    backdrop-filter: blur(14px) saturate(180%);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.7), 0 4px 12px rgb(18 18 18 / 0.16);
     color: #121212;
-    font: inherit;
-    font-size: 0.875rem;
-    font-weight: 650;
-    letter-spacing: -0.01em;
-    text-align: left;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
-    filter: saturate(0.5) brightness(1.06);
-    line-height: 1;
-    transition: filter 0.18s ease;
+    transition: transform 0.25s cubic-bezier(0.3, 0.7, 0.3, 1), background-color 0.18s ease;
   }
 
-  .igf__shop-bar span {
-    flex: 1;
-  }
-
-  .igf__shop-icon,
-  .igf__shop-go {
-    flex: none;
+  .igf__shop-icon {
     width: 18px;
     height: 18px;
     fill: currentColor;
   }
 
-  .igf__shop-go {
-    transition: transform 0.25s cubic-bezier(0.3, 0.7, 0.3, 1);
-  }
-
-  .igf__shop-bar:focus-visible {
+  .igf__shop-tag:focus-visible {
     outline: 2px solid #121212;
-    outline-offset: -4px;
-  }
-
-  /* The carousel dots and a reel's play mark sit above the bar */
-  .igf__card--shop .igf__dots {
-    bottom: 37px;
+    outline-offset: 2px;
   }
 
   @media (hover: hover) {
-    .igf__card--shop .igf__media:hover .igf__shop-bar {
-      filter: saturate(0.62) brightness(1.1);
-    }
-
-    .igf__card--shop .igf__media:hover .igf__shop-go {
-      transform: translateX(3px);
+    .igf__card--shop .igf__media:hover .igf__shop-tag {
+      background: rgb(255 255 255 / 0.9);
+      transform: scale(1.08);
     }
   }
 
-  .igf__card--shop .igf__media:active .igf__shop-bar {
-    filter: saturate(0.5) brightness(0.98);
+  .igf__card--shop .igf__media:active .igf__shop-tag {
+    transform: scale(0.92);
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .igf__shop-go {
-      transition: none;
+    .igf__shop-tag {
+      transition: background-color 0.18s ease;
     }
   }
 
