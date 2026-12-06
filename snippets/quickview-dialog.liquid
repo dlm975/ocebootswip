@@ -264,8 +264,8 @@
       if (!dialog.open) {
         opener = from;
         body.replaceChildren(node);
-        fitSizes(node);
         dialog.showModal();
+        fitSizes(node);
         document.documentElement.classList.add('wlq-open');
         if (!reduced()) {
           animate(scrim, { opacity: [0, 1] }, { duration: 0.3, ease: 'linear' });
