@@ -429,7 +429,7 @@
       }
       const handles = button.dataset.wlqOpen.split(',').filter(Boolean);
       const focusTo = button.matches('button, a') ? button : button.querySelector('button, a') || button;
-      // The list sits in the opener itself or, for a button inside it (a post's shop bar), in the opener around it
+      // The list sits in the opener itself or, for a button inside it (a post's swing-tag button), in the opener around it
       const template =
         button.querySelector('template[data-wlq-list]') ||
         button.parentElement?.closest('[data-wlq-open]')?.querySelector('template[data-wlq-list]');
