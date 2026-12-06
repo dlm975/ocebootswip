@@ -235,21 +235,41 @@
     }
 
     /**
-     * Each product's sizes stay on one line: sizes that don't fit wrap out of sight and a "+N"
-     * says how many more. Measured at the list's final size, before the window eases to it.
+     * Each product's sizes stay on one line: the shopper's size system first, with sizes that
+     * don't fit wrapping out of sight and a "+N" saying how many more. When the whole line fits,
+     * the other systems join it, each only if all of it fits. Measured at the list's final size,
+     * before the window eases to it.
      */
     function fitSizes(node) {
+      const first = node.dataset.sys;
       node.querySelectorAll('.wlq__list-sizes').forEach((line) => {
-        if (!line.offsetParent) return;
-        const sizes = [...line.querySelectorAll('.wlq__list-size')];
+        const row = line.querySelector('.wlq__list-sizes-row');
+        const groups = [...row.querySelectorAll('.wlq__list-group')];
+        const lead = groups.find((group) => group.dataset.sys === first) || groups[0];
+        if (!lead) return;
+        const others = groups.filter((group) => group !== lead);
+        row.prepend(lead);
+        lead.hidden = false;
+        others.forEach((group) => (group.hidden = true));
         const more = line.querySelector('.wlq__list-more');
         more.hidden = true;
+        if (!line.offsetParent) return;
+        const sizes = [...lead.querySelectorAll('.wlq__list-size')];
+        const top = lead.firstElementChild.offsetTop;
+        const wrapped = (els) => els.some((el) => el.offsetTop > top);
         for (let pass = 0; pass < 3; pass++) {
-          const top = sizes[0]?.offsetTop ?? 0;
           const hidden = sizes.filter((size) => size.offsetTop > top).length;
           more.textContent = '+' + hidden;
           if (more.hidden === !hidden) break;
           more.hidden = !hidden;
+        }
+        if (!more.hidden) return;
+        for (const group of others) {
+          group.hidden = false;
+          if (wrapped([...group.children])) {
+            group.hidden = true;
+            break;
+          }
         }
       });
     }

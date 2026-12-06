@@ -224,7 +224,7 @@
                   {%- endif -%}
                 {%- endif -%}
                 {%- if shop_count > 0 -%}
-                  <button type="button" class="igf__shop-bar" data-wlq-open="{{ shop_handles }}" aria-haspopup="dialog">
+                  <button type="button" class="igf__shop-bar oce-foil-fill" data-wlq-open="{{ shop_handles }}" aria-haspopup="dialog">
                     {%- render 'gicon', name: 'shopping_bag', class: 'igf__shop-icon', size: 18 -%}
                     <span>{% if shop_count == 1 %}View product{% else %}View products{% endif %}</span>
                     {%- render 'gicon', name: 'chevron_right', class: 'igf__shop-go', size: 18 -%}
@@ -289,30 +289,35 @@
                                     endif
                                   -%}
                                   {%- if us != '' -%}
+                                    {%- comment -%} One line: the shopper's system first; the others join it where they fit whole {%- endcomment -%}
                                     {%- assign lines = 'us,uk,eu' | split: ',' -%}
-                                    {%- for sys in lines -%}
-                                      {%- case sys -%}
-                                        {%- when 'us' -%}{%- assign vals = us | split: '|' -%}
-                                        {%- when 'uk' -%}{%- assign vals = uk | split: '|' -%}
-                                        {%- else -%}{%- assign vals = eu | split: '|' -%}
-                                      {%- endcase -%}
-                                      <span class="wlq__list-sizes" data-sys="{{ sys }}">
-                                        <span class="wlq__list-sizes-row">
-                                          <span class="wlq__list-sys">{{ sys | upcase }}</span>
+                                    <span class="wlq__list-sizes">
+                                      <span class="wlq__list-sizes-row">
+                                        {%- for sys in lines -%}
+                                          {%- case sys -%}
+                                            {%- when 'us' -%}{%- assign vals = us | split: '|' -%}
+                                            {%- when 'uk' -%}{%- assign vals = uk | split: '|' -%}
+                                            {%- else -%}{%- assign vals = eu | split: '|' -%}
+                                          {%- endcase -%}
+                                          <span class="wlq__list-group" data-sys="{{ sys }}"{% unless forloop.first %} hidden{% endunless %}>
+                                            <span class="wlq__list-sys">{{ sys | upcase }}</span>
+                                            {%- for val in vals -%}
+                                              {%- if val != '' -%}<span class="wlq__list-size">{{ val | escape }}</span>{%- endif -%}
+                                            {%- endfor -%}
+                                          </span>
+                                        {%- endfor -%}
+                                      </span>
+                                      <span class="wlq__list-more" hidden></span>
+                                    </span>
+                                  {%- elsif plain != '' and plain != '|Default Title|' -%}
+                                    {%- assign vals = plain | split: '|' -%}
+                                    <span class="wlq__list-sizes">
+                                      <span class="wlq__list-sizes-row">
+                                        <span class="wlq__list-group" data-sys="all">
                                           {%- for val in vals -%}
                                             {%- if val != '' -%}<span class="wlq__list-size">{{ val | escape }}</span>{%- endif -%}
                                           {%- endfor -%}
                                         </span>
-                                        <span class="wlq__list-more" hidden></span>
-                                      </span>
-                                    {%- endfor -%}
-                                  {%- elsif plain != '' and plain != '|Default Title|' -%}
-                                    {%- assign vals = plain | split: '|' -%}
-                                    <span class="wlq__list-sizes" data-sys="all">
-                                      <span class="wlq__list-sizes-row">
-                                        {%- for val in vals -%}
-                                          {%- if val != '' -%}<span class="wlq__list-size">{{ val | escape }}</span>{%- endif -%}
-                                        {%- endfor -%}
                                       </span>
                                       <span class="wlq__list-more" hidden></span>
                                     </span>
@@ -901,10 +906,8 @@
     margin: 0;
     padding: 0 10px 0 12px;
     border: 0;
-    background: rgb(18 18 18 / 0.62);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
-    color: #ffffff;
+    /* The liquid foil strip (.oce-foil-fill in base.css) with ink type */
+    color: #121212;
     font: inherit;
     font-size: 0.875rem;
     font-weight: 650;
@@ -912,7 +915,7 @@
     text-align: left;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
-    transition: background-color 0.18s ease;
+    transition: filter 0.18s ease;
   }
 
   .igf__shop-bar span {
@@ -932,7 +935,7 @@
   }
 
   .igf__shop-bar:focus-visible {
-    outline: 2px solid #ffffff;
+    outline: 2px solid #121212;
     outline-offset: -4px;
   }
 
@@ -943,7 +946,7 @@
 
   @media (hover: hover) {
     .igf__card--shop .igf__media:hover .igf__shop-bar {
-      background: rgb(18 18 18 / 0.78);
+      filter: brightness(1.06) saturate(1.15);
     }
 
     .igf__card--shop .igf__media:hover .igf__shop-go {
@@ -952,7 +955,7 @@
   }
 
   .igf__card--shop .igf__media:active .igf__shop-bar {
-    background: rgb(18 18 18 / 0.85);
+    filter: brightness(0.94);
   }
 
   @media (prefers-reduced-motion: reduce) {

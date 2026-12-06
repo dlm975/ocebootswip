@@ -626,11 +626,17 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .wlq__list[data-sys='us'] .wlq__list-sizes:is([data-sys='uk'], [data-sys='eu']),
-  .wlq__list[data-sys='uk'] .wlq__list-sizes:is([data-sys='us'], [data-sys='eu']),
-  .wlq__list[data-sys='eu'] .wlq__list-sizes:is([data-sys='us'], [data-sys='uk']),
-  .wlq__list:not([data-sys]) .wlq__list-sizes:is([data-sys='uk'], [data-sys='eu']) {
+  /* A size system's group: its sizes sit straight in the row, so they wrap one by one */
+  .wlq__list-group {
+    display: contents;
+  }
+
+  .wlq__list-group[hidden] {
     display: none;
+  }
+
+  .wlq__list-group + .wlq__list-group .wlq__list-sys {
+    margin-left: 12px;
   }
 
   /* One line: sizes that don't fit wrap below and are clipped; the script counts them into +N */
