@@ -225,7 +225,7 @@
                 {%- endif -%}
                 {%- if shop_count > 0 -%}
                   <button type="button" class="igf__shop-tag oce-disk" data-wlq-open="{{ shop_handles }}" aria-haspopup="dialog" aria-label="{% if shop_count == 1 %}View the product in this post{% else %}View the products in this post{% endif %}">
-                    {%- render 'gicon', name: 'sell', class: 'igf__shop-icon', size: 18 -%}
+                    {%- render 'gicon', name: 'sell', class: 'igf__shop-icon', size: 21 -%}
                   </button>
                   {%- if shop_count > 1 -%}
                     <template data-wlq-list>
@@ -900,8 +900,8 @@
     z-index: 2;
     display: grid;
     place-items: center;
-    width: 36px;
-    height: 36px;
+    width: 41px;
+    height: 41px;
     margin: 0;
     padding: 0;
     border: 0;
@@ -917,8 +917,8 @@
   }
 
   .igf__shop-icon {
-    width: 18px;
-    height: 18px;
+    width: 21px;
+    height: 21px;
     fill: currentColor;
   }
 
