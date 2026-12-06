@@ -1,0 +1,424 @@
+{%- comment -%}
+  The mini product page: a window that zooms open in the middle of the screen, with every photo,
+  the title, price, condition and sizes (sections/wishlist-quickview.liquid, fetched per product).
+  Styles: sections/wishlist.liquid (global stylesheet).
+
+  Open it from anything with data-wlq-open="<product handle>" (a link to the product keeps working
+  for new-tab clicks). Several handles, comma-separated, first show "Products in this post", the
+  list in a <template data-wlq-list> inside the opener (the Instagram feed); a product picked from
+  it has a back arrow to the list. Rendered once per page.
+{%- endcomment -%}
+<dialog
+  class="wlq"
+  data-wlq
+  aria-labelledby="wlq-title"
+>
+  <div
+    class="wlq__scrim"
+    data-wlq-scrim
+  ></div>
+  <div
+    class="wlq__sheet"
+    data-wlq-sheet
+  >
+    <span
+      class="wlq__grabber"
+      aria-hidden="true"
+    ></span>
+    <button
+      type="button"
+      class="wlq__back"
+      data-wlq-back
+      aria-label="Back to the products"
+      hidden
+    >
+      {%- render 'gicon', name: 'chevron_left', size: 24 -%}
+    </button>
+    <button
+      type="button"
+      class="wlq__close"
+      data-wlq-close
+      aria-label="Close"
+    >
+      {%- render 'gicon', name: 'close', size: 22 -%}
+    </button>
+    <div
+      class="wlq__body"
+      data-wlq-body
+    ></div>
+  </div>
+</dialog>
+
+<script type="module">
+  import { animate } from 'motion';
+  import { pinchZoom } from '{{ 'pdp-pinch-zoom.js' | asset_url }}';
+  import { CartAddEvent } from '@theme/events';
+
+  const dialog = document.querySelector('[data-wlq]');
+  const grid = document.querySelector('[data-wishlist-grid]');
+  if (dialog && !dialog.dataset.wired) {
+    dialog.dataset.wired = '1';
+    const back = dialog.querySelector('[data-wlq-back]');
+    let list = null; // the open "Products in this post" list, to go back to
+    const sheet = dialog.querySelector('[data-wlq-sheet]');
+    const body = dialog.querySelector('[data-wlq-body]');
+    const scrim = dialog.querySelector('[data-wlq-scrim]');
+    const EASE = [0.3, 0.7, 0.3, 1];
+    const MOVE = 0.55;
+    const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const SYSTEMS = ['us', 'uk', 'eu'];
+    const SYSTEM_KEY = 'csh-size-system'; // shared with the collection pages' size switch
+    const cache = new Map();
+    let current = null;
+    let opener = null;
+    let closing = null;
+
+    const load = (handle) => {
+      if (!cache.has(handle)) {
+        cache.set(
+          handle,
+          fetch('/products/' + encodeURIComponent(handle) + '?section_id=wishlist-quickview')
+            .then((response) => (response.ok ? response.text() : ''))
+            .then((html) => new DOMParser().parseFromString(html, 'text/html').querySelector('[data-wlq-product]'))
+            .catch(() => null)
+        );
+      }
+      return cache.get(handle);
+    };
+
+    const skeleton = () => {
+      const el = document.createElement('div');
+      el.className = 'wlq__product wlq__product--ghost';
+      el.innerHTML =
+        '<div class="wlq__gallery"><div class="wlq__ghost wlq__ghost--image"></div></div>' +
+        '<div class="wlq__info"><div class="wlq__ghost wlq__ghost--line"></div><div class="wlq__ghost wlq__ghost--line wlq__ghost--short"></div><div class="wlq__ghost wlq__ghost--sizes"></div><div class="wlq__ghost wlq__ghost--button"></div></div>';
+      return el;
+    };
+
+    const savedSystem = () => {
+      try {
+        const saved = localStorage.getItem(SYSTEM_KEY);
+        if (SYSTEMS.includes(saved)) return saved;
+      } catch (e) {}
+      return 'us';
+    };
+
+    /** Wire up a freshly loaded product: photos, size system, sizes and the add button */
+    function setUp(root) {
+      // Photos: a swipeable track, with a counter and thumbnails that follow it
+      const track = root.querySelector('[data-wlq-track]');
+      // Pinch a photo to zoom in; it eases back to normal when let go
+      if (track) pinchZoom(track, { slide: '[data-wlq-slide]', target: (slide) => slide.querySelector('.wlq__image') });
+      const thumbs = [...root.querySelectorAll('[data-wlq-thumb]')];
+      const counter = root.querySelector('[data-wlq-counter]');
+      const total = root.querySelectorAll('[data-wlq-slide]').length;
+      let frame = 0;
+      track.addEventListener(
+        'scroll',
+        () => {
+          cancelAnimationFrame(frame);
+          frame = requestAnimationFrame(() => {
+            const index = Math.round(track.scrollLeft / track.clientWidth);
+            if (counter) counter.textContent = index + 1 + ' / ' + total;
+            thumbs.forEach((thumb, i) => thumb.classList.toggle('is-active', i === index));
+          });
+        },
+        { passive: true }
+      );
+      thumbs.forEach((thumb) =>
+        thumb.addEventListener('click', () => {
+          track.scrollTo({ left: Number(thumb.dataset.wlqThumb) * track.clientWidth, behavior: reduced() ? 'instant' : 'smooth' });
+        })
+      );
+
+      // Size system (US / UK / EU), remembered with the collection pages' switch
+      const setSystem = (sys, remember) => {
+        root.dataset.sys = sys;
+        root.querySelectorAll('[data-wlq-sys]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.wlqSys === sys)));
+        if (!remember) return;
+        try {
+          localStorage.setItem(SYSTEM_KEY, sys);
+        } catch (e) {}
+        document.dispatchEvent(new CustomEvent('size-system:change', { detail: sys }));
+      };
+      setSystem(savedSystem(), false);
+      root.querySelectorAll('[data-wlq-sys]').forEach((b) => b.addEventListener('click', () => setSystem(b.dataset.wlqSys, true)));
+
+      // Sizes
+      const add = root.querySelector('[data-wlq-add]');
+      const addText = root.querySelector('[data-wlq-add-text]');
+      const error = root.querySelector('[data-wlq-error]');
+      const price = root.querySelector('[data-wlq-price]');
+      const was = root.querySelector('[data-wlq-was]');
+      const condition = root.querySelector('[data-wlq-condition]');
+      const full = root.querySelector('[data-wlq-full]');
+      let selected = root.querySelector('.wlq__size.is-selected')?.dataset.wlqVariant || null;
+      root.querySelectorAll('[data-wlq-variant]').forEach((button) =>
+        button.addEventListener('click', () => {
+          root.querySelectorAll('[data-wlq-variant]').forEach((b) => {
+            const on = b === button;
+            b.classList.toggle('is-selected', on);
+            b.setAttribute('aria-checked', String(on));
+          });
+          selected = button.dataset.wlqVariant;
+          price.textContent = button.dataset.price;
+          was.textContent = button.dataset.was || '';
+          was.hidden = !button.dataset.was;
+          if (condition && button.dataset.condition) condition.textContent = button.dataset.condition;
+          full.textContent = button.dataset.full;
+          add.disabled = false;
+          addText.textContent = 'Checkout now';
+          error.hidden = true;
+        })
+      );
+
+      add.addEventListener('click', async () => {
+        if (!selected || add.disabled) return;
+        add.disabled = true;
+        addText.textContent = 'Going to checkout…';
+        error.hidden = true;
+        const sections = [...document.querySelectorAll('cart-items-component')]
+          .map((el) => el.dataset.sectionId)
+          .filter(Boolean);
+        try {
+          const response = await fetch((window.Theme?.routes?.cart_add_url || '/cart/add') + '.js', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ id: Number(selected), quantity: 1, sections: sections.join(',') }),
+          });
+          const result = await response.json();
+          if (!response.ok || result.status) throw new Error(result.description || result.message || 'Couldn’t add it to your cart.');
+          addText.textContent = 'Going to checkout…';
+          // The theme's own event: the cart count, cart drawer and anything else listening update
+          dialog.dispatchEvent(
+            new CartAddEvent({}, String(selected), {
+              source: 'product-form-component',
+              itemCount: 1,
+              productId: root.dataset.productId,
+              sections: result.sections,
+            })
+          );
+          // Checkout now: straight on to checkout with it in the cart
+          window.location.assign(window.Theme?.routes?.checkout_url || '/checkout');
+        } catch (e) {
+          error.textContent = e.message;
+          error.hidden = false;
+          add.disabled = false;
+          addText.textContent = 'Checkout now';
+        }
+      });
+    }
+
+    /** Swap what the open window shows, easing its height and fading the new content in */
+    function swap(node) {
+      const start = sheet.getBoundingClientRect();
+      body.replaceChildren(node);
+      sheet.scrollTop = 0;
+      if (reduced()) return;
+      // Measured in the same frame as the swap; the window eases from its old size to the new one
+      const end = sheet.getBoundingClientRect();
+      if (Math.abs(end.height - start.height) > 1 || Math.abs(end.width - start.width) > 1) {
+        sheet.getAnimations().forEach((a) => a.cancel());
+        sheet.style.overflow = 'hidden';
+        animate(
+          sheet,
+          { height: [start.height + 'px', end.height + 'px'], width: [start.width + 'px', end.width + 'px'] },
+          { duration: 0.45, ease: EASE }
+        ).then(() => {
+          sheet.style.removeProperty('height');
+          sheet.style.removeProperty('width');
+          sheet.style.removeProperty('overflow');
+        });
+      }
+      animate(node, { opacity: [0, 1] }, { duration: 0.25, ease: 'linear' });
+    }
+
+    /** "Products in this post": the opener's list; a product picked from it opens in place */
+    function showList(template, from) {
+      list = template;
+      current = null;
+      const node = template.content.firstElementChild.cloneNode(true);
+      back.hidden = true;
+      if (!dialog.open) {
+        opener = from;
+        body.replaceChildren(node);
+        dialog.showModal();
+        document.documentElement.classList.add('wlq-open');
+        if (!reduced()) {
+          animate(scrim, { opacity: [0, 1] }, { duration: 0.3, ease: 'linear' });
+          animate(sheet, { opacity: [0, 1], transform: ['scale(0.86)', 'scale(1)'] }, { duration: MOVE, ease: EASE });
+        }
+      } else {
+        swap(node);
+      }
+      node.querySelectorAll('[data-wlq-pick]').forEach((item) => load(item.dataset.wlqPick));
+      node.querySelector('[data-wlq-pick]')?.focus({ preventScroll: true });
+    }
+
+    async function showPicked(handle) {
+      if (current === handle) return;
+      current = handle;
+      back.hidden = false;
+      const product = await Promise.race([load(handle), new Promise((resolve) => setTimeout(() => resolve(undefined), 600))]);
+      if (!dialog.open || current !== handle) return;
+      if (product) {
+        const fresh = product.cloneNode(true);
+        swap(fresh);
+        setUp(fresh);
+        return;
+      }
+      if (product === null) return swap(failed(handle));
+      swap(skeleton());
+      const late = await load(handle);
+      if (!dialog.open || current !== handle) return;
+      if (!late) return swap(failed(handle));
+      const fresh = late.cloneNode(true);
+      swap(fresh);
+      setUp(fresh);
+    }
+
+    async function open(handle, from) {
+      if (current === handle) return; // a second tap while it opens
+      if (closing) await closing;
+      current = handle;
+      opener = from;
+      list = null;
+      back.hidden = true;
+      // Wait briefly for the product (usually already fetched on hover or press), so the window
+      // opens at its full size with the sizes in place, rather than growing once they arrive.
+      const loading = load(handle);
+      const early = await Promise.race([loading, new Promise((resolve) => setTimeout(() => resolve(undefined), 600))]);
+      if (current !== handle) return;
+      const ready = early !== undefined;
+
+      if (ready && early) {
+        const fresh = early.cloneNode(true);
+        body.replaceChildren(fresh);
+        setUp(fresh);
+      } else if (ready) {
+        body.replaceChildren(failed(handle));
+      } else {
+        body.replaceChildren(skeleton());
+      }
+      dialog.showModal();
+      document.documentElement.classList.add('wlq-open');
+      if (!reduced()) {
+        animate(scrim, { opacity: [0, 1] }, { duration: 0.3, ease: 'linear' });
+        // Zooms open in the middle of the screen (phones and desktop)
+        animate(sheet, { opacity: [0, 1], transform: ['scale(0.86)', 'scale(1)'] }, { duration: MOVE, ease: EASE });
+      }
+      if (ready) return;
+
+      // Slow connection: the placeholder shows first, then the product takes its place
+      const product = await loading;
+      if (!dialog.open || current !== handle) return;
+      const startHeight = sheet.getBoundingClientRect().height;
+      if (!product) {
+        body.replaceChildren(failed(handle));
+        return;
+      }
+      const fresh = product.cloneNode(true);
+      body.replaceChildren(fresh);
+      setUp(fresh);
+      if (reduced()) return;
+      const endHeight = sheet.getBoundingClientRect().height;
+      if (Math.abs(endHeight - startHeight) > 1) {
+        sheet.style.overflow = 'hidden';
+        animate(sheet, { height: [startHeight + 'px', endHeight + 'px'] }, { duration: 0.45, ease: EASE }).then(() => {
+          sheet.style.removeProperty('height');
+          sheet.style.removeProperty('overflow');
+        });
+      }
+      animate(fresh, { opacity: [0, 1] }, { duration: 0.3, ease: 'linear' });
+    }
+
+    function failed(handle) {
+      const p = document.createElement('p');
+      p.className = 'wlq__failed';
+      p.innerHTML = 'Couldn’t load this boot. <a href="/products/' + encodeURIComponent(handle) + '">Open its page</a>';
+      return p;
+    }
+
+    function close() {
+      if (closing) return closing;
+      if (!dialog.open) return Promise.resolve();
+      current = null;
+      list = null;
+      const finish = () => {
+        dialog.close();
+        document.documentElement.classList.remove('wlq-open');
+        [sheet, scrim].forEach((el) => {
+          el.getAnimations().forEach((a) => a.cancel());
+          el.style.removeProperty('opacity');
+          el.style.removeProperty('transform');
+          el.style.removeProperty('height');
+          el.style.removeProperty('width');
+          el.style.removeProperty('overflow');
+        });
+        body.replaceChildren();
+        back.hidden = true;
+        closing = null;
+        if (opener && document.contains(opener)) opener.focus({ preventScroll: true });
+      };
+      if (reduced()) {
+        finish();
+        return Promise.resolve();
+      }
+      const out = [0.4, 0, 1, 1];
+      const scrimOpacity = parseFloat(getComputedStyle(scrim).opacity);
+      const fades = [animate(scrim, { opacity: [scrimOpacity, 0] }, { duration: 0.24, ease: 'linear' })];
+      fades.push(animate(sheet, { opacity: [1, 0], transform: ['scale(1)', 'scale(0.92)'] }, { duration: 0.2, ease: out }));
+      closing = Promise.all(fades).then(finish, finish);
+      return closing;
+    }
+
+    document.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-wlq-open]');
+      if (!button) return;
+      // A button or link inside a bigger opener (a carousel arrow on a post) keeps its own job
+      const inner = event.target.closest('button, a');
+      if (inner && inner !== button && button.contains(inner) && !inner.hasAttribute('data-wlq-open')) return;
+      // A link to the product: a plain tap opens the mini product page instead; a new-tab click
+      // (cmd/ctrl/shift, middle button) still opens the product page
+      if (button.tagName === 'A') {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+        event.preventDefault();
+      }
+      const handles = button.dataset.wlqOpen.split(',').filter(Boolean);
+      const focusTo = button.matches('button, a') ? button : button.querySelector('button, a') || button;
+      const template = button.querySelector('template[data-wlq-list]');
+      if (handles.length > 1 && template) showList(template, focusTo);
+      else if (handles.length) open(handles[0], focusTo);
+    });
+    // Picking a product from the list, and back to the list
+    body.addEventListener('click', (event) => {
+      const item = event.target.closest('[data-wlq-pick]');
+      if (item) showPicked(item.dataset.wlqPick);
+    });
+    back.addEventListener('click', () => {
+      if (list) showList(list);
+    });
+    // Start fetching as soon as an opener is pointed at or pressed
+    const warm = (event) => {
+      const button = event.target.closest && event.target.closest('[data-wlq-open]');
+      if (button) button.dataset.wlqOpen.split(',').filter(Boolean).forEach((h) => load(h));
+    };
+    document.addEventListener('pointerover', warm, { passive: true });
+    document.addEventListener('pointerdown', warm, { passive: true });
+    // Wishlist: fetch each saved boot's details once the page is quiet, so See Details opens straight away
+    if (grid) {
+      const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 400));
+      const prefetch = () =>
+        idle(() => grid.querySelectorAll('[data-wlq-open]').forEach((button) => load(button.dataset.wlqOpen)));
+      new MutationObserver(prefetch).observe(grid, { childList: true, subtree: true });
+      prefetch();
+    }
+
+    dialog.querySelector('[data-wlq-close]').addEventListener('click', () => close());
+    scrim.addEventListener('click', () => close());
+    dialog.addEventListener('cancel', (event) => {
+      event.preventDefault();
+      close();
+    });
+  }
+</script>
