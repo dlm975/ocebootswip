@@ -902,7 +902,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    height: 42px;
+    height: 21px;
     margin: 0;
     padding: 0 10px 0 12px;
     border: 0;
@@ -915,6 +915,8 @@
     text-align: left;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
+    filter: saturate(0.5) brightness(1.06);
+    line-height: 1;
     transition: filter 0.18s ease;
   }
 
@@ -941,12 +943,12 @@
 
   /* The carousel dots and a reel's play mark sit above the bar */
   .igf__card--shop .igf__dots {
-    bottom: 52px;
+    bottom: 31px;
   }
 
   @media (hover: hover) {
     .igf__card--shop .igf__media:hover .igf__shop-bar {
-      filter: brightness(1.06) saturate(1.15);
+      filter: saturate(0.62) brightness(1.1);
     }
 
     .igf__card--shop .igf__media:hover .igf__shop-go {
@@ -955,7 +957,7 @@
   }
 
   .igf__card--shop .igf__media:active .igf__shop-bar {
-    filter: brightness(0.94);
+    filter: saturate(0.5) brightness(0.98);
   }
 
   @media (prefers-reduced-motion: reduce) {
