@@ -224,7 +224,7 @@
                   {%- endif -%}
                 {%- endif -%}
                 {%- if shop_count > 0 -%}
-                  <button type="button" class="igf__shop-tag" data-wlq-open="{{ shop_handles }}" aria-haspopup="dialog" aria-label="{% if shop_count == 1 %}View the product in this post{% else %}View the products in this post{% endif %}">
+                  <button type="button" class="igf__shop-tag oce-disk" data-wlq-open="{{ shop_handles }}" aria-haspopup="dialog" aria-label="{% if shop_count == 1 %}View the product in this post{% else %}View the products in this post{% endif %}">
                     {%- render 'gicon', name: 'sell', class: 'igf__shop-icon', size: 18 -%}
                   </button>
                   {%- if shop_count > 1 -%}
@@ -891,8 +891,9 @@
     cursor: pointer;
   }
 
-  /* The swing-tag button: a frosted-glass circle in the photo's bottom-right corner, like the play mark */
-  .igf__shop-tag {
+  /* The swing-tag button: the site's foil disk (.oce-disk in base.css) in the photo's bottom-right
+     corner; a soft drop shadow lifts it off busy photos */
+  .igf__card--shop .igf__shop-tag {
     position: absolute;
     right: 10px;
     bottom: 10px;
@@ -905,14 +906,14 @@
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background: rgb(255 255 255 / 0.72);
-    -webkit-backdrop-filter: blur(14px) saturate(180%);
-    backdrop-filter: blur(14px) saturate(180%);
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.7), 0 4px 12px rgb(18 18 18 / 0.16);
-    color: #121212;
+    filter: drop-shadow(0 4px 10px rgb(18 18 18 / 0.28));
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
-    transition: transform 0.25s cubic-bezier(0.3, 0.7, 0.3, 1), background-color 0.18s ease;
+    transition: transform 0.25s cubic-bezier(0.3, 0.7, 0.3, 1);
+  }
+
+  .igf__shop-tag svg {
+    position: relative;
   }
 
   .igf__shop-icon {
@@ -928,7 +929,6 @@
 
   @media (hover: hover) {
     .igf__card--shop .igf__media:hover .igf__shop-tag {
-      background: rgb(255 255 255 / 0.9);
       transform: scale(1.08);
     }
   }
@@ -938,8 +938,8 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .igf__shop-tag {
-      transition: background-color 0.18s ease;
+    .igf__card--shop .igf__shop-tag {
+      transition: none;
     }
   }
 

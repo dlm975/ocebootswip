@@ -85,7 +85,7 @@ are handled by `assets/search-spelling.js`. **Search results page** (`sections/s
   post; trial reels not shown until shared to the feed. The 12 shown are fixed for a week (the daily
   sync picks them on Mondays into "This week's position"; like counts still update daily). Products
   linked to a post ("Products in this post" in admin) make it shoppable, Instagram-style: a 36px
-  frosted-glass circle with the Material `sell` (swing tag) icon in the photo's bottom-right corner,
+  foil disk (`.oce-disk`) with the Material `sell` (swing tag) icon in the photo's bottom-right corner,
   and the photo or the circle opens them in the mini product page (`snippets/quickview-dialog.liquid`, shared with the
   wishlist). Several products show "Products in this post" first (centred title, rows: 64px photo on
   white, name 700, price 400 tabular), with a back arrow from a product to the list.
