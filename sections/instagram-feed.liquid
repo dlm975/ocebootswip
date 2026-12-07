@@ -85,11 +85,45 @@
       assign picked = picked | append: pick_key | append: ','
     endif
   endfor
+  # Half photo posts, half reels, alternating post, reel (best position first in each; if one kind
+  # is short the other fills in)
   if picked != blank
-    assign keys = picked | split: ',' | sort
-    if keys.size > limit
-      assign keys = keys | slice: 0, limit
+    assign picked = picked | split: ',' | sort
+    assign pick_posts = ''
+    assign pick_reels = ''
+    assign n_posts = 0
+    assign n_reels = 0
+    for pick_key in picked
+      assign post_handle = pick_key | split: '|' | last
+      assign post = shop.metaobjects.instagram_post[post_handle]
+      if post.is_video.value
+        assign pick_reels = pick_reels | append: pick_key | append: ','
+        assign n_reels = n_reels | plus: 1
+      else
+        assign pick_posts = pick_posts | append: pick_key | append: ','
+        assign n_posts = n_posts | plus: 1
+      endif
+    endfor
+    assign want_posts = limit | plus: 1 | divided_by: 2
+    assign want_reels = limit | divided_by: 2
+    if n_posts < want_posts
+      assign want_reels = limit | minus: n_posts
     endif
+    if n_reels < want_reels
+      assign want_posts = limit | minus: n_reels
+    endif
+    assign pick_posts = pick_posts | split: ','
+    assign pick_reels = pick_reels | split: ','
+    assign mixed = ''
+    for n in (0..limit)
+      if n < pick_posts.size and n < want_posts
+        assign mixed = mixed | append: pick_posts[n] | append: ','
+      endif
+      if n < pick_reels.size and n < want_reels
+        assign mixed = mixed | append: pick_reels[n] | append: ','
+      endif
+    endfor
+    assign keys = mixed | split: ','
   endif
 -%}
 
@@ -1058,10 +1092,11 @@
       "type": "range",
       "id": "limit",
       "label": "Posts to show",
-      "min": 4,
+      "info": "Half photo posts, half reels, alternating.",
+      "min": 2,
       "max": 16,
-      "step": 1,
-      "default": 12
+      "step": 2,
+      "default": 4
     },
     {
       "type": "color_scheme",
