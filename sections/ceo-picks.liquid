@@ -5,6 +5,8 @@
   so the shopper sees it happen. It goes in phases so the letters never run through each other: the
   O hops up clear first, the C and E slide left under it, then the O drops into place. With reduced motion the word changes with a quick fade instead.
 
+  The O, C and E are the logo's own letters (vector paths traced from the OCEBOOTS wordmark).
+
   Lines: one a row on phones (1 x 4), two a row on desktop (2 x 2): photo, name and price between
   hairlines. A sale is shown as on the product page (.pdp-sale): "was …" over the price and the
   big red "30% off" beside them.
@@ -23,9 +25,9 @@
     <div class="ceo__head">
       <h2 class="ceo__heading" aria-label="CEO'S Picks">
         <span class="ceo__word" aria-hidden="true" data-ceo-word>
-          <span class="ceo__letter" data-ceo-letter="o">O</span>
-          <span class="ceo__letter" data-ceo-letter="c">C</span>
-          <span class="ceo__letter" data-ceo-letter="e">E</span>
+          <span class="ceo__letter" data-ceo-letter="o"><svg class="ceo__glyph" viewBox="0 0 259 412" style="width: 0.4778em" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M 132.7 1.1 C 77.9 5.6, 45.4 30.3, 28.1 80.4 C 20.2 103.1, 20 105, 8.8 210 C -1.9 311.1, -2.2 328.5, 6.5 353.9 C 20 393.7, 51 411.3, 107.5 411.4 C 174.6 411.4, 212.2 386.6, 231.6 329.6 C 239.2 307.3, 239.5 305.4, 250.1 204.5 C 261.3 97.6, 261.4 82.7, 251.5 55.1 C 236.7 14.2, 196.4 -4.2, 132.7 1.1 M 132.3 63.9 C 122.4 67.3, 117.1 73.7, 112.7 87.5 C 110 96, 109.3 101.6, 98.9 201 C 85.8 325.7, 85.6 332.4, 93.7 342.1 C 104.2 354.5, 130.6 352.1, 140.2 337.9 C 147.4 327.2, 149 319.2, 154.5 266.2 C 173.5 84.2, 173.4 85.3, 168.4 75.2 C 162.7 63.6, 147.1 58.8, 132.3 63.9"/></svg></span>
+          <span class="ceo__letter" data-ceo-letter="c"><svg class="ceo__glyph" viewBox="0 0 253 412" style="width: 0.4667em" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M 137 0.7 C 83.6 3.8, 50.4 25.8, 31.2 71 C 21.2 94.5, 18.9 107.5, 8.8 202 L 0.6 278.5 0.6 307.5 C 0.6 334.3, 0.8 337.1, 2.8 344.4 C 15.8 391.2, 47.4 411.5, 107 411.3 C 180.8 411.2, 219.4 378.4, 232 305.5 C 232.9 300.1, 237 262.4, 237 259.3 C 237 258.3, 228.6 258, 194.5 258 C 159.2 258, 152 258.2, 152 259.4 C 152 262.8, 146.9 309.2, 145.9 314.5 C 141.6 338.7, 133.2 348.5, 116 349.8 C 97.5 351.1, 89.8 344.3, 86.9 324 C 85.5 314.2, 84.3 326.4, 103.6 143.2 C 110.1 80.6, 113 71.9, 130 64.2 C 136 61.5, 151.4 61.9, 157.4 65 C 169.1 70.9, 170.9 81.8, 166.6 122 C 165.2 135.4, 164 147.5, 164 148.7 L 164 151 206.3 151 L 248.7 151 251 127 C 256.3 71.7, 251.2 47.1, 230.1 26 C 214.8 10.6, 196.4 3.5, 165.5 1 C 153.2 0, 149.1 -0, 137 0.7"/></svg></span>
+          <span class="ceo__letter" data-ceo-letter="e"><svg class="ceo__glyph" viewBox="0 0 220 412" style="width: 0.4058em" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M 41.5 8.2 C 41 10.5, -0 402.5, -0 404.8 C -0 405.7, 18.6 406, 89.5 406 L 179 406 179.4 403.8 C 180.1 400.7, 185 353, 185 349.7 L 185 347 139 347 C 113.7 347, 93 346.7, 93 346.2 C 93 345.8, 95.7 319.7, 99 288.1 C 102.3 256.6, 105 229.9, 105 228.9 C 105 227.1, 106.5 227, 140 227 C 167.2 227, 175.2 226.7, 175.5 225.8 C 175.7 225.1, 177.1 213, 178.5 199 C 179.9 185, 181.3 171.8, 181.6 169.8 L 182.2 166 147.1 166 C 127.8 166, 112 165.8, 112 165.7 C 112 165.5, 114.2 143.6, 117 117 C 119.8 90.4, 122 68.1, 122 67.3 C 122 66.2, 130.2 66, 167.4 66 C 198 66, 213.1 65.7, 213.5 65 C 214.1 64, 219.9 13.2, 220 8.2 L 220 6 131 6 L 42 6 41.5 8.2"/></svg></span>
           <span class="ceo__tail">'S</span>
         </span>
         <span class="ceo__picks" aria-hidden="true">Picks</span>
@@ -107,7 +109,9 @@
 
       // Letter widths in the starting order (O C E); each letter's move is worked out from them
       const measure = () => {
-        widths = { o: o.getBoundingClientRect().width, c: c.getBoundingClientRect().width, e: e.getBoundingClientRect().width };
+        // Each letter's advance (its width and the tight logo spacing after it)
+        const advance = (el) => el.getBoundingClientRect().width + parseFloat(getComputedStyle(o).marginRight);
+        widths = { o: advance(o), c: advance(c), e: advance(e) };
         last = -1;
       };
 
@@ -229,6 +233,24 @@
     display: inline-block;
     transform-origin: 50% 70%;
     will-change: transform;
+  }
+
+  /* O, C and E in the logo's own letters: traced from the OCEBOOTS wordmark (shop logo OCE.png),
+     sized so the E stands as tall as the capitals beside it, set as tight as in the logo */
+  .ceo__letter {
+    margin-right: -0.026em;
+  }
+
+  .ceo__glyph {
+    display: block;
+    height: 0.76em;
+    margin-bottom: -0.008em;
+    fill: currentColor;
+    overflow: visible;
+  }
+
+  .ceo__letter[data-ceo-letter='e'] {
+    margin-right: 0.05em;
   }
 
   /* The O is the one that moves furthest: it rides on top */
