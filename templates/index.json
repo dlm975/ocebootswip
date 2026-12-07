@@ -552,7 +552,7 @@
         "handle": "oceboots",
         "follow_label": "Follow",
         "message_label": "Message",
-        "limit": 12,
+        "limit": 4,
         "color_scheme": "scheme-1",
         "padding-block-start": 32,
         "padding-block-end": 48
