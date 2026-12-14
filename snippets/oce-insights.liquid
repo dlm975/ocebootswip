@@ -1,6 +1,8 @@
 {%- comment -%}
   Customer insights (assets/oce-insights.js): first party and cookieless, so no consent prompt.
-  Microsoft Clarity and Umami load only when their ids are set in Theme settings > Customer insights.
+  Umami (cookieless, anonymous) loads for everyone once its id is set in Theme settings > Customer insights.
+  Microsoft Clarity is loaded by the script, and only for visitors outside the EU/EEA/UK/Switzerland
+  (or who have given analytics consent through Shopify), so no banner is needed.
   Nothing is sent from the theme editor.
 {%- endcomment -%}
 {%- unless request.design_mode or settings.insights_enabled == false -%}
@@ -17,23 +19,9 @@
     endif
   -%}
   <script type="application/json" id="oce-insights-config">
-    {"template": {{ template.name | json }}, "handle": {{ insights_handle | json }}}
+    {"template": {{ template.name | json }}, "handle": {{ insights_handle | json }}, "country": {{ localization.country.iso_code | json }}, "clarity": {{ settings.clarity_project_id | strip | json }}}
   </script>
   <script src="{{ 'oce-insights.js' | asset_url }}" defer></script>
-  {%- assign clarity_id = settings.clarity_project_id | strip -%}
-  {%- if clarity_id != blank -%}
-    <script>
-      (function (c, l, a, r, i, t, y) {
-        c[a] = c[a] || function () { (c[a].q = c[a].q || []).push(arguments); };
-        function load() {
-          t = l.createElement(r); t.async = 1; t.src = 'https://www.clarity.ms/tag/' + i;
-          y = l.getElementsByTagName(r)[0]; y.parentNode.insertBefore(t, y);
-        }
-        // After the page has loaded, so it never slows the first paint
-        if (l.readyState === 'complete') load(); else c.addEventListener('load', load, { once: true });
-      })(window, document, 'clarity', 'script', {{ clarity_id | json }});
-    </script>
-  {%- endif -%}
   {%- assign umami_id = settings.umami_website_id | strip -%}
   {%- if umami_id != blank -%}
     <script defer src="https://cloud.umami.is/script.js" data-website-id="{{ umami_id | escape }}" data-domains="oceboots.com,www.oceboots.com"></script>

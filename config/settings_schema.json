@@ -3735,7 +3735,7 @@
     "settings": [
       {
         "type": "paragraph",
-        "content": "Records how shoppers move through the site (pages, the section links they click, how far down the home page they get) and saves it on each order as hidden notes: _oce_path, _oce_from, _oce_seen. First party, no cookies, so there's no consent prompt."
+        "content": "Records how shoppers move through the site (pages, the section links they click, how far down the home page they get) and saves it on each order as hidden notes: _oce_path, _oce_from, _oce_seen. First party, no cookies, so there's no consent prompt. EU, EEA, UK and Swiss visitors get a light mode: nothing stored on their device, no Clarity, only anonymous counts and the page they added to cart on."
       },
       {
         "type": "checkbox",
@@ -3747,7 +3747,7 @@
         "type": "text",
         "id": "clarity_project_id",
         "label": "Microsoft Clarity project ID",
-        "info": "Free heatmaps and session recordings. In Clarity, turn cookies off (Settings > Setup > Advanced) so no consent is needed."
+        "info": "Free heatmaps and session recordings. Loads only for visitors outside the EU, EEA, UK and Switzerland. In Clarity, turn cookies off (Settings > Setup > Advanced)."
       },
       {
         "type": "text",
