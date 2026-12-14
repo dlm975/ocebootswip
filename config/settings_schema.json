@@ -3729,5 +3729,32 @@
         "default": "#ffffff"
       }
     ]
+  },
+  {
+    "name": "Customer insights",
+    "settings": [
+      {
+        "type": "paragraph",
+        "content": "Records how shoppers move through the site (pages, the section links they click, how far down the home page they get) and saves it on each order as hidden notes: _oce_path, _oce_from, _oce_seen. First party, no cookies, so there's no consent prompt."
+      },
+      {
+        "type": "checkbox",
+        "id": "insights_enabled",
+        "label": "Record shopper journeys",
+        "default": true
+      },
+      {
+        "type": "text",
+        "id": "clarity_project_id",
+        "label": "Microsoft Clarity project ID",
+        "info": "Free heatmaps and session recordings. In Clarity, turn cookies off (Settings > Setup > Advanced) so no consent is needed."
+      },
+      {
+        "type": "text",
+        "id": "umami_website_id",
+        "label": "Umami website ID",
+        "info": "Free, cookieless click counts per section (cloud.umami.is)."
+      }
+    ]
   }
 ]

@@ -198,7 +198,8 @@
               sections: result.sections,
             })
           );
-          // Checkout now: straight on to checkout with it in the cart
+          // Checkout now: straight on to checkout with it in the cart (after the journey is on the cart, at most 0.8s)
+          await Promise.race([window.OceInsights?.flush(), new Promise((r) => setTimeout(r, 800))]);
           window.location.assign(window.Theme?.routes?.checkout_url || '/checkout');
         } catch (e) {
           error.textContent = e.message;
