@@ -30,6 +30,7 @@ attributes that carry onto the order:
 | `_oce_path` | `landed index from instagram.com › index › index>ceo_picks#2:nike-phantom-… › product:nike-phantom-… › product:nike-phantom-…>added › cart>checkout` | Last 30 steps: pages (`template:handle`) and clicks (`page>section#position:product-or-label`), `added` = add to cart |
 | `_oce_from` | `nike-phantom-…=ceo_picks@index` | The section each item in the cart was opened from |
 | `_oce_seen` | `image_hero, shop_by_silo, instagram_feed, …` | Home sections that were on screen ≥1s this session |
+| `_oce_mode` | `full` / `light (EU/UK: this page only)` | EU/EEA/UK/Swiss visitors get light mode: nothing stored on their device, so the path and `_oce_from` only cover the page they added to cart on, and Clarity never loads for them. Say so when comparing regions |
 
 Section keys are the home template's ids with `_main` dropped: image_hero, shop_by_silo,
 instagram_feed, worn_by_pros, player_reels, newly_listed_fc, accessories_showcase, ceo_picks,
