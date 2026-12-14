@@ -61,6 +61,8 @@
 
   /** The section key from Shopify's wrapper id: shopify-section-template--1__ceo_picks → ceo_picks */
   function sectionOf(el) {
+    // The mini PDP popup is rendered inside whichever section loaded it first: name it for what it is
+    if (el.closest('[data-wlq]')) return 'mini_pdp';
     const wrapper = el.closest('.shopify-section, [id^="shopify-section-"]');
     if (!wrapper) {
       if (el.closest('dialog, .dialog-modal, [role="dialog"]')) return 'popup';
