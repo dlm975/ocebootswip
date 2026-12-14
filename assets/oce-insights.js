@@ -1,6 +1,16 @@
 /**
  * OCEBOOTS customer insights: first party, no cookies, no consent prompt.
  *
+ * Two modes, decided per visitor:
+ * - full: everywhere consent isn't needed (NZ, AU, US…). Keeps the journey in
+ *   sessionStorage/localStorage so it can follow the shopper across pages.
+ * - light: visitors in the EU, EEA, UK and Switzerland (ePrivacy/PECR need consent
+ *   before anything is stored on the device for analytics), and anyone whose Shopify
+ *   privacy state says analytics isn't allowed. Nothing is stored on the device and
+ *   Clarity is not loaded; the journey only covers the page the item was added on,
+ *   and Umami (cookieless, anonymous counts) still runs. If a visitor ever gives
+ *   analytics consent through Shopify, they get full mode.
+ *
  * What it records, per browser tab session (sessionStorage):
  * - the pages a shopper views and the section links/buttons they click
  *   ("index>ceo_picks#2:nike-phantom-…"), the last 30 steps;
@@ -26,8 +36,12 @@
   const MAX_STEPS = 30;
   const MAX_ATTR = 1200;
 
+  // Light until we know otherwise: memory only
+  let full = false;
+  const memory = {};
   const store = {
     get(area, key, fallback) {
+      if (!full) return memory[`${area}:${key}`] ?? fallback;
       try {
         return JSON.parse(window[area].getItem(key)) ?? fallback;
       } catch {
@@ -35,13 +49,17 @@
       }
     },
     set(area, key, value) {
+      if (!full) {
+        memory[`${area}:${key}`] = value;
+        return;
+      }
       try {
         window[area].setItem(key, JSON.stringify(value));
       } catch {}
     },
   };
 
-  const session = store.get('sessionStorage', SESSION_KEY, null) || { steps: [], seen: [] };
+  let session = store.get('sessionStorage', SESSION_KEY, null) || { steps: [], seen: [] };
   const save = () => store.set('sessionStorage', SESSION_KEY, session);
 
   /* ---------- naming ---------- */
@@ -124,6 +142,78 @@
     } catch {}
   }
 
+  /* ---------- which mode ---------- */
+
+  const CONSENT_COUNTRIES = new Set(
+    'AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE IS LI NO GB UK CH GG JE IM GI'.split(' ')
+  );
+
+  function decide() {
+    const privacy = window.Shopify?.customerPrivacy;
+    const consent = privacy?.currentVisitorConsent?.() || {};
+    if (consent.analytics === 'yes') return true;
+    if (consent.analytics === 'no') return false;
+    if (privacy?.analyticsProcessingAllowed && !privacy.analyticsProcessingAllowed()) return false;
+    const region = String(privacy?.getRegion?.() || '').slice(0, 2).toUpperCase();
+    if (CONSENT_COUNTRIES.has(region)) return false;
+    if (CONSENT_COUNTRIES.has(String(config.country || '').toUpperCase())) return false;
+    // Unknown location: only full when Shopify's privacy API answered
+    return Boolean(privacy && region);
+  }
+
+  function upgrade() {
+    if (full) return;
+    full = true;
+    // Carry what this page recorded into the stored session
+    const stored = store.get('sessionStorage', SESSION_KEY, null);
+    if (stored) {
+      stored.steps = [...stored.steps, ...session.steps.filter((x, i) => i > 0 || stored.steps.at(-1) !== x)].slice(-MAX_STEPS);
+      stored.seen = [...new Set([...stored.seen, ...session.seen])];
+      session = stored;
+    }
+    save();
+    const sources = memory[`localStorage:${SOURCE_KEY}`];
+    if (sources) store.set('localStorage', SOURCE_KEY, prune({ ...store.get('localStorage', SOURCE_KEY, {}), ...sources }));
+    if (config.clarity) {
+      loadClarity(config.clarity);
+      tag('page_type', config.template || 'page');
+      for (const name of session.seen) tag('saw_section', name);
+    }
+  }
+
+  function loadClarity(id) {
+    window.clarity =
+      window.clarity ||
+      function () {
+        (window.clarity.q = window.clarity.q || []).push(arguments);
+      };
+    const script = document.createElement('script');
+    script.async = true;
+    script.src = `https://www.clarity.ms/tag/${encodeURIComponent(id)}`;
+    const start = () => document.head.append(script);
+    if (document.readyState === 'complete') start();
+    else window.addEventListener('load', start, { once: true });
+  }
+
+  function resolveMode() {
+    const settle = () => decide() && upgrade();
+    if (window.Shopify?.customerPrivacy) return settle();
+    let done = false;
+    const once = () => {
+      if (!done) {
+        done = true;
+        settle();
+      }
+    };
+    try {
+      window.Shopify?.loadFeatures?.([{ name: 'consent-tracking-api', version: '0.1' }], once);
+    } catch {}
+    setTimeout(once, 3000);
+  }
+
+  // A consent choice made later on (if a banner is ever added) takes effect straight away
+  document.addEventListener('visitorConsentCollected', () => decide() && upgrade());
+
   /* ---------- the path ---------- */
 
   function step(text) {
@@ -139,6 +229,7 @@
     save();
   }
   step(page);
+  resolveMode();
   tag('page_type', config.template || 'page');
 
   function refHost() {
@@ -264,6 +355,7 @@
     const attrs = {
       _oce_path: trim(`${lead} › ${session.steps.join(' › ')}`),
       _oce_seen: session.seen.join(', ').slice(0, 400),
+      _oce_mode: full ? 'full' : 'light (EU/UK: this page only)',
     };
     if (from) attrs._oce_from = from.slice(0, MAX_ATTR);
     return attrs;
