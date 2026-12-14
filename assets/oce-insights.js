@@ -88,6 +88,7 @@
       target.getAttribute('aria-label') ||
       target.dataset.insightsLabel ||
       target.getAttribute('title') ||
+      target.innerText ||
       target.textContent ||
       target.getAttribute('href') ||
       '';
