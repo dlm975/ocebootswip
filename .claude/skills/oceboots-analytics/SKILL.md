@@ -53,19 +53,28 @@ tracker went live (or via Buy-it-now / Shop Pay express buttons that skip the ca
 
 ## 3. Umami — click counts per section (all visitors, not just buyers)
 
-Only once Dylan has set the Umami website ID in Theme settings > Customer insights and the
-API key is saved on the environment (host `api.umami.is`, header `x-umami-api-key`, via
-request_credential; never ask for it in chat). Base `https://api.umami.is/v1`.
+Hobby plan (no API keys), so read it through the dashboard's share link
+(`https://cloud.umami.is/share/bqeUNjyiBIaHft2p`, read-only; if it stops working, sharing was
+reset: ask Dylan for the new link). Website id `939e4893-87b9-4646-8270-fb038ccc426f`.
+```bash
+T=$(curl -s https://cloud.umami.is/analytics/us/api/share/bqeUNjyiBIaHft2p | python3 -c "import json,sys;print(json.load(sys.stdin)['token'])")
+B=https://cloud.umami.is/analytics/us/api/websites/939e4893-87b9-4646-8270-fb038ccc426f
+H=(-H "x-umami-share-token: $T" -H "x-umami-share-context: 1")   # both headers are needed
+curl -s "${H[@]}" "$B/stats?startAt=$START_MS&endAt=$END_MS"
+curl -s "${H[@]}" "$B/metrics?startAt=$START_MS&endAt=$END_MS&type=event"        # also type=path, referrer, country, device
+curl -s "${H[@]}" "$B/event-data/values?startAt=$START_MS&endAt=$END_MS&event=section_click&propertyName=section"
+```
 Events: `section_click` {section, page, target, position, product}, `home_depth` {deepest, depth},
-`add_to_cart` {page, section}. Find the website id with `GET /websites`; then e.g.
-`GET /websites/{id}/event-data/values?startAt=<ms>&endAt=<ms>&event=section_click&propertyName=section`
-and `GET /websites/{id}/stats?startAt=…&endAt=…`. Click-through for a section ≈ its
+`add_to_cart` {page, section}. Click-through for a section ≈ its
 section_click count ÷ home pageviews; reach ≈ share of `home_depth` events whose depth is at
 or past it.
 
 ## 4. Microsoft Clarity — heatmaps, recordings, scroll depth, rage clicks
 
-Once the Clarity project ID is in theme settings and a Data Export token is saved (host
+Installed with the Microsoft Clarity Shopify app (project `zt7rxkz07b`, app embed on in theme
+settings; leave the theme's own Clarity ID setting blank so it isn't loaded twice). The app
+passes Shopify's consent state to Clarity, so EU/UK visitors without consent are recorded
+cookieless. Once a Data Export token is saved (host
 `www.clarity.ms`, bearer). `GET https://www.clarity.ms/export-data/api/v1/project-live-insights?numOfDays=3&dimension1=URL`
 — only the last 1–3 days, max 10 calls a day, so make each call count (up to 3 dimensions:
 URL, Device, Source, Browser, OS, Country, Channel, Campaign). Custom tags the theme sets on
