@@ -4,8 +4,9 @@
   sizes, to pick a size and add it to the cart without leaving the wishlist.
   Its styles and script live in sections/wishlist.liquid. Not for adding to pages: it has no presets.
 
-  Sizes are stored like "US 10.5 - UK 9.5 - EU 44.5"; each is shown in the shopper's size system
-  (the one the collection pages remember), with the other two underneath once chosen.
+  Sizes are stored like "US 10.5 - UK 9.5 - EU 44.5". They sit on the shoebox label (one line of
+  big numbers in the shopper's size system, with a US / UK / EU switch), and Checkout now is the
+  "Text and coin" button, the same as the product page.
 {%- endcomment -%}
 
 {%- liquid
@@ -124,139 +125,195 @@
         {%- endif -%}
       </div>
 
-      {%- if condition_option -%}
-        <p class="wlq__condition">
-          <span class="wlq__label">Condition</span>
-          <span
-            class="wlq__condition-value"
-            data-wlq-condition
-          >
-            {%- if one_condition -%}
-              {{ condition_option.values.first | escape }}
-            {%- elsif preselect -%}
-              {{ preselect.options[condition_at] | escape }}
-            {%- else -%}
-              Choose a size
+      {%- liquid
+        assign single_size = false
+        if product.variants.size == 1
+          assign single_size = true
+        endif
+        assign condition_text = ''
+        if condition_option and one_condition
+          assign condition_text = condition_option.values.first | append: ''
+        endif
+        assign condition_steps = 0
+        case condition_text
+          when 'New'
+            assign condition_steps = 5
+          when 'Like New'
+            assign condition_steps = 4
+          when 'Lightly Worn'
+            assign condition_steps = 3
+          when 'Moderately Worn'
+            assign condition_steps = 2
+          when 'Heavily Worn'
+            assign condition_steps = 1
+        endcase
+        if size_index > 0
+          assign first_size = product.variants.first.options[size_at]
+        else
+          assign first_size = product.variants.first.title
+        endif
+      -%}
+      {%- comment -%} The shoebox label (styles in blocks/shoebox-label.liquid) {%- endcomment -%}
+      <div
+        class="sbx sbx--mini"
+        style="--sbx-holo: url({{ 'oce-holo.webp' | asset_url }});"
+      >
+        <div class="sbx__label">
+          <div class="sbx__top">
+            <span class="sbx__kicker">{% if single_size %}THIS PAIR{% else %}SIZE{% endif %}</span>
+            {%- if size_option -%}
+              <span
+                class="sbx__sys"
+                role="group"
+                aria-label="Size system"
+              >
+                <button type="button" data-wlq-sys="us">US</button>
+                <button type="button" data-wlq-sys="uk">UK</button>
+                <button type="button" data-wlq-sys="eu">EU</button>
+              </span>
             {%- endif -%}
-          </span>
-        </p>
-      {%- endif -%}
+          </div>
 
-      {%- if size_option -%}
-        <div class="wlq__sizes-head">
-          <span class="wlq__label">Size</span>
+          {%- if single_size -%}
+            <p class="sbx__one">
+              <b>{%- render 'sbx-size', value: first_size, mode: 'full' -%}</b>
+              <span>{%- render 'sbx-size', value: first_size, mode: 'others' -%}</span>
+            </p>
+          {%- endif -%}
+
           <div
-            class="wlq__systems"
-            role="group"
-            aria-label="Size system"
+            class="sbx__sizes"
+            role="radiogroup"
+            aria-label="Size"
+            {% if single_size %}
+              hidden
+            {% endif %}
           >
-            <button
-              type="button"
-              data-wlq-sys="us"
+            {%- for variant in product.variants -%}
+              {%- liquid
+                if size_index > 0
+                  assign size_value = variant.options[size_at]
+                else
+                  assign size_value = variant.title
+                endif
+                assign variant_condition = ''
+                if condition_index > 0
+                  assign variant_condition = variant.options[condition_at]
+                endif
+                assign size_us = size_value | split: ' - ' | first | remove_first: 'US ' | strip
+              -%}
+              <button
+                type="button"
+                class="sbx__size{% if preselect.id == variant.id %} is-selected{% endif %}"
+                role="radio"
+                aria-checked="{% if preselect.id == variant.id %}true{% else %}false{% endif %}"
+                aria-label="{{ size_value | escape }}{% unless one_condition %}, {{ variant_condition | escape }}{% endunless %}{% unless variant.available %}, Sold{% endunless %}"
+                data-wlq-variant="{{ variant.id }}"
+                data-us="{{ size_us | escape }}"
+                data-price="{{ variant.price | money_with_currency | escape }}"
+                {% if variant.compare_at_price > variant.price %}
+                  data-was="{% render 'was-price', cents: variant.compare_at_price, with_currency: settings.currency_code_enabled_product_cards %}"
+                {% endif %}
+                data-condition="{{ variant_condition | escape }}"
+                data-full="{{ size_value | escape }}"
+                {% unless variant.available %}
+                  disabled
+                {% endunless %}
+              >
+                {%- render 'sbx-size', value: size_value, mode: 'num' -%}
+                <span hidden data-wlq-size-full>{%- render 'sbx-size', value: size_value, mode: 'full' -%}</span>
+                <span hidden data-wlq-size-others>
+                  {%- render 'sbx-size', value: size_value, mode: 'others' -%}
+                  {%- unless one_condition %} · {{ variant_condition | escape }}{% endunless -%}
+                </span>
+              </button>
+            {%- endfor -%}
+          </div>
+          {%- unless single_size -%}
+            <p
+              class="sbx__hint"
+              data-wlq-full
             >
-              US
-            </button>
-            <button
-              type="button"
-              data-wlq-sys="uk"
-            >
-              UK
-            </button>
-            <button
-              type="button"
-              data-wlq-sys="eu"
-            >
-              EU
-            </button>
+              {%- if preselect -%}
+                {%- if size_index > 0 -%}
+                  {%- render 'sbx-size', value: preselect.options[size_at], mode: 'others' -%}
+                {%- endif -%}
+              {%- else -%}
+                Choose your size
+              {%- endif -%}
+            </p>
+          {%- endunless -%}
+
+          <div class="sbx__foot">
+            {%- if condition_steps > 0 -%}
+              <span
+                class="sbx__bar"
+                aria-hidden="true"
+              >
+                {%- for i in (1..5) -%}
+                  <i{% if i <= condition_steps %} class="on"{% endif %}></i>
+                {%- endfor -%}
+              </span>
+            {%- endif -%}
+            {%- if condition_option -%}
+              <span
+                class="sbx__cond"
+                data-wlq-condition
+              >
+                {%- if one_condition -%}
+                  {{ condition_text | downcase | capitalize | escape }}
+                {%- elsif preselect -%}
+                  {{ preselect.options[condition_at] | escape }}
+                {%- else -%}
+                  Condition shown once you pick
+                {%- endif -%}
+              </span>
+            {%- endif -%}
           </div>
         </div>
-      {%- endif -%}
-
-      <div
-        class="wlq__sizes"
-        role="radiogroup"
-        aria-label="Size"
-      >
-        {%- for variant in product.variants -%}
-          {%- liquid
-            if size_index > 0
-              assign size_value = variant.options[size_at]
-            else
-              assign size_value = variant.title
-            endif
-            assign variant_condition = ''
-            if condition_index > 0
-              assign variant_condition = variant.options[condition_at]
-            endif
-            assign parts = size_value | split: ' - '
-          -%}
-          <button
-            type="button"
-            class="wlq__size{% if preselect.id == variant.id %} is-selected{% endif %}"
-            role="radio"
-            aria-checked="{% if preselect.id == variant.id %}true{% else %}false{% endif %}"
-            data-wlq-variant="{{ variant.id }}"
-            data-price="{{ variant.price | money_with_currency | escape }}"
-            {% if variant.compare_at_price > variant.price %}
-              data-was="{% render 'was-price', cents: variant.compare_at_price, with_currency: settings.currency_code_enabled_product_cards %}"
-            {% endif %}
-            data-condition="{{ variant_condition | escape }}"
-            data-full="{{ size_value | escape }}"
-            {% unless variant.available %}
-              disabled
-            {% endunless %}
-          >
-            {%- if parts.size == 3 -%}
-              {%- for part in parts -%}
-                {%- assign sys = part | split: ' ' | first | downcase -%}
-                <span
-                  class="wlq__size-label"
-                  data-sys="{{ sys }}"
-                >
-                  {{- part | escape -}}
-                </span>
-              {%- endfor -%}
-            {%- else -%}
-              <span class="wlq__size-label wlq__size-label--plain">{{ size_value | escape }}</span>
-            {%- endif -%}
-            {%- unless one_condition -%}
-              <span class="wlq__size-note">{{ variant_condition | escape }}</span>
-            {%- endunless -%}
-            {%- unless variant.available -%}
-              <span class="wlq__size-note">Sold</span>
-            {%- endunless -%}
-          </button>
-        {%- endfor -%}
       </div>
-      <p
-        class="wlq__size-full"
-        data-wlq-full
-      >
-        {%- if preselect -%}
-          {%- if size_index > 0 -%}
-            {{ preselect.options[size_at] | escape }}
-          {%- else -%}
-            {{ preselect.title | escape }}
-          {%- endif -%}
-        {%- endif -%}
-      </p>
 
+      {%- comment -%} "Text and coin" button (styles in assets/base.css, .oce-tc) {%- endcomment -%}
       <button
         type="button"
-        class="wlq__add"
+        class="wlq__add oce-tc"
         data-wlq-add
         {% unless preselect %}
           disabled
         {% endunless %}
       >
-        <span data-wlq-add-text>
-          {%- if available_count == 0 -%}
-            Sold out
-          {%- elsif preselect -%}
-            Checkout now
-          {%- else -%}
-            Choose a size
-          {%- endif -%}
+        <span class="oce-tc__row">
+          <span
+            class="oce-tc__words"
+            data-wlq-add-text
+          >
+            {%- if available_count == 0 -%}
+              Sold out
+            {%- elsif preselect -%}
+              Checkout now
+            {%- else -%}
+              Choose a size
+            {%- endif -%}
+          </span>
+          <span class="oce-tc__details">
+            <b data-wlq-add-size>
+              {%- if preselect and size_index > 0 -%}
+                {%- render 'sbx-size', value: preselect.options[size_at], mode: 'full' -%}
+              {%- endif -%}
+            </b>
+            <span
+              class="oce-tc__price"
+              data-wlq-add-price
+            >
+              {{- shown_variant.price | money_with_currency -}}
+            </span>
+          </span>
+          <span
+            class="oce-tc__coin oce-disk"
+            aria-hidden="true"
+          >
+            {%- render 'gicon', name: 'arrow_forward', size: 22 -%}
+          </span>
         </span>
       </button>
       <p

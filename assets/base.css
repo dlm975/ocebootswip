@@ -5012,3 +5012,141 @@ html.wlq-open {
     transition: none;
   }
 }
+
+/*
+  "Text and coin" buy button (.oce-tc): no box, big words ("Add to cart", "Checkout now"), the
+  chosen size and price stacked beside them at the words' height, then a foil coin straight after.
+  The whole row is the button, with hairlines above and below. Used by the product page's Add to
+  cart (Add to cart block style "Text and coin") and the mini product page's Checkout now.
+  Tripled class + !important to undo the foil key those buttons get above.
+  Parts: .oce-tc__words (or .add-to-cart-text__content), .oce-tc__details > .oce-tc__size /
+  .oce-tc__choose / .oce-tc__price, .oce-tc__coin.oce-disk.
+*/
+.oce-tc.oce-tc.oce-tc {
+  display: block;
+  width: 100%;
+  min-height: 76px;
+  height: auto;
+  margin: 0;
+  padding: 12px 2px !important;
+  border-width: 1px 0 !important;
+  border-style: solid !important;
+  border-color: rgb(18 18 18 / 0.1) !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  color: #121212 !important;
+  animation: none !important;
+  transform: none !important;
+  text-align: left;
+  cursor: pointer;
+  container-type: inline-size;
+}
+
+.oce-tc.oce-tc.oce-tc:is(:hover, :active, :disabled, [disabled]) {
+  border-width: 1px 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.oce-tc.oce-tc.oce-tc::after {
+  display: none;
+}
+
+.oce-tc :is(.add-to-cart-text, .oce-tc__row) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+}
+
+.oce-tc .add-to-cart-icon {
+  display: none;
+}
+
+.oce-tc.oce-tc :is(.add-to-cart-text__content, .oce-tc__words),
+.oce-tc .add-to-cart-text--added > span:last-child {
+  font-size: min(2.125rem, 10cqi);
+  font-weight: 750;
+  font-variation-settings: 'opsz' 32;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.oce-tc .add-to-cart-text--added {
+  justify-content: flex-start;
+  gap: 10px;
+  padding-left: 2px;
+}
+
+.oce-tc__details {
+  display: flex;
+  flex-direction: column;
+  padding-top: 2px;
+  font-size: 0.8125rem;
+  line-height: 15px;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.oce-tc__details b {
+  font-weight: 650;
+  color: #121212;
+}
+
+.oce-tc__price {
+  font-weight: 400;
+  color: rgb(18 18 18 / 0.55);
+}
+
+.oce-tc__choose,
+:root.sbx-unchosen .product-form-buttons .oce-tc__size {
+  display: none;
+}
+
+:root.sbx-unchosen .product-form-buttons .oce-tc__choose {
+  display: inline;
+}
+
+.oce-tc .oce-tc__coin.oce-disk {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  transition: transform 0.35s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+
+.oce-tc .oce-tc__coin svg {
+  width: 22px;
+  height: 22px;
+  color: #121212;
+}
+
+@media (hover: hover) {
+  .oce-tc:hover:not(:disabled, [disabled]) .oce-tc__coin {
+    transform: translateX(4px);
+  }
+}
+
+.oce-tc:active:not(:disabled, [disabled]) .oce-tc__coin {
+  transform: scale(0.94);
+}
+
+.oce-tc.oce-tc.oce-tc:is(:disabled, [disabled]) {
+  color: rgb(18 18 18 / 0.4) !important;
+  cursor: default;
+}
+
+.oce-tc:is(:disabled, [disabled]) .oce-tc__coin {
+  display: none;
+}
+
+.oce-tc:focus-visible {
+  outline: 2px solid #3897f0;
+  outline-offset: 2px;
+}
