@@ -103,8 +103,13 @@
           aria-haspopup="listbox"
           aria-expanded="false"
         >
-          <span class="psb__pill-label" data-psb-label>
-            {%- render 'sbx-size', value: size_label, mode: 'full' -%}
+          <span class="psb__pill-text">
+            <span class="psb__pill-label" data-psb-label>
+              {%- render 'sbx-size', value: size_label, mode: 'full' -%}
+            </span>
+            <span class="psb__pill-sub" data-psb-sub>
+              {%- render 'sbx-size', value: size_label, mode: 'others' -%}
+            </span>
           </span>
           <span class="psb__pill-choose">Choose size</span>
           {%- render 'gicon', name: 'keyboard_arrow_down', class: 'psb__chev', size: 13 -%}
@@ -115,8 +120,13 @@
           chevron and nothing to open.
         {%- endcomment -%}
         <span class="psb__pill psb__pill--static">
-          <span class="psb__pill-label" data-psb-label>
-            {%- render 'sbx-size', value: size_label, mode: 'full' -%}
+          <span class="psb__pill-text">
+            <span class="psb__pill-label" data-psb-label>
+              {%- render 'sbx-size', value: size_label, mode: 'full' -%}
+            </span>
+            <span class="psb__pill-sub" data-psb-sub>
+              {%- render 'sbx-size', value: size_label, mode: 'others' -%}
+            </span>
           </span>
         </span>
       {%- endif -%}
@@ -642,7 +652,7 @@
     font-weight: 650;
   }
 
-  :root.sbx-unchosen .psb__pill:not(.psb__pill--static) .psb__pill-label {
+  :root.sbx-unchosen .psb__pill:not(.psb__pill--static) .psb__pill-text {
     display: none;
   }
 
@@ -785,6 +795,30 @@
   :root.sbx-unchosen .psb__hint {
     visibility: hidden;
   }
+
+  /* The chosen size, with the other two systems small and grey under it */
+  .psb__pill-text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    min-width: 0;
+    line-height: 1;
+  }
+
+  .psb .psb__pill .psb__pill-sub,
+  .psb .psb__pill .psb__pill-sub .sbx-s {
+    font-size: 0.625rem;
+    font-weight: 500 !important;
+    letter-spacing: 0;
+    line-height: 1;
+    color: rgb(255 255 255 / 0.55);
+    white-space: nowrap;
+  }
+
+  .psb__pill-sub:empty {
+    display: none;
+  }
 {% endstylesheet %}
 
 <script>
@@ -799,6 +833,23 @@
     var hint = root.querySelector('[data-psb-hint]');
     /* The size in all three systems; CSS shows the visitor's (html[data-oce-sys]) */
     function setLabel(el, text) {
+      var sub = el.parentElement && el.parentElement.querySelector('[data-psb-sub]');
+      if (sub) {
+        sub.replaceChildren();
+        var parts = String(text).split(' - ').map(function (x) {
+          return x.trim().replace(' 1/3', '⅓').replace(' 2/3', '⅔').replace(' 1/2', '½');
+        });
+        if (parts.length > 1) {
+          parts.forEach(function (part, i) {
+            var sys = part.split(' ')[0].toLowerCase();
+            var span = document.createElement('span');
+            span.className = 'sbx-s';
+            span.dataset.s = sys;
+            span.textContent = parts.filter(function (x, j) { return j !== i; }).join(' · ');
+            sub.append(span);
+          });
+        }
+      }
       el.replaceChildren();
       String(text).split(' - ').forEach(function (part) {
         part = part.trim();

@@ -5151,3 +5151,87 @@ html.wlq-open {
   outline: 2px solid #3897f0;
   outline-offset: 2px;
 }
+
+/*
+  Size systems everywhere (also in blocks/shoebox-label.liquid, which only loads on product pages):
+  sizes print in US, UK and EU; only the visitor's system (html[data-oce-sys]) shows.
+*/
+.sbx-s {
+  display: none;
+}
+
+:root:not([data-oce-sys='uk'], [data-oce-sys='eu']) .sbx-s[data-s='us'],
+:root[data-oce-sys='uk'] .sbx-s[data-s='uk'],
+:root[data-oce-sys='eu'] .sbx-s[data-s='eu'] {
+  display: inline;
+}
+
+/* Cart line items: the size and condition as on the shoebox label (snippets/cart-products.liquid) */
+.cart-items__variants:has(.cart-sbx) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin-top: 4px;
+}
+
+.cart-sbx dd {
+  margin: 0;
+}
+
+.cart-sbx__size {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cart-sbx__size > b {
+  font-size: 0.9375rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: #121212;
+  white-space: nowrap;
+}
+
+.cart-sbx__with .sbx-s > span {
+  display: block;
+  font-size: 0.625rem;
+  font-weight: 500;
+  line-height: 1.15;
+  color: rgb(18 18 18 / 0.5);
+  white-space: nowrap;
+}
+
+.cart-sbx__cond {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #121212;
+  white-space: nowrap;
+}
+
+.cart-sbx__bar {
+  display: flex;
+  gap: 2px;
+}
+
+.cart-sbx__bar i {
+  width: 11px;
+  height: 5px;
+  border-radius: 2px;
+  background: rgb(18 18 18 / 0.12);
+}
+
+.cart-sbx__bar i.on {
+  background: #c9c6f5 url('oce-holo.webp') 0 0 / 300px 150px;
+}
+
+/* Cart "Text and coin" Checkout: the drawer's own button geometry undone */
+.cart__ctas .oce-tc.oce-tc.oce-tc {
+  height: auto;
+  min-height: 76px;
+  margin-block-end: 0;
+}

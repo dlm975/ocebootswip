@@ -410,6 +410,15 @@
     display: none;
   }
 
+  /* One line always: assets/oce-shoebox.js sets --sbx-fit when the sizes would wrap */
+  oce-shoebox .sbx__sizes {
+    flex-wrap: nowrap;
+  }
+
+  oce-shoebox .sbx__sizes[style*='--sbx-fit'] .sbx__size {
+    font-size: var(--sbx-fit) !important;
+  }
+
   .sbx__sizes {
     display: flex;
     flex-wrap: wrap;
