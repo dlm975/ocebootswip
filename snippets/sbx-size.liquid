@@ -1,0 +1,52 @@
+{%- doc -%}
+  Prints a size option value ("US 10.5 - UK 9.5 - EU 44.5") in all three systems, one span per
+  system; CSS shows only the visitor's chosen one (html[data-oce-sys], set by the shoebox label).
+  Values not written that way are printed as they are.
+
+  @param {string} value - the size option value
+  @param {string} [mode] - 'num' (10.5), 'full' (US 10.5, the default) or 'others' (UK 9.5 · EU 44.5)
+
+  @example
+  {% render 'sbx-size', value: variant.option1, mode: 'full' %}
+{%- enddoc -%}
+
+{%- liquid
+  assign value = value | append: ''
+  assign mode = mode | default: 'full'
+  assign parsed = false
+  if value contains 'US ' and value contains 'EU '
+    assign parsed = true
+  endif
+-%}
+
+{%- if parsed -%}
+  {%- assign parts = value | split: ' - ' -%}
+  {%- for part in parts -%}
+    {%- liquid
+      assign bits = part | strip | split: ' '
+      assign sys = bits.first | downcase
+      assign num = part | strip | remove_first: bits.first | strip | replace: ' 1/3', '⅓' | replace: ' 2/3', '⅔' | replace: ' 1/2', '½'
+    -%}
+    {%- if mode == 'others' -%}
+      {%- liquid
+        assign outer = forloop.index0
+        assign others = ''
+        assign sep = ''
+        for other in parts
+          if forloop.index0 != outer
+            assign other_pretty = other | strip | replace: ' 1/3', '⅓' | replace: ' 2/3', '⅔' | replace: ' 1/2', '½'
+            assign others = others | append: sep | append: other_pretty
+            assign sep = ' · '
+          endif
+        endfor
+      -%}
+      <span class="sbx-s" data-s="{{ sys }}">{{ others | escape }}</span>
+    {%- elsif mode == 'num' -%}
+      <span class="sbx-s" data-s="{{ sys }}">{{ num | escape }}</span>
+    {%- else -%}
+      <span class="sbx-s" data-s="{{ sys }}">{{ bits.first | escape }} {{ num | escape }}</span>
+    {%- endif -%}
+  {%- endfor -%}
+{%- else -%}
+  {%- unless mode == 'others' -%}{{ value | escape }}{%- endunless -%}
+{%- endif -%}
