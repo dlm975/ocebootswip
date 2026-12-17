@@ -720,7 +720,7 @@
       "settings": {
         "reveal_mode": "after_button",
         "button_text": "Add to cart",
-        "sheet_heading": "Select size",
+        "sheet_heading": "SIZE",
         "button_color": "#25d366",
         "button_text_color": "#ffffff"
       }

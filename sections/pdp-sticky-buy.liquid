@@ -76,7 +76,7 @@
     data-size-option="{{ size_name | escape }}"
     data-reveal="{{ section.settings.reveal_mode }}"
     {% if section.settings.reveal_mode == 'after_button' %}data-hidden{% endif %}
-    style="--psb-accent: {{ section.settings.button_color }}; --psb-accent-text: {{ section.settings.button_text_color }};"
+    style="--psb-accent: {{ section.settings.button_color }}; --psb-accent-text: {{ section.settings.button_text_color }}; --sbx-holo: url({{ 'oce-holo.webp' | asset_url }});"
   >
     {%- comment -%} Dims the page behind the size sheet on mobile {%- endcomment -%}
     <div class="psb__scrim" data-psb-scrim hidden></div>
@@ -103,14 +103,10 @@
           aria-haspopup="listbox"
           aria-expanded="false"
         >
-          {%- liquid
-            assign label_parts = size_label | split: ' - '
-            assign label_rest = label_parts | slice: 1, 4 | join: ' · '
-          -%}
           <span class="psb__pill-label" data-psb-label>
-            <span class="psb__pill-main">{{ label_parts | first }}</span>
-            {%- if label_rest != blank -%}<span class="psb__pill-sub">{{ label_rest }}</span>{%- endif -%}
+            {%- render 'sbx-size', value: size_label, mode: 'full' -%}
           </span>
+          <span class="psb__pill-choose">Choose size</span>
           {%- render 'gicon', name: 'keyboard_arrow_down', class: 'psb__chev', size: 13 -%}
         </button>
       {%- elsif show_size -%}
@@ -119,13 +115,8 @@
           chevron and nothing to open.
         {%- endcomment -%}
         <span class="psb__pill psb__pill--static">
-          {%- liquid
-            assign label_parts = size_label | split: ' - '
-            assign label_rest = label_parts | slice: 1, 4 | join: ' · '
-          -%}
           <span class="psb__pill-label" data-psb-label>
-            <span class="psb__pill-main">{{ label_parts | first }}</span>
-            {%- if label_rest != blank -%}<span class="psb__pill-sub">{{ label_rest }}</span>{%- endif -%}
+            {%- render 'sbx-size', value: size_label, mode: 'full' -%}
           </span>
         </span>
       {%- endif -%}
@@ -146,7 +137,7 @@
 
           {% render 'add-to-cart-button',
             id: atc_id,
-            class: 'psb__atc',
+            class: 'psb__atc atc-tc',
             can_add_to_cart: current.available,
             product: p,
             add_to_cart_text: section.settings.button_text
@@ -166,7 +157,14 @@
         <div class="psb__sheet-grip" aria-hidden="true"></div>
 
         <div class="psb__sheet-head">
-          <span>{{ section.settings.sheet_heading | default: 'Select size' }}</span>
+          <span class="sbx__kicker">{{ section.settings.sheet_heading | default: 'SIZE' | escape }}</span>
+          {%- if size_label contains 'US ' and size_label contains 'EU ' -%}
+            <span class="sbx__sys" role="group" aria-label="Size system">
+              <button type="button" data-sys="us" aria-pressed="false">US</button>
+              <button type="button" data-sys="uk" aria-pressed="false">UK</button>
+              <button type="button" data-sys="eu" aria-pressed="false">EU</button>
+            </span>
+          {%- endif -%}
           <button type="button" class="psb__sheet-close" data-psb-close aria-label="Close">
             {%- render 'gicon', name: 'close', size: 16 -%}
           </button>
@@ -193,21 +191,17 @@
               data-psb-opt
               data-variant-id="{{ v.id }}"
               data-label="{{ v_label | escape }}"
+              data-us="{{ v_label | split: ' - ' | first | remove_first: 'US ' | strip | escape }}"
+              aria-label="{{ v_label | escape }}{% unless v.available %}, Sold{% endunless %}"
               aria-selected="{% if v.id == current.id %}true{% else %}false{% endif %}"
               {% unless v.available %}disabled aria-disabled="true"{% endunless %}
             >
-              {%- liquid
-                assign v_parts = v_label | split: ' - '
-                assign v_main = v_parts | first
-                assign v_rest = v_parts | slice: 1, 4 | join: ' · '
-              -%}
-              <span class="psb__opt-label">{{ v_main }}</span>
-              {%- if v_rest != blank -%}
-                <span class="psb__opt-meta">{{ v_rest }}</span>
-              {%- endif -%}
+              {%- render 'sbx-size', value: v_label, mode: 'num' -%}
+              <span hidden data-psb-others>{%- render 'sbx-size', value: v_label, mode: 'others' -%}</span>
             </button>
           {%- endfor -%}
         </div>
+        <p class="psb__hint" data-psb-hint></p>
       </div>
     {%- endif -%}
   </div>
@@ -602,6 +596,190 @@
       padding-bottom: 0;
     }
   }
+  /* ── The shoebox look, as on the product page above it ──
+     The size is a small ink label in the visitor's size system (US / UK / EU), Add to cart is the
+     compact Text and coin (words, then the foil coin; .oce-tc in assets/base.css), and the size
+     sheet is the shoebox label: an ink card with the US / UK / EU switch and one line of big
+     numbers, the chosen one white with a foil underline. Later in the file to win over the keys. */
+  .psb__pill {
+    height: 46px;
+    margin-block-end: 0;
+    padding: 0 10px 0 14px;
+    border: 0;
+    border-radius: 12px;
+    background: #121212;
+    box-shadow: none;
+    color: #ffffff;
+  }
+
+  .psb__pill:active,
+  .psb__pill[aria-expanded='true'] {
+    transform: none;
+    box-shadow: 0 0 0 2px rgb(255 255 255 / 0.9), 0 0 0 3.5px #121212;
+  }
+
+  .psb__pill--static {
+    box-shadow: none;
+  }
+
+  .psb__pill-label {
+    flex-direction: row;
+    font-size: 1.0625rem;
+    font-weight: 750;
+    font-variation-settings: 'opsz' 32;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+
+  .psb__chev {
+    color: rgb(255 255 255 / 0.6);
+  }
+
+  .psb__pill-choose {
+    display: none;
+    font-size: 0.875rem;
+    font-weight: 650;
+  }
+
+  :root.sbx-unchosen .psb__pill:not(.psb__pill--static) .psb__pill-label {
+    display: none;
+  }
+
+  :root.sbx-unchosen .psb__pill:not(.psb__pill--static) .psb__pill-choose {
+    display: inline;
+  }
+
+  .psb .oce-tc.oce-tc.oce-tc {
+    width: auto;
+    height: 46px;
+    min-height: 46px;
+    margin: 0;
+    padding: 0 0 0 8px !important;
+    border-width: 0 !important;
+    container-type: normal;
+  }
+
+  .psb .oce-tc.oce-tc.oce-tc:is(:hover, :active, :disabled, [disabled]) {
+    border-width: 0 !important;
+  }
+
+  .psb .oce-tc .oce-tc__details {
+    display: none;
+  }
+
+  .psb .oce-tc .add-to-cart-text {
+    gap: 10px;
+  }
+
+  .psb .oce-tc.oce-tc :is(.add-to-cart-text__content, .add-to-cart-text--added > span:last-child) {
+    font-size: 1.1875rem;
+  }
+
+  .psb .oce-tc .oce-tc__coin.oce-disk {
+    width: 44px;
+    height: 44px;
+  }
+
+  .psb__sheet {
+    background: #121212;
+    color: #ffffff;
+  }
+
+  .psb__sheet-grip {
+    background: rgb(255 255 255 / 0.2);
+  }
+
+  .psb__sheet-head {
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 12px 12px 6px 18px;
+    color: #ffffff;
+  }
+
+  .psb__sheet-head .sbx__sys {
+    margin-left: auto;
+  }
+
+  .psb__sheet-close {
+    background: rgb(255 255 255 / 0.1);
+    color: #ffffff;
+  }
+
+  .psb__opts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 16px;
+    padding: 2px 18px 2px;
+  }
+
+  .psb__opt,
+  .psb__opt[aria-selected='true'],
+  .psb__opt[disabled] {
+    min-height: 48px;
+    padding: 2px 0 4px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    opacity: 1;
+    color: rgb(255 255 255 / 0.22);
+    font-size: 2rem;
+    font-weight: 750;
+    font-variation-settings: 'opsz' 32;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.04em;
+    line-height: 1.1;
+    transform: none;
+    transition: color 0.2s ease;
+  }
+
+  @media (hover: hover) {
+    .psb__opt:hover:not([disabled], [aria-selected='true']) {
+      color: rgb(255 255 255 / 0.55);
+      transform: none;
+    }
+  }
+
+  .psb__opt:active:not([disabled]),
+  .psb__opt[aria-selected='true'] {
+    transform: none;
+    box-shadow: none;
+  }
+
+  .psb__opt[aria-selected='true'] {
+    color: #ffffff;
+    background:
+      var(--sbx-holo) 0 100% / 300px 3px no-repeat,
+      linear-gradient(#c9c6f5, #c9c6f5) 0 100% / 100% 3px no-repeat;
+  }
+
+  :root.sbx-unchosen .psb__opt[aria-selected='true'] {
+    color: rgb(255 255 255 / 0.22);
+    background: none;
+  }
+
+  .psb__opt[disabled] {
+    color: rgb(255 255 255 / 0.12);
+    text-decoration: line-through;
+    text-decoration-thickness: 2px;
+  }
+
+  .psb__opt:focus-visible,
+  .psb__sheet-close:focus-visible,
+  .psb__pill:focus-visible {
+    outline: 2px solid #3897f0;
+    outline-offset: 2px;
+  }
+
+  .psb__hint {
+    flex-shrink: 0;
+    min-height: 1em;
+    margin: 0;
+    padding: 4px 18px 18px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: rgb(255 255 255 / 0.55);
+  }
 {% endstylesheet %}
 
 <script>
@@ -613,20 +791,21 @@
     var sheet = root.querySelector('[data-psb-sheet]');
     var scrim = root.querySelector('[data-psb-scrim]');
     var label = root.querySelector('[data-psb-label]');
-    // The full size on two lines: "US 10.5" in bold, "UK 9.5 · EU 44.5" beneath
+    var hint = root.querySelector('[data-psb-hint]');
+    /* The size in all three systems; CSS shows the visitor's (html[data-oce-sys]) */
     function setLabel(el, text) {
-      var parts = String(text).split(' - ');
       el.replaceChildren();
-      var main = document.createElement('span');
-      main.className = 'psb__pill-main';
-      main.textContent = parts[0];
-      el.append(main);
-      if (parts.length > 1) {
-        var sub = document.createElement('span');
-        sub.className = 'psb__pill-sub';
-        sub.textContent = parts.slice(1).join(' · ');
-        el.append(sub);
-      }
+      String(text).split(' - ').forEach(function (part) {
+        part = part.trim();
+        var sys = part.split(' ')[0].toLowerCase();
+        var span = document.createElement('span');
+        if (['us', 'uk', 'eu'].indexOf(sys) > -1) {
+          span.className = 'sbx-s';
+          span.dataset.s = sys;
+        }
+        span.textContent = part.replace(' 1/3', '⅓').replace(' 2/3', '⅔').replace(' 1/2', '½');
+        el.append(span);
+      });
     }
     var variantInput = root.querySelector('input[name="id"]');
     var atc = root.querySelector('.psb__atc');
@@ -712,8 +891,49 @@
       if (label && text) setLabel(label, text);
 
       opts.forEach(function (o) {
-        o.setAttribute('aria-selected', o.dataset.variantId === String(id) ? 'true' : 'false');
+        var on = o.dataset.variantId === String(id);
+        o.setAttribute('aria-selected', on ? 'true' : 'false');
+        if (on && hint) hint.innerHTML = o.querySelector('[data-psb-others]').innerHTML;
       });
+    }
+
+    /* Smallest size first, and the hint under the chosen one */
+    var optsRow = root.querySelector('.psb__opts');
+    if (optsRow) {
+      opts
+        .slice()
+        .sort(function (a, b) {
+          return parseFloat(a.dataset.us) - parseFloat(b.dataset.us);
+        })
+        .forEach(function (o) {
+          optsRow.appendChild(o);
+        });
+    }
+    var firstSelected = root.querySelector('[data-psb-opt][aria-selected="true"]');
+    if (firstSelected && hint && !document.documentElement.classList.contains('sbx-unchosen')) {
+      hint.innerHTML = firstSelected.querySelector('[data-psb-others]').innerHTML;
+    }
+
+    /* US / UK / EU in the sheet: the same switch as the label (assets/oce-shoebox.js) */
+    root.querySelectorAll('.sbx__sys [data-sys]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.sys === document.documentElement.dataset.oceSys));
+      b.addEventListener('click', function () {
+        if (window.OceSizeSystem) window.OceSizeSystem.set(b.dataset.sys);
+      });
+    });
+
+    /* No size chosen yet on a product with several: the bar's Add to cart opens the sizes */
+    if (atc && trigger) {
+      atc.addEventListener(
+        'click',
+        function (e) {
+          if (!document.documentElement.classList.contains('sbx-unchosen')) return;
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          open();
+        },
+        true
+      );
     }
 
     function syncMainPicker(text) {
@@ -834,7 +1054,7 @@
       "type": "text",
       "id": "sheet_heading",
       "label": "Size picker heading",
-      "default": "Select size"
+      "default": "SIZE"
     },
     {
       "type": "color",

@@ -103,6 +103,9 @@
     document.dispatchEvent(new CustomEvent('size-system:change', { detail: sys }));
   }
 
+  /* For other switches (the floating buy bar's size sheet) */
+  window.OceSizeSystem = { set: setSystem };
+
   class OceShoebox extends HTMLElement {
     connectedCallback() {
       var self = this;
@@ -159,26 +162,44 @@
         self.nudge();
       };
       document.addEventListener('click', this._guard, true);
+
+      /* A size chosen elsewhere (the floating buy bar) shows here too */
+      this._follow = function (e) {
+        var select = e.target;
+        if (!(select instanceof HTMLSelectElement)) return;
+        if (!select.closest('variant-picker[data-template-product-match="true"]')) return;
+        var option = select.options[select.selectedIndex];
+        if (option && option.dataset.optionValueId) self.show(option.dataset.optionValueId);
+      };
+      document.addEventListener('change', this._follow);
     }
 
     disconnectedCallback() {
       document.removeEventListener('click', this._guard, true);
+document.removeEventListener('change', this._follow);
     }
 
     syncChosen() {
       document.documentElement.classList.toggle('sbx-unchosen', this.dataset.chosen !== 'true');
     }
 
-    choose(size) {
+    /* Mark a size chosen on the label (no request) */
+    show(id) {
+      var size = this.querySelector('.sbx__size[data-ov="' + id + '"]');
+      if (!size) return;
       this.querySelectorAll('.sbx__size').forEach(function (b) {
         b.setAttribute('aria-pressed', String(b === size));
       });
-      var id = size.dataset.ov;
       this.querySelectorAll('[data-hint] [data-for]').forEach(function (s) {
         s.hidden = s.dataset.for !== id;
       });
       this.dataset.chosen = 'true';
       this.syncChosen();
+    }
+
+    choose(size) {
+      var id = size.dataset.ov;
+      this.show(id);
 
       /* The product's own size grid does the rest */
       var item = document.querySelector(
