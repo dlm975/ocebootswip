@@ -305,6 +305,25 @@
     display: none;
   }
 
+  /* Phones: half as big again as before, but kept to the top row, clear of the sizes and the
+     sale "% off" above */
+  @media screen and (max-width: 749px) {
+    .sbx__stamp {
+      top: -14px;
+      padding: 5px 10px;
+      font-size: 0.625rem;
+    }
+
+    .sbx__stamp b {
+      margin: 2px 0;
+      font-size: 1.1875rem;
+    }
+
+    .sbx__top {
+      padding-right: 108px;
+    }
+  }
+
   .sbx__stamp b {
     display: block;
     margin: 3px 0;
