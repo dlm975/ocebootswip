@@ -5311,3 +5311,59 @@ html.wlq-open {
   line-height: 1;
   color: rgb(18 18 18 / 0.55);
 }
+
+/* Cart footer, balanced: the stars line sits evenly between the two hairlines, "Checkout" is scaled
+   to the details beside it (its cap height about the height of the two-line stack), and the total
+   with FREE / Shipping is grouped on the right against the coin rather than floating mid-row. */
+.cart-drawer__summary:has(.cart__ctas .oce-tc) {
+  gap: 14px;
+}
+
+:is(.cart-drawer, .cart-page) .cart__summary-totals:has(.cart-stars) {
+  padding-block-start: 14px;
+}
+
+:is(.cart-drawer, .cart-page) .cart__total-container .cart-stars {
+  margin-block-end: 0;
+}
+
+.cart__ctas .oce-tc.oce-tc.oce-tc {
+  min-height: 72px;
+  padding-block: 10px !important;
+}
+
+.cart__ctas .oce-tc .oce-tc__row {
+  gap: 12px;
+}
+
+.cart__ctas .oce-tc.oce-tc .oce-tc__words {
+  font-size: clamp(1.375rem, calc((100cqi - 200px) / 5.5), 1.75rem);
+}
+
+.cart__ctas .cart-tc__total {
+  margin-inline-start: auto;
+  gap: 10px;
+}
+
+.cart__ctas .cart-tc__total > b {
+  font-size: 0.9375rem;
+}
+
+.cart__ctas .cart-tc__free {
+  font-size: 17px;
+}
+
+.cart__ctas .oce-tc .oce-tc__coin.oce-disk {
+  width: 46px;
+  height: 46px;
+}
+
+.cart__ctas .oce-tc .oce-tc__coin svg {
+  width: 20px;
+  height: 20px;
+}
+
+.cart__ctas .oce-tc .oce-tc__details {
+  margin-inline-start: auto;
+  text-align: right;
+}
