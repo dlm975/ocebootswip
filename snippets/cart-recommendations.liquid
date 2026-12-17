@@ -1,6 +1,6 @@
 {%- doc -%}
-  "You might also like": a slim scrolling row of pills (photo, name, price, foil coin to add) at the
-  top of the cart items. Products are chosen in Theme settings → Cart.
+  "You might also like": two small tiles side by side (photo, name, price, foil coin to add) at the
+  top of the cart items; more than two scroll sideways. Products are chosen in Theme settings → Cart.
 {%- enddoc -%}
 
 {%- liquid
@@ -65,14 +65,14 @@
             assign can_add = true
           endif
         -%}
-        <div class="cart-recs__chip">
+        <div class="cart-recs__tile">
           <a class="cart-recs__media" href="{{ p.url }}" tabindex="-1" aria-hidden="true">
             {%- if p.featured_image -%}
               <img
-                src="{{ p.featured_image | image_url: width: 96 }}"
+                src="{{ p.featured_image | image_url: width: 400 }}"
                 alt=""
-                width="34"
-                height="34"
+                width="400"
+                height="250"
                 loading="lazy"
                 decoding="async"
               >
@@ -125,8 +125,8 @@
 {%- endif -%}
 
 {% stylesheet %}
-  /* One slim scrolling row of white pills: photo, name and price, foil coin to add. No heading
-     (it is read out as the region's name) and no arrows: it scrolls with a swipe or trackpad. */
+  /* Two small white tiles side by side: photo, name and price, foil coin in the corner to add. No
+     heading (it is read out as the region's name) and no arrows: more than two scroll sideways. */
   .cart-recs {
     align-self: stretch;
     width: 100%;
@@ -155,16 +155,17 @@
     opacity: 0.65;
   }
 
+  /* Two tiles side by side; any more scroll sideways, a tile at a time */
   .cart-recs__row {
     display: flex;
-    gap: 8px;
+    gap: 10px;
     min-width: 0;
     max-width: 100%;
     overflow-x: auto;
-    scroll-snap-type: x proximity;
+    scroll-snap-type: x mandatory;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
-    /* Room for the pills' hairline and the coins' rim, which the scroller would otherwise clip */
+    /* Room for the tiles' hairline, which the scroller would otherwise clip */
     padding: 1px;
   }
 
@@ -172,24 +173,23 @@
     display: none;
   }
 
-  .cart-recs__chip {
-    flex: none;
+  .cart-recs__tile {
+    position: relative;
+    flex: 0 0 calc(50% - 5px);
     scroll-snap-align: start;
     display: flex;
-    align-items: center;
-    gap: 9px;
-    padding: 4px;
-    border-radius: 999px;
+    flex-direction: column;
+    padding: 8px;
+    border-radius: 14px;
     background: #fff;
     box-shadow: 0 0 0 1px rgb(18 18 18 / 0.05);
+    box-sizing: border-box;
   }
 
   .cart-recs__media {
-    flex: none;
     display: block;
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
+    aspect-ratio: 1.6;
+    border-radius: 9px;
     overflow: hidden;
     background: #f1f5f9;
   }
@@ -201,12 +201,14 @@
     object-fit: cover;
   }
 
+  /* Name and price, clear of the coin in the corner */
   .cart-recs__text {
     display: flex;
     flex-direction: column;
-    gap: 1px;
+    gap: 2px;
     min-width: 0;
-    max-width: 150px;
+    margin-top: 7px;
+    padding-inline-end: 36px;
     color: inherit;
     text-decoration: none;
     line-height: 1.15;
@@ -239,7 +241,9 @@
     place-items: center;
     width: 30px;
     height: 30px;
-    margin-inline-start: 2px;
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
     padding: 0;
     border: 0;
     border-radius: 50%;
