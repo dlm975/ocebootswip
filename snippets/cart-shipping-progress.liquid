@@ -1,5 +1,5 @@
 {%- doc -%}
-  Free shipping ribbon: a foil strip across the top of the cart with the route the order takes
+  Free shipping ribbon: a foil strip under the cart title with the route the order takes
   (Auckland to the visitor's country) on a hairline, and "FREE" with the DHL average arrival date
   at the end. Before the cart qualifies it is a plain white strip: the truck waits at Auckland on
   a dashed line and the end reads "+ Boots / ships free".
@@ -12,7 +12,7 @@
   The date is worked out in the browser by <oce-eta> (assets/oce-shoebox.js), with the same rules
   as the product page stamp. No other JavaScript: the cart re-renders from Liquid on every change.
 
-  Rendered at the top of the cart drawer (snippets/cart-drawer.liquid) and above the items on the
+  Rendered under the cart drawer's title row (snippets/cart-drawer.liquid) and above the items on the
   cart page (snippets/cart-products.liquid).
 {%- enddoc -%}
 

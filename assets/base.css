@@ -5369,21 +5369,22 @@ html.wlq-open {
 }
 
 /*
-  Cart on phones: a window centred on the screen instead of a full-height drawer from the side.
-  It's as tall as its contents, up to the screen less a margin, and scrolls inside. Desktop keeps
+  Cart on phones: a window floating over the page (just under the site header, inset from the
+  sides and bottom) instead of a full-height drawer from the side. Its items scroll inside. Desktop keeps
   the drawer. It rises and settles in (house timing) and fades out quickly; dialog.js waits for
   the closing animation to end before closing the dialog, so both stay CSS animations.
 */
 @media screen and (max-width: 749px) {
+  /* Just under the site header, 22px in from each side, down to 12px above the bottom */
   .cart-drawer .cart-drawer__dialog.cart-drawer__dialog {
-    inset: 0;
-    width: min(calc(100vw - 24px), 440px);
+    inset: 48px 22px auto;
+    width: auto;
     max-width: none;
-    height: fit-content;
-    max-height: calc(100dvh - 48px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
-    margin: auto;
+    height: calc(100dvh - 48px - 12px - env(safe-area-inset-bottom, 0px));
+    max-height: none;
+    margin: 0;
     border: 0;
-    border-radius: 22px;
+    border-radius: 26px;
     box-shadow:
       0 0 0 1px rgb(18 18 18 / 0.04),
       0 30px 60px -20px rgb(18 18 18 / 0.45);
@@ -5403,8 +5404,8 @@ html.wlq-open {
     background: rgb(18 18 18 / 0.5);
   }
 
-  /* The chain from the window down to the scrolling items is a flex column, so the window can be
-     as tall as its contents and the items scroll once it reaches its maximum height. */
+  /* The chain from the window down to the scrolling items is a flex column, so the items take the
+     height that's left and scroll. */
   .cart-drawer .cart-drawer__inner {
     display: flex;
     flex-direction: column;
