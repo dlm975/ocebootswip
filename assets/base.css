@@ -5173,7 +5173,7 @@ html.wlq-open {
   flex-wrap: nowrap;
   align-items: center;
   gap: 1.2em;
-  margin-top: 6px;
+  margin-top: 3px;
 }
 
 :is(.cart-drawer, .cart-page) .cart-items__variants .cart-sbx {

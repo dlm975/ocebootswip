@@ -137,6 +137,14 @@ are handled by `assets/search-spelling.js`. **Search results page** (`sections/s
   `#FFCC00`, red `#D40511` 3px border, tilted -8deg; date 32px on desktop, 19px on phones; the
   sizes and switch keep clear of it). It drives the product's own variant picker, which stays on
   the page hidden, so price, Add to cart, the floating bar and the URL all follow.
+- **Cart drawer / page, in the label's style**: each line's size shows in the visitor's system
+  ("US 8", 750) with the other two stacked small and grey beside it, then the five-step condition
+  bar and word, all on one line in em of the line so the cart's fit script shrinks it as one.
+  Checkout is **Text and coin**: "Checkout", the total and "FREE shipping" (or "Shipping at
+  checkout") stacked beside it, then the foil coin. Size-system visibility rules (`.sbx-s`) are
+  global in `assets/base.css`.
+- **Floating bar size pill**: the size ("US 11", 750) with the other two systems small and grey
+  underneath ("UK 10 · EU 45", 10px/500, 55% white).
 - **Free shipping on the photo** (`blocks/free-shipping-pill.liquid`, style "Stacked type"): two
   stacked words top left of the product photo, no background: "Shipping" (10px/600, 50% ink;
   12px on desktop) over "FREE" (20px/800, -0.04em; 26px on desktop). The old foil pill remains as
