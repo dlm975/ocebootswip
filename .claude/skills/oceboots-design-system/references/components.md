@@ -128,7 +128,7 @@ are handled by `assets/search-spelling.js`. **Search results page** (`sections/s
   white with a 3px **foil underline**, sold-out struck at 12%; the chosen size slides open
   its other two systems stacked right beside it (13px, 14px on desktop; 0.55s house curve), before
   a size is chosen "Choose your size" sits after the sizes ("tight" layout). Sizes 28px, 36px on
-  desktop, where the stamp is bigger (32px date) and the US / UK / EU switch sits to its left ("UK 7 · EU 41") or "Choose your size". One size: "US 10.5" big (34px/800) with the
+  desktop, where the stamp is bigger (32px date) and the US / UK / EU switch sits to its left. One size: "US 10.5" big (34px/800) with the
   others small beside it. Foot: a five-step **condition bar** (foil steps: New 5, Like New 4, Lightly
   Worn 3, Moderately 2, Heavily 1) and the condition in words, under a white 10% hairline; on pre-owned pairs with an actual size
   label photo (`custom.custom_actual_size_label`), "Real label" and a 54x36 thumbnail inside the card
