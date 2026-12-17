@@ -339,6 +339,15 @@
       padding-right: 178px;
     }
 
+    /* Five sizes or more: the switch on its own row above, the sizes the full width */
+    .sbx:not(.sbx--mini):has(.sbx__size:nth-child(5)) .sbx__label {
+      grid-template-areas: 'sys sys' 'sizes sizes' 'foot foot';
+    }
+
+    .sbx:not(.sbx--mini):has(.sbx__size:nth-child(5)) .sbx__top {
+      padding-top: 0;
+    }
+
     .sbx:not(.sbx--mini) .sbx__size {
       font-size: 3rem;
     }
