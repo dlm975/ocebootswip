@@ -21,17 +21,8 @@
     assign parsed = true
   endif
 
-  assign buyable = 0
-  for v in size_option.values
-    if v.available
-      assign buyable = buyable | plus: 1
-    endif
-  endfor
-  # Chosen already: the link named a variant, or there's only one size you can buy
-  assign chosen = false
-  if p.selected_variant or buyable <= 1
-    assign chosen = true
-  endif
+  # Opens with a size chosen: the one in the link, else the first available
+  assign chosen = true
 
   # Condition, as a five-step bar
   assign condition_key = condition_value | downcase
@@ -86,16 +77,13 @@
         >
           <script type="text/plain" data-zones>{{ block.settings.zones }}</script>
           <script type="text/plain" data-closed>{{ block.settings.closed_days }}</script>
-          <span data-lead>ARRIVES</span>
+          <span data-lead>ARRIVES BEFORE</span>
           <b><span data-wk></span> <span data-day></span></b>
           <span data-mon></span>
         </oce-eta>
       {%- endif -%}
 
       <div class="sbx__top">
-        <span class="sbx__kicker">
-          {%- if size_option.values.size > 1 -%}SIZE{%- else -%}THIS PAIR{%- endif -%}
-        </span>
         {%- if parsed -%}
           <span class="sbx__sys" role="group" aria-label="Size system">
             {%- assign systems = 'us,uk,eu' | split: ',' -%}
@@ -230,10 +218,14 @@
   .sbx__top {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-start;
     gap: 8px;
     min-height: 28px;
     padding-right: 128px;
+  }
+
+  .sbx__top:not(:has(*)) {
+    display: none;
   }
 
   .sbx:not(:has(.sbx__stamp:not([hidden]))) .sbx__top {
@@ -319,12 +311,40 @@
       font-size: 2rem;
     }
 
-    .sbx:has(.sbx__stamp:not([hidden])) :is(.sbx__top, .sbx__mid) {
-      padding-right: 190px;
+    /* Sizes on the left, filling the label; the switch beside them, left of the stamp */
+    .sbx:not(.sbx--mini) .sbx__label {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: 'sizes sys' 'foot foot';
+      align-items: center;
+      column-gap: 16px;
+    }
+
+    .sbx:not(.sbx--mini) :is(.sbx__mid, .sbx__one) {
+      grid-area: sizes;
+    }
+
+    .sbx:not(.sbx--mini) .sbx__top {
+      grid-area: sys;
+      align-self: start;
+      min-height: 0;
+      padding-top: 6px;
+    }
+
+    .sbx:not(.sbx--mini) .sbx__foot {
+      grid-area: foot;
+    }
+
+    .sbx:not(.sbx--mini):has(.sbx__stamp:not([hidden])) .sbx__top {
+      padding-right: 178px;
     }
 
     .sbx:not(.sbx--mini) .sbx__size {
-      font-size: 2.25rem;
+      font-size: 3rem;
+    }
+
+    .sbx:not(.sbx--mini) .sbx__one b {
+      font-size: 3rem;
     }
 
     .sbx:not(.sbx--mini) .sbx__with .sbx-s > span {
@@ -352,6 +372,14 @@
 
     .sbx__top {
       padding-right: 108px;
+    }
+
+    .sbx:not(.sbx--mini) .sbx__size {
+      font-size: 2.25rem;
+    }
+
+    .sbx:not(.sbx--mini) .sbx__one b {
+      font-size: 2.375rem;
     }
   }
 
