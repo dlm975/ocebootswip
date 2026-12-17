@@ -115,6 +115,11 @@ are handled by `assets/search-spelling.js`. **Search results page** (`sections/s
   scrolling past the main Add to cart. Photos: pinch to zoom in place on phones; full-screen view
   fits the photo with a 16px margin. "Trusted by the pros" sits under the trust icons in the right
   column. Add-ons (`.pa__*`) offer extras with small foil "+ Add" keys and pop up after add to cart.
+- **Delivery estimate** (`blocks/delivery-estimate.liquid`, `<oce-eta>`): under the buy buttons, a
+  mist panel (radius md, 12/14px padding) with the `event` icon in a white 36px circle; "Order now,
+  get it by **Wed 24 Dec**" (15px/500 ink, date 750 opsz 32), a muted 12px "Tracked with … to
+  <country>" line and, where DHL is an upgrade, a `bolt-fill` "Or by … with DHL Express" line. The
+  date is computed in the browser (NZ time, business days, closed dates from the block settings).
 
 ## 6. Cart drawer
 
