@@ -133,15 +133,16 @@ are handled by `assets/search-spelling.js`. **Search results page** (`sections/s
   **condition bar** (foil steps: New 5, Like New 4, Lightly Worn 3, Moderately 2, Heavily 1), the
   condition in words and, on pre-owned pairs with an actual size label photo
   (`custom.custom_actual_size_label`), "Real label" and a 54x36 thumbnail (opens the photo full
-  size). Top right, overlapping the edge, the **DHL "ARRIVES BEFORE WED 23 DEC" stamp** (yellow
+  size). Top right, overlapping the edge, the **DHL "ARRIVES ON WED 23 DEC" stamp**, a tiny "AVG" in its bottom-right corner (yellow
   `#FFCC00`, red `#D40511` 3px border, tilted -8deg; date 32px on desktop, 19px on phones; the
   sizes and switch keep clear of it). It drives the product's own variant picker, which stays on
   the page hidden, so price, Add to cart, the floating bar and the URL all follow.
 - **Cart drawer / page, in the label's style**: each line's size shows in the visitor's system
   ("US 8", 750) with the other two stacked small and grey beside it, then the five-step condition
   bar and word, all on one line in em of the line so the cart's fit script shrinks it as one.
-  Checkout is **Text and coin**: "Checkout", the total and "FREE shipping" (or "Shipping at
-  checkout") stacked beside it, then the foil coin. Size-system visibility rules (`.sbx-s`) are
+  Checkout is **Text and coin**: "Checkout", the total (13px/650) with "FREE" (900) over a small
+  grey "Shipping" sized to FREE's width beside it (or "Shipping at checkout"), then the foil coin.
+  The separate Total / free-shipping rows above the button are hidden. Size-system visibility rules (`.sbx-s`) are
   global in `assets/base.css`.
 - **Floating bar size pill**: the size ("US 11", 750) with the other two systems small and grey
   underneath ("UK 10 · EU 45", 10px/500, 55% white).
