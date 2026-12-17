@@ -1,0 +1,257 @@
+{%- liquid
+  assign p = closest.product
+  if p == blank and request.visual_preview_mode
+    assign p = collections.all.products.first
+  endif
+
+  assign show = true
+  if p.available == false and request.design_mode == false
+    assign show = false
+  endif
+  assign hide_tag = block.settings.hide_tag | strip
+  if hide_tag != blank and p.tags contains hide_tag and request.design_mode == false
+    assign show = false
+  endif
+-%}
+
+{%- comment -%}
+  "Order now, get it by …" under the buy buttons. The date is worked out in the browser (pages are
+  cached, so a date written here would go stale) from the visitor's market, counting business days
+  in New Zealand time and skipping the dates listed in the block's settings.
+
+  Each line of "Delivery times" is: countries | standard days | DHL Express days | standard carrier.
+  Days are business days from the order to arrival, set from real tracking (customs and payment
+  holds and missed deliveries left out, since those are the buyer's to clear).
+{%- endcomment -%}
+
+{%- if show -%}
+  <oce-eta
+    class="oce-eta"
+    data-country="{{ localization.country.iso_code }}"
+    data-country-name="{{ localization.country.name | escape }}"
+    hidden
+    {{ block.shopify_attributes }}
+  >
+    <script type="text/plain" data-zones>{{ block.settings.zones }}</script>
+    <script type="text/plain" data-closed>{{ block.settings.closed_days }}</script>
+    <span class="oce-eta__icon">{%- render 'gicon', name: 'event', size: 20 -%}</span>
+    <span class="oce-eta__body">
+      <span class="oce-eta__main">
+        {{- block.settings.lead | default: 'Order now, get it by' }} <strong data-date></strong>
+      </span>
+      <span class="oce-eta__sub" data-sub></span>
+      <span class="oce-eta__sub oce-eta__sub--fast" data-fast hidden>
+        {%- render 'gicon', name: 'bolt-fill', size: 13, class: 'oce-eta__bolt' -%}
+        <span>Or by <strong data-fast-date></strong> with DHL Express at checkout</span>
+      </span>
+    </span>
+  </oce-eta>
+
+  <script>
+    (function () {
+      if (customElements.get('oce-eta')) return;
+
+      var TZ = 'Pacific/Auckland';
+
+      /* Today's date in New Zealand as y-m-d at UTC noon, so adding days never trips over DST */
+      function nzToday() {
+        var parts = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' })
+          .format(new Date())
+          .split('-');
+        return new Date(Date.UTC(+parts[0], +parts[1] - 1, +parts[2], 12));
+      }
+
+      function key(d) {
+        return d.toISOString().slice(0, 10);
+      }
+
+      function addBusinessDays(start, n, closed) {
+        var d = new Date(start);
+        while (n > 0) {
+          d.setUTCDate(d.getUTCDate() + 1);
+          var wd = d.getUTCDay();
+          if (wd !== 0 && wd !== 6 && !closed[key(d)]) n--;
+        }
+        return d;
+      }
+
+      function label(d) {
+        return new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(d);
+      }
+
+      function parseZones(text) {
+        var map = {};
+        var fallback = null;
+        text.split(/\r?\n/).forEach(function (line) {
+          var cols = line.split('|').map(function (s) { return s.trim(); });
+          if (cols.length < 2 || !cols[0] || isNaN(parseInt(cols[1], 10))) return;
+          var zone = {
+            days: parseInt(cols[1], 10),
+            fast: parseInt(cols[2], 10) || 0,
+            carrier: cols[3] || ''
+          };
+          cols[0].split(/[\s,]+/).forEach(function (code) {
+            if (code === '*') fallback = zone;
+            else if (code) map[code.toUpperCase()] = zone;
+          });
+        });
+        return { map: map, fallback: fallback };
+      }
+
+      class OceEta extends HTMLElement {
+        connectedCallback() {
+          var zonesEl = this.querySelector('[data-zones]');
+          var closedEl = this.querySelector('[data-closed]');
+          if (!zonesEl) return;
+
+          var zones = parseZones(zonesEl.textContent || '');
+          var zone = zones.map[(this.dataset.country || '').toUpperCase()] || zones.fallback;
+          if (!zone) return;
+
+          var closed = {};
+          (closedEl ? closedEl.textContent : '').split(/[\s,]+/).forEach(function (s) {
+            if (/^\d{4}-\d{2}-\d{2}$/.test(s)) closed[s] = true;
+          });
+
+          var today = nzToday();
+          this.querySelector('[data-date]').textContent = label(addBusinessDays(today, zone.days, closed));
+
+          var sub = this.querySelector('[data-sub]');
+          var where = this.dataset.countryName || '';
+          sub.textContent = (zone.carrier ? 'Tracked with ' + zone.carrier : 'Tracked shipping') + (where ? ' to ' + where : '');
+
+          var fast = this.querySelector('[data-fast]');
+          if (zone.fast && zone.fast < zone.days) {
+            this.querySelector('[data-fast-date]').textContent = label(addBusinessDays(today, zone.fast, closed));
+            fast.hidden = false;
+          }
+
+          this.hidden = false;
+        }
+      }
+
+      customElements.define('oce-eta', OceEta);
+    })();
+  </script>
+{%- endif -%}
+
+{% stylesheet %}
+  /* A mist notice panel (as in the cart drawer), the date in bold ink */
+  .oce-eta {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: var(--brand-radius-md, 14px);
+    background: var(--brand-mist, #f1f5f9);
+    color: var(--brand-navy, #1f2937);
+    font-family: var(--font-oce, inherit);
+    line-height: 1.35;
+  }
+
+  .oce-eta[hidden] {
+    display: none;
+  }
+
+  .oce-eta__icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    background: #fff;
+    color: var(--brand-ink, #121212);
+    box-shadow: 0 0 0 1px rgb(18 18 18 / 0.05);
+  }
+
+  .oce-eta__body {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+    padding-top: 1px;
+  }
+
+  .oce-eta__main {
+    font-size: 0.9375rem;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    color: var(--brand-ink, #121212);
+  }
+
+  .oce-eta__main strong {
+    font-weight: 750;
+    font-variation-settings: 'opsz' 32;
+    letter-spacing: -0.015em;
+    white-space: nowrap;
+  }
+
+  .oce-eta__sub {
+    font-size: 0.75rem;
+    color: rgb(18 18 18 / 0.55);
+  }
+
+  .oce-eta__sub--fast {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .oce-eta__sub--fast[hidden] {
+    display: none;
+  }
+
+  .oce-eta__sub strong {
+    font-weight: 650;
+    color: var(--brand-ink, #121212);
+    white-space: nowrap;
+  }
+
+  .oce-eta__bolt {
+    flex: none;
+    color: var(--brand-ink, #121212);
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Delivery estimate",
+  "tag": null,
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "Shows \"Order now, get it by …\" for the visitor's country. Dates count business days in New Zealand time."
+    },
+    {
+      "type": "text",
+      "id": "lead",
+      "label": "Lead text",
+      "default": "Order now, get it by"
+    },
+    {
+      "type": "textarea",
+      "id": "zones",
+      "label": "Delivery times",
+      "info": "One line per zone: country codes | standard business days | DHL Express upgrade days (blank if none) | standard carrier. Use * for every other country. Set from tracking, with customs holds left out.",
+      "default": "NZ | 4 | | NZ Post\nAU | 10 | 4 | Australia Post\nUS MX | 6 | | DHL Express\nDE AT DK CY MT RO | 6 | | DHL Express\nGB | 8 | 5 | Royal Mail\nCA | 12 | 5 | Canada Post\nBE CZ FI FR IE IT NL NO PL PT ES SE CH | 15 | 6 | tracked post"
+    },
+    {
+      "type": "textarea",
+      "id": "closed_days",
+      "label": "Days we don't ship",
+      "info": "Public holidays and breaks, one YYYY-MM-DD per line. Weekends are skipped already."
+    },
+    {
+      "type": "text",
+      "id": "hide_tag",
+      "label": "Hide on products tagged"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Delivery estimate"
+    }
+  ]
+}
+{% endschema %}
