@@ -394,7 +394,7 @@
   }
 
   @media (hover: hover) {
-    .sbx__size:hover:not([disabled]) {
+    .sbx__size:hover:not([disabled], [aria-pressed='true'], .is-selected) {
       color: rgb(255 255 255 / 0.55);
     }
   }
