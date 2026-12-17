@@ -33,6 +33,7 @@
     ref="dialog"
     class="cart-drawer__dialog dialog-modal dialog-drawer color-{{ settings.drawer_color_scheme }}{% if cart.empty? %} cart-drawer--empty{%endif%}"
     scroll-lock
+    autofocus
   >
     <div class="cart-drawer__inner">
       <cart-items-component
@@ -151,6 +152,22 @@
 
   .cart-drawer__dialog {
     overflow: hidden;
+  }
+
+  /* Opening focuses the dialog itself (autofocus), not the close button, so nothing is ringed
+     on open; the window needs no ring of its own. */
+  .cart-drawer__dialog:focus {
+    outline: none;
+  }
+
+  /* Close: a round target, and a round ring when reached by keyboard */
+  .cart-drawer .cart-drawer__close-button {
+    border-radius: 50%;
+  }
+
+  .cart-drawer .cart-drawer__close-button:focus-visible {
+    outline: 2px solid #121212;
+    outline-offset: -4px;
   }
 
   .cart-drawer__inner {
