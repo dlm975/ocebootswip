@@ -182,6 +182,16 @@
     gap: 8px 16px;
   }
 
+  product-price:has(> .fsp--inprice) > * {
+    flex: 0 1 auto;
+    width: auto !important;
+    min-width: 0;
+  }
+
+  product-price:has(> .fsp--inprice) > .fsp--inprice {
+    flex: none;
+  }
+
   @media screen and (min-width: 750px) {
     .fsp--type b {
       font-size: 1.625rem;
