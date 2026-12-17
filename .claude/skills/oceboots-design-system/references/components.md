@@ -137,6 +137,14 @@ are handled by `assets/search-spelling.js`. **Search results page** (`sections/s
   `#FFCC00`, red `#D40511` 3px border, tilted -8deg; date 32px on desktop, 19px on phones; the
   sizes and switch keep clear of it). It drives the product's own variant picker, which stays on
   the page hidden, so price, Add to cart, the floating bar and the URL all follow.
+- **Cart shipping ribbon** (`snippets/cart-shipping-progress.liquid`): one row across the very top of
+  the drawer, above "Cart": "AKL ○────(truck disc) DE  FREE / Wed 23 Dec" on the foil once any boots
+  are in the cart (hairline 1.5px ink, hollow start dot, ink end dot, truck in a 22px ink disc;
+  date from `<oce-eta>`, DHL average). Before that it is plain white: dashed grey line, truck waiting
+  at AKL, "+ Boots / ships free". Zones, cut-off and closed days in Theme settings → Cart.
+- **Cart add-ons** (`snippets/cart-recommendations.liquid`): one slim scrolling row of white pills
+  (34px round photo, name 12px/650, price 12px muted, 30px foil coin with a plus; an arrow when the
+  product needs a size). No heading box, no arrows.
 - **Cart drawer / page, in the label's style**: each line's size shows in the visitor's system
   ("US 8", 750) with the other two stacked small and grey beside it, then the five-step condition
   bar and word, all on one line in em of the line so the cart's fit script shrinks it as one.
