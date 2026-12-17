@@ -121,22 +121,22 @@ are handled by `assets/search-spelling.js`. **Search results page** (`sections/s
   fits the photo with a 16px margin. "Trusted by the pros" sits under the trust icons in the right
   column. Add-ons (`.pa__*`) offer extras with small foil "+ Add" keys and pop up after add to cart.
 - **Shoebox label** (`blocks/shoebox-label.liquid`, `<oce-shoebox>`, script `assets/oce-shoebox.js`):
-  one ink `#121212` card, radius 12, white type, like the label on a boot box. Top: a typed-capitals
-  kicker ("SIZE", or "THIS PAIR" for a one-size pre-owned pair; 9px/700, 0.1em, 50% white) and the
-  **US / UK / EU switch** (white pill = chosen). Sizes: several sizes are one **type line** of big
-  numbers (28px/750, opsz 32, tabular) in the chosen system, unchosen at 22% white, the chosen one
-  white with a 3px **foil underline**, sold-out struck at 12%; the chosen size slides open
-  its other two systems stacked right beside it (13px, 14px on desktop; 0.55s house curve), before
-  a size is chosen "Choose your size" sits after the sizes ("tight" layout). Sizes 28px, 36px on
-  desktop, where the stamp is bigger (32px date) and the US / UK / EU switch sits to its left. One size: "US 10.5" big (34px/800) with the
-  others small beside it. Foot: a five-step **condition bar** (foil steps: New 5, Like New 4, Lightly
-  Worn 3, Moderately 2, Heavily 1) and the condition in words, under a white 10% hairline; on pre-owned pairs with an actual size
-  label photo (`custom.custom_actual_size_label`), "Real label" and a 54x36 thumbnail inside the card
-  (white 1.5px ring, opens the photo full size). Top-right, overlapping the edge, the **DHL "ARRIVES
-  THU 24 DEC" stamp** (yellow `#FFCC00`, red `#D40511` 3px border, tilted -8deg; date 24px on desktop, 19px on
-  phones so it stays clear of the sizes). It drives the
-  product's own variant picker, which stays on the page hidden, so price, Add to cart, the floating
-  bar and the URL all follow. Add to cart before a multi-size pair has a size nudges the sizes instead.
+  one ink `#121212` card, radius 12, white type, like the label on a boot box. No kicker word; it
+  opens with a size already chosen (the one in the link, else the first available). Sizes: one
+  **type line** of big numbers (750, opsz 32, tabular; 36px on phones, 48px on desktop) in the
+  visitor's system, others at 22% white, the chosen one white with a 3px **foil underline**,
+  sold-out struck at 12%. The chosen size slides open its other two systems stacked right beside
+  it (13px, 14px on desktop; 0.55s house curve). One size: "US 10.5" big (38px phones, 48px
+  desktop) with the others small under it. The **US / UK / EU switch** (white pill = chosen): on
+  phones a row above the sizes; on desktop beside the sizes, left of the stamp (on its own row
+  above when a pair has five sizes or more). Foot, under a white 10% hairline: a five-step
+  **condition bar** (foil steps: New 5, Like New 4, Lightly Worn 3, Moderately 2, Heavily 1), the
+  condition in words and, on pre-owned pairs with an actual size label photo
+  (`custom.custom_actual_size_label`), "Real label" and a 54x36 thumbnail (opens the photo full
+  size). Top right, overlapping the edge, the **DHL "ARRIVES BEFORE WED 23 DEC" stamp** (yellow
+  `#FFCC00`, red `#D40511` 3px border, tilted -8deg; date 32px on desktop, 19px on phones; the
+  sizes and switch keep clear of it). It drives the product's own variant picker, which stays on
+  the page hidden, so price, Add to cart, the floating bar and the URL all follow.
 - **Free shipping on the photo** (`blocks/free-shipping-pill.liquid`, style "Stacked type"): two
   stacked words top left of the product photo, no background: "Shipping" (10px/600, 50% ink;
   12px on desktop) over "FREE" (20px/800, -0.04em; 26px on desktop). The old foil pill remains as
