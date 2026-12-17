@@ -34,6 +34,7 @@
     class="cart-drawer__dialog dialog-modal dialog-drawer color-{{ settings.drawer_color_scheme }}{% if cart.empty? %} cart-drawer--empty{%endif%}"
     scroll-lock
     autofocus
+    tabindex="-1"
   >
     <div class="cart-drawer__inner">
       <cart-items-component
