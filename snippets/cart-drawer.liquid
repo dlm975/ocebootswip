@@ -66,7 +66,6 @@
             </div>
           </div>
         {%- else -%}
-          {% render 'cart-shipping-progress' %}
           <div
             class="cart-drawer__header"
             id="cart-drawer-header"
@@ -87,6 +86,8 @@
               </span>
             </button>
           </div>
+
+          {% render 'cart-shipping-progress' %}
 
           <div
             class="cart-drawer__content motion-reduce"
@@ -163,7 +164,7 @@
     flex-direction: column;
   }
 
-  /* The shipping ribbon sits above the header, so the content takes whatever height is left
+  /* The shipping ribbon sits under the header, so the content takes whatever height is left
      rather than a fixed "all but the header". */
   .cart-items-component:has(> .cart-route) > .cart-drawer__content {
     height: auto;
