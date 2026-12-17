@@ -394,7 +394,7 @@
     try {
       if (typeof window.clarity === 'function') window.clarity('upgrade', 'add_to_cart');
     } catch {}
-    send('add_to_cart', { page: config.template || 'page', section: sectionOf(event.target) });
+    send('add_to_cart', { page: config.template || 'page', section: event.target instanceof Element ? sectionOf(event.target) : 'page' });
     flush();
   });
 

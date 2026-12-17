@@ -303,7 +303,8 @@
       })
         .then(function (r) { return r.json(); })
         .then(function (data) {
-          document.dispatchEvent(
+          /* From the button, so listeners can tell where the add came from */
+          (btn.isConnected ? btn : document).dispatchEvent(
             new CustomEvent('cart:update', {
               bubbles: true,
               detail: { data: { source: 'cart-recommendations', sections: data.sections || null } }
