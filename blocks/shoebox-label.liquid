@@ -1,0 +1,706 @@
+{%- liquid
+  assign p = closest.product
+  if p == blank and request.visual_preview_mode
+    assign p = collections.all.products.first
+  endif
+
+  assign size_option = null
+  assign condition_value = ''
+  for option in p.options_with_values
+    assign option_name = option.name | downcase
+    if option_name contains 'size' and size_option == null
+      assign size_option = option
+    elsif option_name contains 'condition'
+      assign condition_value = option.selected_value | append: ''
+    endif
+  endfor
+
+  assign first_value = size_option.values.first | append: ''
+  assign parsed = false
+  if first_value contains 'US ' and first_value contains 'EU '
+    assign parsed = true
+  endif
+
+  assign buyable = 0
+  for v in size_option.values
+    if v.available
+      assign buyable = buyable | plus: 1
+    endif
+  endfor
+  # Chosen already: the link named a variant, or there's only one size you can buy
+  assign chosen = false
+  if p.selected_variant or buyable <= 1
+    assign chosen = true
+  endif
+
+  # Condition, as a five-step bar
+  assign condition_key = condition_value | downcase
+  assign condition_steps = 0
+  case condition_key
+    when 'new'
+      assign condition_steps = 5
+    when 'like new'
+      assign condition_steps = 4
+    when 'lightly worn'
+      assign condition_steps = 3
+    when 'moderately worn'
+      assign condition_steps = 2
+    when 'heavily worn'
+      assign condition_steps = 1
+  endcase
+  assign condition_text = condition_value | downcase | capitalize
+
+  # This pair's own size label photo (pre-owned pairs)
+  assign size_label = p.metafields.custom.custom_actual_size_label.value
+  assign has_size_label = false
+  if block.settings.show_size_label and size_label.media_type == 'image' and size_label.preview_image != blank
+    assign has_size_label = true
+    assign size_label_dialog_id = 'sbx-label-' | append: block.id
+  endif
+
+  # The visitor's size system before anything is drawn (no flash): their last choice on this
+  # visit, else by country
+  assign country = localization.country.iso_code
+  assign default_sys = 'us'
+  if country == 'GB' or country == 'IE'
+    assign default_sys = 'uk'
+  elsif country != blank and 'AT BE BG HR CY CZ DK EE FI FR DE GR HU IT LV LT LU MT NL PL PT RO SK SI ES SE CH NO IS' contains country
+    assign default_sys = 'eu'
+  endif
+-%}
+
+{%- comment -%}
+  The shoebox label: the size (every size in one system, with a US / UK / EU switch), the
+  condition, the pair's own size label photo and the DHL "Arrives" stamp.
+  It drives the product's own variant picker (kept on the page, hidden), so choosing a size here
+  is exactly a shopper's tap there: price, Add to cart, the sticky bar and the URL all follow.
+{%- endcomment -%}
+
+{%- if size_option != null and p != blank -%}
+  <script>
+    (function () {
+      var root = document.documentElement;
+      if (root.dataset.oceSys) return;
+      var sys = '{{ default_sys }}';
+      try {
+        var saved = sessionStorage.getItem('oce-sys') || localStorage.getItem('csh-size-system');
+        if (saved === 'us' || saved === 'uk' || saved === 'eu') sys = saved;
+      } catch (e) {}
+      root.dataset.oceSys = sys;
+    })();
+  </script>
+
+  <oce-shoebox
+    class="sbx{% if size_option.values.size > 1 %} sbx--multi{% endif %}"
+    style="--sbx-holo: url({{ 'oce-holo.webp' | asset_url }});"
+    data-chosen="{{ chosen }}"
+    {{ block.shopify_attributes }}
+  >
+    <div class="sbx__label">
+      {%- if block.settings.show_stamp and p.available -%}
+        <oce-eta
+          class="sbx__stamp"
+          data-country="{{ country }}"
+          data-cutoff="{{ block.settings.cutoff_hour }}"
+          hidden
+        >
+          <script type="text/plain" data-zones>{{ block.settings.zones }}</script>
+          <script type="text/plain" data-closed>{{ block.settings.closed_days }}</script>
+          <span data-lead>Arrives</span>
+          <b><span data-wk></span> <span data-day></span></b>
+          <span data-mon></span>
+        </oce-eta>
+      {%- endif -%}
+
+      <div class="sbx__top">
+        <span class="sbx__kicker">
+          {%- if size_option.values.size > 1 -%}Size{%- else -%}This pair{%- endif -%}
+        </span>
+        {%- if parsed -%}
+          <span class="sbx__sys" role="group" aria-label="Size system">
+            {%- assign systems = 'us,uk,eu' | split: ',' -%}
+            {%- for s in systems -%}
+              <button type="button" data-sys="{{ s }}" aria-pressed="false">{{ s | upcase }}</button>
+            {%- endfor -%}
+          </span>
+        {%- endif -%}
+      </div>
+
+      {%- if size_option.values.size > 1 -%}
+        <div class="sbx__sizes" role="group" aria-label="{{ size_option.name | escape }}">
+          {%- for v in size_option.values -%}
+            {%- liquid
+              assign v_text = v | append: ''
+              assign us = v_text | split: ' - ' | first | remove_first: 'US ' | strip
+              assign pressed = false
+              if chosen and v.selected
+                assign pressed = true
+              endif
+            -%}
+            <button
+              type="button"
+              class="sbx__size"
+              data-ov="{{ v.id }}"
+              data-us="{{ us | escape }}"
+              aria-pressed="{{ pressed }}"
+              aria-label="{{ v_text | escape }}{% unless v.available %}, {{ 'content.product_badge_sold_out' | t }}{% endunless %}"
+              {% unless v.available %}
+                disabled
+              {% endunless %}
+            >
+              {%- render 'sbx-size', value: v_text, mode: 'num' -%}
+            </button>
+          {%- endfor -%}
+        </div>
+        <p class="sbx__hint" data-hint>
+          {%- for v in size_option.values -%}
+            <span data-for="{{ v.id }}" {% unless chosen and v.selected %}hidden{% endunless %}>
+              {%- render 'sbx-size', value: v, mode: 'others' -%}
+            </span>
+          {%- endfor -%}
+          <span data-for="none" {% if chosen %}hidden{% endif %}>Choose your size</span>
+        </p>
+      {%- else -%}
+        <p class="sbx__one">
+          <b>{%- render 'sbx-size', value: first_value, mode: 'full' -%}</b>
+          <span>{%- render 'sbx-size', value: first_value, mode: 'others' -%}</span>
+        </p>
+      {%- endif -%}
+
+      <div class="sbx__foot">
+        {%- if condition_steps > 0 -%}
+          <span class="sbx__bar" aria-hidden="true">
+            {%- for i in (1..5) -%}
+              <i{% if i <= condition_steps %} class="on"{% endif %}></i>
+            {%- endfor -%}
+          </span>
+        {%- endif -%}
+        {%- if condition_text != blank -%}
+          <span class="sbx__cond">{{ condition_text | escape }}</span>
+        {%- endif -%}
+        {%- if has_size_label -%}
+          <span class="sbx__real">
+            {{ block.settings.size_label_text | escape }}
+            <button
+              type="button"
+              class="sbx__thumb"
+              aria-haspopup="dialog"
+              aria-controls="{{ size_label_dialog_id }}"
+              aria-label="See this pair’s size label"
+              on:click="#{{ size_label_dialog_id }}/showDialog"
+            >
+              {{-
+                size_label.preview_image
+                | image_url: width: 240
+                | image_tag: loading: 'lazy', alt: '', width: 120, height: 80
+              -}}
+            </button>
+          </span>
+        {%- endif -%}
+      </div>
+    </div>
+  </oce-shoebox>
+
+  {%- if has_size_label -%}
+    {%- render 'actual-size-label', image: size_label, dialog_id: size_label_dialog_id, part: 'dialog' -%}
+  {%- endif -%}
+
+  {%- if block.settings.show_stamp -%}
+    {%- render 'oce-eta-script' -%}
+  {%- endif -%}
+
+  <script>
+    (function () {
+      if (customElements.get('oce-shoebox')) return;
+
+      var SYSTEMS = ['us', 'uk', 'eu'];
+
+      function setSystem(sys) {
+        document.documentElement.dataset.oceSys = sys;
+        try {
+          sessionStorage.setItem('oce-sys', sys);
+        } catch (e) {}
+        document.querySelectorAll('.sbx__sys button').forEach(function (b) {
+          b.setAttribute('aria-pressed', String(b.dataset.sys === sys));
+        });
+        document.dispatchEvent(new CustomEvent('size-system:change', { detail: { system: sys } }));
+      }
+
+      class OceShoebox extends HTMLElement {
+        connectedCallback() {
+          var self = this;
+          var sys = document.documentElement.dataset.oceSys;
+          if (SYSTEMS.indexOf(sys) < 0) sys = 'us';
+          this.querySelectorAll('.sbx__sys button').forEach(function (b) {
+            b.setAttribute('aria-pressed', String(b.dataset.sys === sys));
+          });
+
+          /* Smallest size first */
+          var row = this.querySelector('.sbx__sizes');
+          if (row) {
+            Array.from(row.children)
+              .sort(function (a, b) {
+                return parseFloat(a.dataset.us) - parseFloat(b.dataset.us);
+              })
+              .forEach(function (el) {
+                row.appendChild(el);
+              });
+          }
+
+          this.syncChosen();
+
+          this.addEventListener('click', function (e) {
+            var sysBtn = e.target.closest('[data-sys]');
+            if (sysBtn) {
+              setSystem(sysBtn.dataset.sys);
+              return;
+            }
+            var size = e.target.closest('.sbx__size');
+            if (size && !size.disabled) self.choose(size);
+          });
+
+          /* Arrow keys move along the sizes */
+          this.addEventListener('keydown', function (e) {
+            var size = e.target.closest && e.target.closest('.sbx__size');
+            if (!size || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
+            var all = Array.from(self.querySelectorAll('.sbx__size:not([disabled])'));
+            var next = all[all.indexOf(size) + (e.key === 'ArrowRight' ? 1 : -1)];
+            if (next) {
+              e.preventDefault();
+              next.focus();
+              self.choose(next);
+            }
+          });
+
+          /* Add to cart before a size is chosen: point at the sizes instead */
+          this._guard = function (e) {
+            if (self.dataset.chosen === 'true') return;
+            var atc = e.target.closest && e.target.closest('.product-form-buttons .add-to-cart-button, .psb__atc');
+            if (!atc || atc.closest('.psb')) return;
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            self.nudge();
+          };
+          document.addEventListener('click', this._guard, true);
+        }
+
+        disconnectedCallback() {
+          document.removeEventListener('click', this._guard, true);
+        }
+
+        syncChosen() {
+          document.documentElement.classList.toggle('sbx-unchosen', this.dataset.chosen !== 'true');
+        }
+
+        choose(size) {
+          this.querySelectorAll('.sbx__size').forEach(function (b) {
+            b.setAttribute('aria-pressed', String(b === size));
+          });
+          var id = size.dataset.ov;
+          this.querySelectorAll('[data-hint] [data-for]').forEach(function (s) {
+            s.hidden = s.dataset.for !== id;
+          });
+          this.dataset.chosen = 'true';
+          this.syncChosen();
+
+          /* The product's own size grid does the rest */
+          var item = document.querySelector(
+            'variant-picker[data-template-product-match="true"] .size-grid__item[data-option-value-id="' + id + '"]'
+          );
+          if (item) {
+            item.click();
+            return;
+          }
+          var option = document.querySelector(
+            'variant-picker[data-template-product-match="true"] [data-option-value-id="' + id + '"]'
+          );
+          if (option instanceof HTMLOptionElement) {
+            var select = option.closest('select');
+            Array.from(select.options).forEach(function (o) {
+              o.selected = o === option;
+              o.toggleAttribute('selected', o === option);
+            });
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+          } else if (option instanceof HTMLInputElement) {
+            option.checked = true;
+            option.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+        }
+
+        nudge() {
+          var row = this.querySelector('.sbx__sizes');
+          if (!row) return;
+          row.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+          this.classList.remove('sbx--nudge');
+          void this.offsetWidth;
+          this.classList.add('sbx--nudge');
+          var first = row.querySelector('.sbx__size:not([disabled])');
+          if (first) first.focus({ preventScroll: true });
+        }
+      }
+
+      customElements.define('oce-shoebox', OceShoebox);
+    })();
+  </script>
+{%- endif -%}
+
+{% stylesheet %}
+  /* Size systems: every size is printed in US, UK and EU; only the chosen one shows */
+  .sbx-s {
+    display: none;
+  }
+
+  :root:not([data-oce-sys='uk'], [data-oce-sys='eu']) .sbx-s[data-s='us'],
+  :root[data-oce-sys='uk'] .sbx-s[data-s='uk'],
+  :root[data-oce-sys='eu'] .sbx-s[data-s='eu'] {
+    display: inline;
+  }
+
+  /* The product's own size picker stays on the page to do the work; the label is what shows */
+  :root:has(oce-shoebox) .product-details variant-picker[data-template-product-match='true'],
+  :root:has(.sbx__thumb) .actual-size-tag {
+    display: none !important;
+  }
+
+  .sbx {
+    display: block;
+    position: relative;
+    isolation: isolate;
+    margin-block: 6px 4px;
+    font-family: var(--font-oce, inherit);
+  }
+
+  .sbx__label {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: #121212;
+    color: #ffffff;
+  }
+
+  .sbx__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 28px;
+    padding-right: 84px;
+  }
+
+  .sbx:not(:has(.sbx__stamp:not([hidden]))) .sbx__top {
+    padding-right: 0;
+  }
+
+  .sbx__kicker {
+    font-size: 0.5625rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase !important;
+    color: rgb(255 255 255 / 0.5);
+  }
+
+  .sbx__sys {
+    display: flex;
+    flex: none;
+    padding: 2px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.1);
+  }
+
+  .sbx__sys button {
+    min-width: 36px;
+    min-height: 26px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: rgb(255 255 255 / 0.6);
+    font: inherit;
+    font-size: 0.6875rem;
+    font-weight: 750;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  .sbx__sys button[aria-pressed='true'] {
+    background: #ffffff;
+    color: #121212;
+  }
+
+  /* DHL stamp, in DHL's yellow and red */
+  .sbx__stamp {
+    position: absolute;
+    top: -14px;
+    right: 10px;
+    z-index: 2;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 4px 8px;
+    border: 2.5px solid #d40511;
+    border-radius: 8px;
+    background: #ffcc00;
+    color: #d40511;
+    box-shadow: 0 0 0 3px #ffcc00, 0 6px 14px rgb(18 18 18 / 0.15);
+    font-size: 0.5625rem;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    text-align: center;
+    text-transform: uppercase !important;
+    transform: rotate(-8deg);
+  }
+
+  .sbx__stamp[hidden] {
+    display: none;
+  }
+
+  .sbx__stamp b {
+    display: block;
+    margin: 2px 0;
+    font-size: 1rem;
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+  }
+
+  /* Several sizes: one line of big numbers, the chosen one bright with a foil underline */
+  .sbx__sizes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 14px;
+  }
+
+  .sbx__size {
+    min-width: 0;
+    min-height: 44px;
+    padding: 2px 0 4px;
+    border: 0;
+    background: none;
+    color: rgb(255 255 255 / 0.22);
+    font: inherit;
+    font-size: 1.75rem;
+    font-weight: 750;
+    font-variation-settings: 'opsz' 32;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.04em;
+    line-height: 1.1;
+    cursor: pointer;
+    transition: color 0.2s ease;
+  }
+
+  @media (hover: hover) {
+    .sbx__size:hover:not([disabled]) {
+      color: rgb(255 255 255 / 0.55);
+    }
+  }
+
+  .sbx__size[aria-pressed='true'] {
+    color: #ffffff;
+    background:
+      var(--sbx-holo) 0 100% / 300px 3px no-repeat,
+      linear-gradient(#c9c6f5, #c9c6f5) 0 100% / 100% 3px no-repeat;
+  }
+
+  .sbx__size[disabled] {
+    color: rgb(255 255 255 / 0.12);
+    text-decoration: line-through;
+    text-decoration-thickness: 2px;
+    cursor: not-allowed;
+  }
+
+  .sbx__size:focus-visible,
+  .sbx__sys button:focus-visible,
+  .sbx__thumb:focus-visible {
+    outline: 2px solid #3897f0;
+    outline-offset: 2px;
+  }
+
+  .sbx__hint {
+    margin: -4px 0 0;
+    min-height: 1em;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: rgb(255 255 255 / 0.55);
+  }
+
+  .sbx--nudge .sbx__sizes {
+    animation: sbx-nudge 0.45s cubic-bezier(0.3, 0.7, 0.3, 1);
+  }
+
+  .sbx--nudge [data-for='none'] {
+    color: #ffcc00;
+  }
+
+  @keyframes sbx-nudge {
+    20% {
+      transform: translateX(-5px);
+    }
+    45% {
+      transform: translateX(4px);
+    }
+    70% {
+      transform: translateX(-2px);
+    }
+  }
+
+  /* One size: the size, big, and the others small beside it */
+  .sbx__one {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    margin: 0;
+    line-height: 1;
+  }
+
+  .sbx__one b {
+    font-size: 2.125rem;
+    font-weight: 800;
+    font-variation-settings: 'opsz' 32;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.04em;
+    white-space: nowrap;
+  }
+
+  .sbx__one > span {
+    padding-bottom: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: rgb(255 255 255 / 0.55);
+  }
+
+  /* Condition, and the pair's own label photo */
+  .sbx__foot {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 36px;
+  }
+
+  .sbx__bar {
+    display: flex;
+    gap: 3px;
+  }
+
+  .sbx__bar i {
+    width: 15px;
+    height: 6px;
+    border-radius: 2px;
+    background: rgb(255 255 255 / 0.18);
+  }
+
+  .sbx__bar i.on {
+    background: #c9c6f5 var(--sbx-holo) 0 0 / 300px 150px;
+  }
+
+  .sbx__cond {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .sbx__real {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    font-size: 0.625rem;
+    font-weight: 650;
+    color: rgb(255 255 255 / 0.55);
+    white-space: nowrap;
+  }
+
+  .sbx__thumb {
+    flex: none;
+    width: 54px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 7px;
+    overflow: hidden;
+    background: #dddddd;
+    box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.9);
+    cursor: zoom-in;
+  }
+
+  .sbx__thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sbx--nudge .sbx__sizes {
+      animation: none;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Shoebox label",
+  "tag": null,
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "The size, condition and DHL arrival date as one dark label. It uses the product's own variant picker (keep that block in, it's hidden while this one is on the page)."
+    },
+    {
+      "type": "checkbox",
+      "id": "show_size_label",
+      "label": "Show the pair's size label photo",
+      "info": "From the product metafield custom.custom_actual_size_label.",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "size_label_text",
+      "label": "Size label photo caption",
+      "default": "Real label"
+    },
+    {
+      "type": "header",
+      "content": "Arrives stamp"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_stamp",
+      "label": "Show the DHL arrival stamp",
+      "default": true
+    },
+    {
+      "type": "range",
+      "id": "cutoff_hour",
+      "label": "Same-day dispatch cut-off (NZ time, 24h)",
+      "min": 0,
+      "max": 23,
+      "step": 1,
+      "default": 15
+    },
+    {
+      "type": "textarea",
+      "id": "zones",
+      "label": "DHL transit business days by country",
+      "info": "One line per zone: country codes | business days. * is the fallback.",
+      "default": "NZ | 2\nAU | 2\nUS MX CA | 3\nGB | 3\n* | 4"
+    },
+    {
+      "type": "textarea",
+      "id": "closed_days",
+      "label": "Closed days (YYYY-MM-DD, one per line)"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Shoebox label",
+      "category": "t:categories.product"
+    }
+  ]
+}
+{% endschema %}
