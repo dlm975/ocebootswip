@@ -215,12 +215,16 @@
     line-height: 1.15;
   }
 
+  /* Up to two lines, so the brand at the end of a name ("… for Adidas") isn't cut off */
   .cart-recs__title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
     overflow: hidden;
     font-size: 12px;
     font-weight: 650;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    line-height: 1.2;
   }
 
   .cart-recs__price {
