@@ -73,6 +73,7 @@
     "cart_image_box_shadow": 6,
     "cart_recs_show": true,
     "cart_recs_heading": "You might also like",
+    "cart_eta_closed": "2026-12-25\n2026-12-28\n2027-01-01\n2027-01-04\n2027-01-25\n2027-02-08\n2027-03-26\n2027-03-29\n2027-04-26\n2027-06-07\n2027-06-25\n2027-10-25",
     "cart_recs_products": [
       "fg-ag-studs-for-nike",
       "fg-ag-studs-for-adidas"

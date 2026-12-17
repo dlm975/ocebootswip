@@ -2358,7 +2358,7 @@
       {
         "type": "checkbox",
         "id": "cart_ship_show",
-        "label": "Show the progress bar",
+        "label": "Show the free shipping ribbon",
         "default": true
       },
       {
@@ -2426,6 +2426,39 @@
         "id": "cart_ship_text_color",
         "label": "Text colour",
         "default": "#15803d"
+      },
+      {
+        "type": "paragraph",
+        "content": "The colour settings above are from the old bar. The ribbon uses the foil once unlocked and plain white before."
+      },
+      {
+        "type": "text",
+        "id": "cart_eta_origin",
+        "label": "Route starts at",
+        "default": "AKL",
+        "info": "Shown at the start of the ribbon's route. The end is the visitor's country code."
+      },
+      {
+        "type": "textarea",
+        "id": "cart_eta_zones",
+        "label": "DHL transit business days by country",
+        "info": "For the arrival date in the ribbon. One line per zone: country codes | business days. * is the fallback. Keep in step with the product page's shoebox label.",
+        "default": "NZ | 2\nAU | 2\nUS MX CA | 3\nGB | 3\nDE AT DK CY MT RO IS BE CZ FI FR IE IT NL NO PL PT ES SE CH AX AL AD AM BY BA BG HR EE FO GE GI GR GL GP GG HU IM JE XK LV LI LT LU YT MD MC ME MK RE SM RS SK SI SJ TR UA VA | 4\nCN HK JP SG KR TW TH | 3\nMY AE KW PH QA RU SA LK IN ID PE EG AZ IL DZ | 4\nNG | 5\n* | 4"
+      },
+      {
+        "type": "range",
+        "id": "cart_eta_cutoff",
+        "label": "Same-day dispatch cut-off (NZ time, 24h)",
+        "min": 0,
+        "max": 23,
+        "step": 1,
+        "default": 15
+      },
+      {
+        "type": "textarea",
+        "id": "cart_eta_closed",
+        "label": "Closed days (YYYY-MM-DD, one per line)",
+        "info": "Skipped when counting business days."
       },
       {
         "type": "header",

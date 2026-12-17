@@ -33,22 +33,12 @@
       {{- cart.item_count -}}
     </span>
 
-    {% comment %}
-      Top of the drawer: the shipping bar and the upsell share one card so
-      the suggestions read as the way to fill the bar, rather than as an
-      unrelated block that happens to sit under it. The card borrows the
-      suggestions' own background and radius settings so the two halves
-      cannot be styled apart.
-    {% endcomment %}
-    {%- liquid
-      assign unlock_bg = settings.cart_recs_background | default: '#F1F5F9'
-      assign unlock_radius = settings.cart_recs_radius | default: 16
-    -%}
-    <div
-      class="cart-unlock"
-      style="--cu-bg: {{ unlock_bg }}; --cu-radius: {{ unlock_radius }}px;"
-    >
-      {% render 'cart-shipping-progress' %}
+    {%- comment -%} Top of the items: the add-on chips, and on the cart page the shipping ribbon. {%- endcomment -%}
+    <div class="cart-unlock">
+      {%- comment -%} In the drawer the shipping ribbon sits above the header (snippets/cart-drawer.liquid). {%- endcomment -%}
+      {%- unless in_drawer -%}
+        {% render 'cart-shipping-progress' %}
+      {%- endunless -%}
       {% render 'cart-recommendations' %}
     </div>
 
@@ -398,43 +388,28 @@
 </div>
 
 {% stylesheet %}
-  /* ── Unlock card: shipping bar + suggestions, as one unit ── */
+  /* ── Top of the items: the add-on chips (and, on the cart page, the shipping ribbon). No box:
+     the chips are white pills straight on the cart's background. ── */
   .cart-unlock {
     align-self: stretch;
     width: 100%;
     box-sizing: border-box;
-    background: var(--cu-bg, #F1F5F9);
-    border-radius: var(--cu-radius, 16px);
-    padding: 12px;
-    margin-block-end: 12px;
+    margin-block-end: 14px;
   }
 
-  /* Both halves can render nothing — an empty cart hides the bar, no
-     chosen products hides the suggestions — which would otherwise leave a
-     bare tinted box. :empty will not do here because the Liquid leaves
-     whitespace behind. */
+  /* Both halves can render nothing; :empty will not do as Liquid leaves whitespace behind. */
   .cart-unlock:not(:has(*)) {
     display: none;
   }
 
-  /* The halves give up their own chrome; the card provides it once. */
-  .cart-unlock .cart-ship {
-    margin-block-end: 0;
+  /* Cart page: the ribbon as a rounded strip above the chips */
+  .cart-unlock .cart-route {
+    border-radius: 14px;
+    padding-inline: 16px;
   }
 
-  .cart-unlock .cart-recs {
-    background: transparent;
-    border-radius: 0;
-    padding: 0;
-    margin-block-end: 0;
-  }
-
-  /* Only when the bar is actually above it, so a card holding just the
-     suggestions has no stray rule across its top. */
-  .cart-unlock .cart-ship + .cart-recs {
-    margin-block-start: 10px;
-    padding-block-start: 10px;
-    border-block-start: 1px solid rgb(0 0 0 / 8%);
+  .cart-unlock .cart-route + .cart-recs {
+    margin-block-start: 12px;
   }
 
   .cart-items {

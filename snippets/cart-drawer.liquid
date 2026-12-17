@@ -66,6 +66,7 @@
             </div>
           </div>
         {%- else -%}
+          {% render 'cart-shipping-progress' %}
           <div
             class="cart-drawer__header"
             id="cart-drawer-header"
@@ -95,7 +96,7 @@
             <scroll-hint
               class="cart-drawer__items"
             >
-              {% render 'cart-products' %}
+              {% render 'cart-products', in_drawer: true %}
             </scroll-hint>
 
             <div
@@ -160,6 +161,26 @@
     height: calc(100% - var(--header-height));
     display: flex;
     flex-direction: column;
+  }
+
+  /* The shipping ribbon sits above the header, so the content takes whatever height is left
+     rather than a fixed "all but the header". */
+  .cart-items-component:has(> .cart-route) > .cart-drawer__content {
+    height: auto;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  /* Full width across the top, its contents in line with the header's */
+  .cart-items-component > .cart-route {
+    flex: none;
+    padding: var(--cart-drawer-padding);
+    padding-block: 9px;
+
+    @media screen and (min-width: 750px) {
+      padding: var(--cart-drawer-padding-desktop);
+      padding-block: 9px;
+    }
   }
 
   .cart-drawer__summary {

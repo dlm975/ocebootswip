@@ -74,6 +74,9 @@
       /* The shoebox label's stamp: THU / 24 / DEC */
       fill('[data-wk]', fmt({ weekday: 'short' }).toUpperCase());
       fill('[data-mon]', fmt({ month: 'short' }).toUpperCase());
+      /* The cart ribbon: Wed 23 Dec */
+      fill('[data-wks]', fmt({ weekday: 'short' }));
+      fill('[data-mons]', fmt({ month: 'short' }));
       var lead = this.querySelector('[data-lead]');
       this.setAttribute('role', 'note');
       this.setAttribute(
