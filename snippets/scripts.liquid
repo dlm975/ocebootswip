@@ -248,3 +248,31 @@
     },
   };
 </script>
+{%- comment -%}
+  The visitor's size system (US / UK / EU) on <html data-oce-sys>, before anything draws, so sizes
+  printed in all three (snippets/sbx-size.liquid) show the right one with no flash: the choice they
+  made on a size switch, else by country.
+{%- endcomment -%}
+{%- liquid
+  assign oce_country = localization.country.iso_code
+  assign oce_sys = 'us'
+  if oce_country == 'GB' or oce_country == 'IE'
+    assign oce_sys = 'uk'
+  elsif oce_country != blank and 'AT BE BG HR CY CZ DK EE FI FR DE GR HU IT LV LT LU MT NL PL PT RO SK SI ES SE CH NO IS' contains oce_country
+    assign oce_sys = 'eu'
+  endif
+-%}
+<script>
+  (function () {
+    var sys = '{{ oce_sys }}';
+    try {
+      var saved = localStorage.getItem('csh-size-system');
+      if (saved === 'us' || saved === 'uk' || saved === 'eu') sys = saved;
+    } catch (e) {}
+    document.documentElement.dataset.oceSys = sys;
+  })();
+</script>
+<script
+  src="{{ 'oce-shoebox.js' | asset_url }}"
+  defer
+></script>

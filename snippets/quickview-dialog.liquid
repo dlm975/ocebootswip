@@ -134,6 +134,7 @@
       // Size system (US / UK / EU), remembered with the collection pages' switch
       const setSystem = (sys, remember) => {
         root.dataset.sys = sys;
+        document.documentElement.dataset.oceSys = sys;
         root.querySelectorAll('[data-wlq-sys]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.wlqSys === sys)));
         if (!remember) return;
         try {
@@ -152,7 +153,12 @@
       const was = root.querySelector('[data-wlq-was]');
       const condition = root.querySelector('[data-wlq-condition]');
       const full = root.querySelector('[data-wlq-full]');
-      let selected = root.querySelector('.wlq__size.is-selected')?.dataset.wlqVariant || null;
+      let selected = root.querySelector('[data-wlq-variant].is-selected')?.dataset.wlqVariant || null;
+      const addSize = root.querySelector('[data-wlq-add-size]');
+      const addPrice = root.querySelector('[data-wlq-add-price]');
+      // Smallest size first
+      const sizeRow = root.querySelector('.sbx__sizes');
+      if (sizeRow) [...sizeRow.children].sort((a, b) => parseFloat(a.dataset.us) - parseFloat(b.dataset.us)).forEach((el) => sizeRow.appendChild(el));
       root.querySelectorAll('[data-wlq-variant]').forEach((button) =>
         button.addEventListener('click', () => {
           root.querySelectorAll('[data-wlq-variant]').forEach((b) => {
@@ -165,7 +171,9 @@
           was.textContent = button.dataset.was || '';
           was.hidden = !button.dataset.was;
           if (condition && button.dataset.condition) condition.textContent = button.dataset.condition;
-          full.textContent = button.dataset.full;
+          if (full) full.innerHTML = button.querySelector('[data-wlq-size-others]')?.innerHTML || button.dataset.full;
+          if (addSize) addSize.innerHTML = button.querySelector('[data-wlq-size-full]')?.innerHTML || '';
+          if (addPrice) addPrice.textContent = button.dataset.price;
           add.disabled = false;
           addText.textContent = 'Checkout now';
           error.hidden = true;

@@ -58,15 +58,7 @@
     assign size_label_dialog_id = 'sbx-label-' | append: block.id
   endif
 
-  # The visitor's size system before anything is drawn (no flash): their last choice on this
-  # visit, else by country
   assign country = localization.country.iso_code
-  assign default_sys = 'us'
-  if country == 'GB' or country == 'IE'
-    assign default_sys = 'uk'
-  elsif country != blank and 'AT BE BG HR CY CZ DK EE FI FR DE GR HU IT LV LT LU MT NL PL PT RO SK SI ES SE CH NO IS' contains country
-    assign default_sys = 'eu'
-  endif
 -%}
 
 {%- comment -%}
@@ -77,18 +69,6 @@
 {%- endcomment -%}
 
 {%- if size_option != null and p != blank -%}
-  <script>
-    (function () {
-      var root = document.documentElement;
-      if (root.dataset.oceSys) return;
-      var sys = '{{ default_sys }}';
-      try {
-        var saved = sessionStorage.getItem('oce-sys') || localStorage.getItem('csh-size-system');
-        if (saved === 'us' || saved === 'uk' || saved === 'eu') sys = saved;
-      } catch (e) {}
-      root.dataset.oceSys = sys;
-    })();
-  </script>
 
   <oce-shoebox
     class="sbx{% if size_option.values.size > 1 %} sbx--multi{% endif %}"
@@ -106,7 +86,7 @@
         >
           <script type="text/plain" data-zones>{{ block.settings.zones }}</script>
           <script type="text/plain" data-closed>{{ block.settings.closed_days }}</script>
-          <span data-lead>Arrives</span>
+          <span data-lead>ARRIVES</span>
           <b><span data-wk></span> <span data-day></span></b>
           <span data-mon></span>
         </oce-eta>
@@ -114,7 +94,7 @@
 
       <div class="sbx__top">
         <span class="sbx__kicker">
-          {%- if size_option.values.size > 1 -%}Size{%- else -%}This pair{%- endif -%}
+          {%- if size_option.values.size > 1 -%}SIZE{%- else -%}THIS PAIR{%- endif -%}
         </span>
         {%- if parsed -%}
           <span class="sbx__sys" role="group" aria-label="Size system">
@@ -205,143 +185,7 @@
     {%- render 'actual-size-label', image: size_label, dialog_id: size_label_dialog_id, part: 'dialog' -%}
   {%- endif -%}
 
-  {%- if block.settings.show_stamp -%}
-    {%- render 'oce-eta-script' -%}
-  {%- endif -%}
 
-  <script>
-    (function () {
-      if (customElements.get('oce-shoebox')) return;
-
-      var SYSTEMS = ['us', 'uk', 'eu'];
-
-      function setSystem(sys) {
-        document.documentElement.dataset.oceSys = sys;
-        try {
-          sessionStorage.setItem('oce-sys', sys);
-        } catch (e) {}
-        document.querySelectorAll('.sbx__sys button').forEach(function (b) {
-          b.setAttribute('aria-pressed', String(b.dataset.sys === sys));
-        });
-        document.dispatchEvent(new CustomEvent('size-system:change', { detail: { system: sys } }));
-      }
-
-      class OceShoebox extends HTMLElement {
-        connectedCallback() {
-          var self = this;
-          var sys = document.documentElement.dataset.oceSys;
-          if (SYSTEMS.indexOf(sys) < 0) sys = 'us';
-          this.querySelectorAll('.sbx__sys button').forEach(function (b) {
-            b.setAttribute('aria-pressed', String(b.dataset.sys === sys));
-          });
-
-          /* Smallest size first */
-          var row = this.querySelector('.sbx__sizes');
-          if (row) {
-            Array.from(row.children)
-              .sort(function (a, b) {
-                return parseFloat(a.dataset.us) - parseFloat(b.dataset.us);
-              })
-              .forEach(function (el) {
-                row.appendChild(el);
-              });
-          }
-
-          this.syncChosen();
-
-          this.addEventListener('click', function (e) {
-            var sysBtn = e.target.closest('[data-sys]');
-            if (sysBtn) {
-              setSystem(sysBtn.dataset.sys);
-              return;
-            }
-            var size = e.target.closest('.sbx__size');
-            if (size && !size.disabled) self.choose(size);
-          });
-
-          /* Arrow keys move along the sizes */
-          this.addEventListener('keydown', function (e) {
-            var size = e.target.closest && e.target.closest('.sbx__size');
-            if (!size || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
-            var all = Array.from(self.querySelectorAll('.sbx__size:not([disabled])'));
-            var next = all[all.indexOf(size) + (e.key === 'ArrowRight' ? 1 : -1)];
-            if (next) {
-              e.preventDefault();
-              next.focus();
-              self.choose(next);
-            }
-          });
-
-          /* Add to cart before a size is chosen: point at the sizes instead */
-          this._guard = function (e) {
-            if (self.dataset.chosen === 'true') return;
-            var atc = e.target.closest && e.target.closest('.product-form-buttons .add-to-cart-button, .psb__atc');
-            if (!atc || atc.closest('.psb')) return;
-            e.preventDefault();
-            e.stopImmediatePropagation();
-            self.nudge();
-          };
-          document.addEventListener('click', this._guard, true);
-        }
-
-        disconnectedCallback() {
-          document.removeEventListener('click', this._guard, true);
-        }
-
-        syncChosen() {
-          document.documentElement.classList.toggle('sbx-unchosen', this.dataset.chosen !== 'true');
-        }
-
-        choose(size) {
-          this.querySelectorAll('.sbx__size').forEach(function (b) {
-            b.setAttribute('aria-pressed', String(b === size));
-          });
-          var id = size.dataset.ov;
-          this.querySelectorAll('[data-hint] [data-for]').forEach(function (s) {
-            s.hidden = s.dataset.for !== id;
-          });
-          this.dataset.chosen = 'true';
-          this.syncChosen();
-
-          /* The product's own size grid does the rest */
-          var item = document.querySelector(
-            'variant-picker[data-template-product-match="true"] .size-grid__item[data-option-value-id="' + id + '"]'
-          );
-          if (item) {
-            item.click();
-            return;
-          }
-          var option = document.querySelector(
-            'variant-picker[data-template-product-match="true"] [data-option-value-id="' + id + '"]'
-          );
-          if (option instanceof HTMLOptionElement) {
-            var select = option.closest('select');
-            Array.from(select.options).forEach(function (o) {
-              o.selected = o === option;
-              o.toggleAttribute('selected', o === option);
-            });
-            select.dispatchEvent(new Event('change', { bubbles: true }));
-          } else if (option instanceof HTMLInputElement) {
-            option.checked = true;
-            option.dispatchEvent(new Event('change', { bubbles: true }));
-          }
-        }
-
-        nudge() {
-          var row = this.querySelector('.sbx__sizes');
-          if (!row) return;
-          row.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-          this.classList.remove('sbx--nudge');
-          void this.offsetWidth;
-          this.classList.add('sbx--nudge');
-          var first = row.querySelector('.sbx__size:not([disabled])');
-          if (first) first.focus({ preventScroll: true });
-        }
-      }
-
-      customElements.define('oce-shoebox', OceShoebox);
-    })();
-  </script>
 {%- endif -%}
 
 {% stylesheet %}
@@ -499,7 +343,7 @@
     }
   }
 
-  .sbx__size[aria-pressed='true'] {
+  .sbx__size:is([aria-pressed='true'], .is-selected) {
     color: #ffffff;
     background:
       var(--sbx-holo) 0 100% / 300px 3px no-repeat,
@@ -518,6 +362,15 @@
   .sbx__thumb:focus-visible {
     outline: 2px solid #3897f0;
     outline-offset: 2px;
+  }
+
+  /* In the mini product page (sections/wishlist-quickview.liquid) */
+  .sbx--mini {
+    margin-block: 16px 2px;
+  }
+
+  .sbx--mini + .oce-tc {
+    margin-block-start: 12px;
   }
 
   .sbx__hint {
@@ -579,7 +432,7 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    min-height: 36px;
+    min-height: 22px;
   }
 
   .sbx__bar {
