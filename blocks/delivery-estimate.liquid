@@ -15,35 +15,30 @@
 -%}
 
 {%- comment -%}
-  "Order now, get it by …" under the buy buttons. The date is worked out in the browser (pages are
-  cached, so a date written here would go stale) from the visitor's market, counting business days
-  in New Zealand time and skipping the dates listed in the block's settings.
-
-  Each line of "Delivery times" is: countries | standard days | DHL Express days | standard carrier.
-  Days are business days from the order to arrival, set from real tracking (customs and payment
-  holds and missed deliveries left out, since those are the buyer's to clear).
+  "Get it by: Wednesday" under the buy buttons, in DHL's yellow and red. Worked out in the browser
+  (pages are cached, so a date written here would go stale), all in business days:
+    ship day  = next business day in New Zealand, or the one after for orders after the cut-off hour
+    arrival   = ship day + the DHL transit days for the visitor's country
+  Transit days come from DHL tracking (pickup to delivery, 90% arrive within), with customs holds,
+  duty payments and missed deliveries left out, since those are the buyer's to clear.
 {%- endcomment -%}
 
 {%- if show -%}
   <oce-eta
     class="oce-eta"
     data-country="{{ localization.country.iso_code }}"
-    data-country-name="{{ localization.country.name | escape }}"
+    data-cutoff="{{ block.settings.cutoff_hour }}"
     hidden
     {{ block.shopify_attributes }}
   >
     <script type="text/plain" data-zones>{{ block.settings.zones }}</script>
     <script type="text/plain" data-closed>{{ block.settings.closed_days }}</script>
-    <span class="oce-eta__icon">{%- render 'gicon', name: 'event', size: 20 -%}</span>
-    <span class="oce-eta__body">
-      <span class="oce-eta__main">
-        {{- block.settings.lead | default: 'Order now, get it by' }} <strong data-date></strong>
-      </span>
-      <span class="oce-eta__sub" data-sub></span>
-      <span class="oce-eta__sub oce-eta__sub--fast" data-fast hidden>
-        {%- render 'gicon', name: 'bolt-fill', size: 13, class: 'oce-eta__bolt' -%}
-        <span>Or by <strong data-fast-date></strong> with DHL Express</span>
-      </span>
+    <span class="oce-eta__cal" aria-hidden="true">
+      {%- render 'gicon', name: 'calendar_today', class: 'oce-eta__cal-icon' -%}
+      <span class="oce-eta__cal-day" data-day></span>
+    </span>
+    <span class="oce-eta__text">
+      <span data-lead>{{ block.settings.lead | default: 'Get it by:' }}</span> <strong data-date></strong>
     </span>
   </oce-eta>
 
@@ -53,16 +48,13 @@
 
       var TZ = 'Pacific/Auckland';
 
-      /* Today's date in New Zealand as y-m-d at UTC noon, so adding days never trips over DST */
-      function nzToday() {
-        var parts = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' })
-          .format(new Date())
-          .split('-');
-        return new Date(Date.UTC(+parts[0], +parts[1] - 1, +parts[2], 12));
-      }
-
-      function key(d) {
-        return d.toISOString().slice(0, 10);
+      /* Now in New Zealand: the date (at UTC noon, so adding days never trips over DST) and the hour */
+      function nzNow() {
+        var parts = {};
+        new Intl.DateTimeFormat('en-GB', {
+          timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23'
+        }).formatToParts(new Date()).forEach(function (p) { parts[p.type] = p.value; });
+        return { date: new Date(Date.UTC(+parts.year, +parts.month - 1, +parts.day, 12)), hour: +parts.hour };
       }
 
       function addBusinessDays(start, n, closed) {
@@ -70,62 +62,54 @@
         while (n > 0) {
           d.setUTCDate(d.getUTCDate() + 1);
           var wd = d.getUTCDay();
-          if (wd !== 0 && wd !== 6 && !closed[key(d)]) n--;
+          if (wd !== 0 && wd !== 6 && !closed[d.toISOString().slice(0, 10)]) n--;
         }
         return d;
       }
 
-      function label(d) {
-        return new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(d);
-      }
-
       function parseZones(text) {
         var map = {};
-        var fallback = null;
         text.split(/\r?\n/).forEach(function (line) {
-          var cols = line.split('|').map(function (s) { return s.trim(); });
-          if (cols.length < 2 || !cols[0] || isNaN(parseInt(cols[1], 10))) return;
-          var zone = {
-            days: parseInt(cols[1], 10),
-            fast: parseInt(cols[2], 10) || 0,
-            carrier: cols[3] || ''
-          };
-          cols[0].split(/[\s,]+/).forEach(function (code) {
-            if (code === '*') fallback = zone;
-            else if (code) map[code.toUpperCase()] = zone;
+          var cols = line.split('|');
+          var days = parseInt(cols[1], 10);
+          if (cols.length < 2 || isNaN(days)) return;
+          cols[0].trim().split(/[\s,]+/).forEach(function (code) {
+            if (code) map[code.toUpperCase()] = days;
           });
         });
-        return { map: map, fallback: fallback };
+        return map;
       }
 
       class OceEta extends HTMLElement {
         connectedCallback() {
           var zonesEl = this.querySelector('[data-zones]');
-          var closedEl = this.querySelector('[data-closed]');
           if (!zonesEl) return;
-
           var zones = parseZones(zonesEl.textContent || '');
-          var zone = zones.map[(this.dataset.country || '').toUpperCase()] || zones.fallback;
-          if (!zone) return;
+          var transit = zones[(this.dataset.country || '').toUpperCase()];
+          if (transit == null) transit = zones['*'];
+          if (transit == null) return;
 
           var closed = {};
+          var closedEl = this.querySelector('[data-closed]');
           (closedEl ? closedEl.textContent : '').split(/[\s,]+/).forEach(function (s) {
             if (/^\d{4}-\d{2}-\d{2}$/.test(s)) closed[s] = true;
           });
 
-          var today = nzToday();
-          this.querySelector('[data-date]').textContent = label(addBusinessDays(today, zone.days, closed));
+          var now = nzNow();
+          var cutoff = parseInt(this.dataset.cutoff, 10);
+          var dispatch = !isNaN(cutoff) && now.hour >= cutoff ? 2 : 1;
+          var arrive = addBusinessDays(now.date, dispatch + transit, closed);
 
-          var sub = this.querySelector('[data-sub]');
-          var where = this.dataset.countryName || '';
-          sub.textContent = (zone.carrier ? 'Tracked with ' + zone.carrier : 'Tracked shipping') + (where ? ' to ' + where : '');
-
-          var fast = this.querySelector('[data-fast]');
-          if (zone.fast && zone.fast < zone.days) {
-            this.querySelector('[data-fast-date]').textContent = label(addBusinessDays(today, zone.fast, closed));
-            fast.hidden = false;
-          }
-
+          this.querySelector('[data-day]').textContent = arrive.getUTCDate();
+          this.querySelector('[data-date]').textContent = new Intl.DateTimeFormat('en-GB', {
+            weekday: 'long', timeZone: 'UTC'
+          }).format(arrive);
+          this.setAttribute('role', 'note');
+          this.setAttribute(
+            'aria-label',
+            this.querySelector('[data-lead]').textContent.trim() + ' ' +
+              new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(arrive)
+          );
           this.hidden = false;
         }
       }
@@ -136,81 +120,67 @@
 {%- endif -%}
 
 {% stylesheet %}
-  /* A mist notice panel (as in the cart drawer), the date in bold ink */
+  /* DHL's own palette: their yellow with their red */
   .oce-eta {
+    --dhl-yellow: #ffcc00;
+    --dhl-red: #d40511;
     display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 12px 14px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 6px 14px;
     border-radius: var(--brand-radius-md, 14px);
-    background: var(--brand-mist, #f1f5f9);
-    color: var(--brand-navy, #1f2937);
+    background: var(--dhl-yellow);
+    color: var(--dhl-red);
     font-family: var(--font-oce, inherit);
-    line-height: 1.35;
+    font-size: 0.9375rem;
+    line-height: 1;
+    white-space: nowrap;
+    box-sizing: border-box;
   }
 
   .oce-eta[hidden] {
     display: none;
   }
 
-  .oce-eta__icon {
+  /* Material calendar with the day of the month written into its page */
+  .oce-eta__cal {
+    position: relative;
     flex: none;
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 999px;
-    background: #fff;
-    color: var(--brand-ink, #121212);
-    box-shadow: 0 0 0 1px rgb(18 18 18 / 0.05);
+    width: 26px;
+    height: 26px;
   }
 
-  .oce-eta__body {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    min-width: 0;
-    padding-top: 1px;
+  .oce-eta__cal-icon {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
 
-  .oce-eta__main {
-    font-size: 0.9375rem;
-    font-weight: 500;
+  .oce-eta__cal-day {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 62.5%;
+    transform: translateY(-50%);
+    text-align: center;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  .oce-eta__text {
+    font-weight: 560;
     letter-spacing: -0.01em;
-    color: var(--brand-ink, #121212);
   }
 
-  .oce-eta__main strong {
-    font-weight: 750;
+  .oce-eta__text strong {
+    font-weight: 800;
     font-variation-settings: 'opsz' 32;
-    letter-spacing: -0.015em;
-    white-space: nowrap;
-  }
-
-  .oce-eta__sub {
-    font-size: 0.75rem;
-    color: rgb(18 18 18 / 0.55);
-  }
-
-  .oce-eta__sub--fast {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-  }
-
-  .oce-eta__sub--fast[hidden] {
-    display: none;
-  }
-
-  .oce-eta__sub strong {
-    font-weight: 650;
-    color: var(--brand-ink, #121212);
-    white-space: nowrap;
-  }
-
-  .oce-eta__bolt {
-    flex: none;
-    color: var(--brand-ink, #121212);
+    letter-spacing: -0.02em;
   }
 {% endstylesheet %}
 
@@ -221,20 +191,30 @@
   "settings": [
     {
       "type": "paragraph",
-      "content": "Shows \"Order now, get it by …\" for the visitor's country. Dates count business days in New Zealand time."
+      "content": "Shows \"Get it by: Wednesday\" for the visitor's country, in business days: the next business day to ship (two after the cut-off hour), then DHL's transit days."
     },
     {
       "type": "text",
       "id": "lead",
       "label": "Lead text",
-      "default": "Order now, get it by"
+      "default": "Get it by:"
+    },
+    {
+      "type": "range",
+      "id": "cutoff_hour",
+      "label": "Order cut-off (NZ time, 24h)",
+      "info": "Orders after this hour take one extra business day to ship.",
+      "min": 0,
+      "max": 23,
+      "step": 1,
+      "default": 15
     },
     {
       "type": "textarea",
       "id": "zones",
-      "label": "Delivery times",
-      "info": "One line per zone: country codes | standard business days | DHL Express upgrade days (blank if none) | standard carrier. Use * for every other country. Set from tracking, with customs holds left out.",
-      "default": "NZ | 4 | | NZ Post\nAU | 10 | 4 | Australia Post\nUS MX | 6 | | DHL Express\nDE AT DK CY MT RO | 6 | | DHL Express\nGB | 8 | 5 | Royal Mail\nCA | 12 | 5 | Canada Post\nBE CZ FI FR IE IT NL NO PL PT ES SE CH | 15 | 6 | tracked post"
+      "label": "DHL transit days",
+      "info": "One line per zone: country codes | business days from pickup to delivery. Use * for every other country. Countries not listed see nothing.",
+      "default": "NZ | 2\nAU | 2\nUS MX CA | 3\nGB | 3"
     },
     {
       "type": "textarea",
