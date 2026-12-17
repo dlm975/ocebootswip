@@ -140,50 +140,52 @@
     font-weight: 500;
   }
 
-  /* Type: two stacked words on the photo, no pill ("Shipping" small and muted, "FREE" big) */
+  /* Type: two stacked words on the photo, top right, no pill ("Shipping" small and muted, "FREE"
+     big) */
   .fsp--type {
     flex-direction: column;
-    align-items: flex-start;
-    gap: 2px;
+    align-items: flex-end;
+    gap: 3px;
     padding: 0;
     border-radius: 0;
     background: none;
     color: #121212;
     line-height: 1;
+    text-align: right;
   }
 
   .fsp--type small {
-    font-size: 0.625rem;
+    font-size: 0.8125rem;
     font-weight: 600;
     letter-spacing: 0;
     color: rgb(18 18 18 / 0.5);
   }
 
   .fsp--type b {
-    font-size: 1.25rem;
+    font-size: 1.875rem;
     font-weight: 800;
     font-variation-settings: 'opsz' 32;
-    letter-spacing: -0.04em;
+    letter-spacing: -0.045em;
   }
 
   .fsp--type.fsp--placed {
     top: 14px;
-    right: auto;
-    left: 16px;
+    right: 16px;
+    left: auto;
   }
 
   @media screen and (min-width: 750px) {
     .fsp--type.fsp--placed {
       top: 20px;
-      left: 22px;
+      right: 24px;
     }
 
     .fsp--type small {
-      font-size: 0.75rem;
+      font-size: 0.9375rem;
     }
 
     .fsp--type b {
-      font-size: 1.625rem;
+      font-size: 2.5rem;
     }
   }
 </style>
@@ -247,7 +249,7 @@
       "id": "look",
       "label": "Style",
       "options": [
-        { "value": "type", "label": "Stacked type (top left)" },
+        { "value": "type", "label": "Stacked type (top right)" },
         { "value": "pill", "label": "Foil pill (top right)" }
       ],
       "default": "type"
