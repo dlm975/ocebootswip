@@ -622,10 +622,11 @@
     box-shadow: none;
   }
 
-  .psb__pill-label {
+  .psb .psb__pill .psb__pill-label,
+  .psb .psb__pill .psb__pill-label .sbx-s {
     flex-direction: row;
     font-size: 1.0625rem;
-    font-weight: 750;
+    font-weight: 750 !important;
     font-variation-settings: 'opsz' 32;
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.02em;
@@ -779,6 +780,10 @@
     font-size: 0.75rem;
     font-weight: 600;
     color: rgb(255 255 255 / 0.55);
+  }
+
+  :root.sbx-unchosen .psb__hint {
+    visibility: hidden;
   }
 {% endstylesheet %}
 

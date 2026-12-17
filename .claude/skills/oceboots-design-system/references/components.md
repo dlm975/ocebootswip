@@ -111,8 +111,13 @@ are handled by `assets/search-spelling.js`. **Search results page** (`sections/s
   (`snippets/wishlist-button.liquid`: ink outline that turns red and fills when saved). Sale: red
   "% off" on the image's bottom-left and "Sale: <price>". Quick add uses scheme 6 (green).
 - **Product page**: title 27px/750; price 22px; sale shown as the `.pdp-sale` grid. Under the price
-  sits the **shoebox label**, then the **Text and coin** Add to cart, then Shop Pay. A floating buy bar (`.psb`) appears only after
-  scrolling past the main Add to cart. Photos: pinch to zoom in place on phones; full-screen view
+  sits the **shoebox label**, then the **Text and coin** Add to cart, then Shop Pay. A floating buy bar (`.psb`,
+  `sections/pdp-sticky-buy.liquid`) appears only after scrolling past the main Add to cart. It
+  matches the label: the size is an ink pill (white 750 text, the visitor's size system; "Choose
+  size" until one is picked), and Add to cart is a compact Text and coin (words and a 44px coin,
+  no details). The pill opens a dark `#121212` sheet: "SIZE", the US/UK/EU switch, sizes as a type
+  line with the foil underline, and the other two systems as a muted hint. While no size is chosen
+  the bar's Add to cart opens that sheet; a size picked there also updates the page's label. Photos: pinch to zoom in place on phones; full-screen view
   fits the photo with a 16px margin. "Trusted by the pros" sits under the trust icons in the right
   column. Add-ons (`.pa__*`) offer extras with small foil "+ Add" keys and pop up after add to cart.
 - **Shoebox label** (`blocks/shoebox-label.liquid`, `<oce-shoebox>`, script `assets/oce-shoebox.js`):
