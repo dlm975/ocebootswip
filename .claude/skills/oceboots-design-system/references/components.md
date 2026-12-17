@@ -125,8 +125,10 @@ are handled by `assets/search-spelling.js`. **Search results page** (`sections/s
   kicker ("SIZE", or "THIS PAIR" for a one-size pre-owned pair; 9px/700, 0.1em, 50% white) and the
   **US / UK / EU switch** (white pill = chosen). Sizes: several sizes are one **type line** of big
   numbers (28px/750, opsz 32, tabular) in the chosen system, unchosen at 22% white, the chosen one
-  white with a 3px **foil underline**, sold-out struck at 12%; on the same line, after the sizes
-  ("tight" layout), the chosen size in the other two systems ("UK 7 · EU 41") or "Choose your size". One size: "US 10.5" big (34px/800) with the
+  white with a 3px **foil underline**, sold-out struck at 12%; the chosen size slides open
+  its other two systems stacked right beside it (13px, 14px on desktop; 0.55s house curve), before
+  a size is chosen "Choose your size" sits after the sizes ("tight" layout). Sizes 28px, 36px on
+  desktop, where the stamp is bigger (32px date) and the US / UK / EU switch sits to its left ("UK 7 · EU 41") or "Choose your size". One size: "US 10.5" big (34px/800) with the
   others small beside it. Foot: a five-step **condition bar** (foil steps: New 5, Like New 4, Lightly
   Worn 3, Moderately 2, Heavily 1) and the condition in words, under a white 10% hairline; on pre-owned pairs with an actual size
   label photo (`custom.custom_actual_size_label`), "Real label" and a 54x36 thumbnail inside the card
