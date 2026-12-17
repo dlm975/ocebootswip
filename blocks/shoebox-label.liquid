@@ -129,16 +129,16 @@
                 disabled
               {% endunless %}
             >
-              {%- render 'sbx-size', value: v_text, mode: 'num' -%}
+              <span class="sbx__num">{%- render 'sbx-size', value: v_text, mode: 'num' -%}</span>
+              {%- if parsed -%}
+                <span class="sbx__with" aria-hidden="true">
+                  <span>{%- render 'sbx-size', value: v_text, mode: 'stack' -%}</span>
+                </span>
+              {%- endif -%}
             </button>
           {%- endfor -%}
         </div>
         <p class="sbx__hint" data-hint>
-          {%- for v in size_option.values -%}
-            <span data-for="{{ v.id }}" {% unless chosen and v.selected %}hidden{% endunless %}>
-              {%- render 'sbx-size', value: v, mode: 'others' -%}
-            </span>
-          {%- endfor -%}
           <span data-for="none" {% if chosen %}hidden{% endif %}>Choose your size</span>
         </p>
         </div>
@@ -305,6 +305,37 @@
     display: none;
   }
 
+  /* Desktop: a bigger stamp filling the top right, the size switch to its left, bigger sizes */
+  @media screen and (min-width: 750px) {
+    .sbx .sbx__stamp {
+      top: -12px;
+      right: 18px;
+      padding: 8px 16px;
+      font-size: 0.875rem;
+    }
+
+    .sbx .sbx__stamp b {
+      margin: 4px 0;
+      font-size: 2rem;
+    }
+
+    .sbx:has(.sbx__stamp:not([hidden])) :is(.sbx__top, .sbx__mid) {
+      padding-right: 190px;
+    }
+
+    .sbx:not(.sbx--mini) .sbx__size {
+      font-size: 2.25rem;
+    }
+
+    .sbx:not(.sbx--mini) .sbx__with .sbx-s > span {
+      font-size: 0.875rem;
+    }
+
+    .sbx:not(.sbx--mini) .sbx__hint {
+      font-size: 0.875rem;
+    }
+  }
+
   /* Phones: half as big again as before, but kept to the top row, clear of the sizes and the
      sale "% off" above */
   @media screen and (max-width: 749px) {
@@ -366,6 +397,68 @@
     .sbx__size:hover:not([disabled]) {
       color: rgb(255 255 255 / 0.55);
     }
+  }
+
+  /* The chosen size's UK / EU (or the other two) stacked right beside it, sliding open */
+  .sbx__size:has(.sbx__with) {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .sbx__with {
+    display: grid;
+    grid-template-columns: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-columns 0.55s cubic-bezier(0.3, 0.7, 0.3, 1),
+      opacity 0.2s ease;
+  }
+
+  .sbx__with > span {
+    overflow: hidden;
+    min-width: 0;
+  }
+
+  .sbx__with .sbx-s > span {
+    display: block;
+    padding-left: 10px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    line-height: 1.2;
+    color: rgb(255 255 255 / 0.6);
+    white-space: nowrap;
+  }
+
+  .sbx__size[aria-pressed='true'] .sbx__with {
+    grid-template-columns: 1fr;
+    opacity: 1;
+    transition:
+      grid-template-columns 0.55s cubic-bezier(0.3, 0.7, 0.3, 1),
+      opacity 0.3s ease 0.1s;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sbx__with,
+    .sbx__size[aria-pressed='true'] .sbx__with {
+      transition: none;
+    }
+  }
+
+  .sbx[data-chosen='true'] .sbx__hint {
+    display: none;
+  }
+
+  .sbx__size:is([aria-pressed='true'], .is-selected):has(.sbx__num) {
+    background: none;
+  }
+
+  .sbx__size[aria-pressed='true'] .sbx__num {
+    background:
+      var(--sbx-holo) 0 100% / 300px 3px no-repeat,
+      linear-gradient(#c9c6f5, #c9c6f5) 0 100% / 100% 3px no-repeat;
+    padding-bottom: 4px;
+    margin-bottom: -4px;
   }
 
   .sbx__size:is([aria-pressed='true'], .is-selected) {

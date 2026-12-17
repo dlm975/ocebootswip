@@ -4,7 +4,8 @@
   Values not written that way are printed as they are.
 
   @param {string} value - the size option value
-  @param {string} [mode] - 'num' (10.5), 'full' (US 10.5, the default) or 'others' (UK 9.5 · EU 44.5)
+  @param {string} [mode] - 'num' (10.5), 'full' (US 10.5, the default), 'others' (UK 9.5 · EU 44.5)
+    or 'stack' (the others, one per line)
 
   @example
   {% render 'sbx-size', value: variant.option1, mode: 'full' %}
@@ -27,7 +28,16 @@
       assign sys = bits.first | downcase
       assign num = part | strip | remove_first: bits.first | strip | replace: ' 1/3', '⅓' | replace: ' 2/3', '⅔' | replace: ' 1/2', '½'
     -%}
-    {%- if mode == 'others' -%}
+    {%- if mode == 'stack' -%}
+      {%- assign outer = forloop.index0 -%}
+      <span class="sbx-s" data-s="{{ sys }}">
+        {%- for other in parts -%}
+          {%- unless forloop.index0 == outer -%}
+            <span>{{ other | strip | replace: ' 1/3', '⅓' | replace: ' 2/3', '⅔' | replace: ' 1/2', '½' | escape }}</span>
+          {%- endunless -%}
+        {%- endfor -%}
+      </span>
+    {%- elsif mode == 'others' -%}
       {%- liquid
         assign outer = forloop.index0
         assign others = ''
@@ -48,5 +58,5 @@
     {%- endif -%}
   {%- endfor -%}
 {%- else -%}
-  {%- unless mode == 'others' -%}{{ value | escape }}{%- endunless -%}
+  {%- unless mode == 'others' or mode == 'stack' -%}{{ value | escape }}{%- endunless -%}
 {%- endif -%}
