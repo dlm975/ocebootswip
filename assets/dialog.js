@@ -47,6 +47,8 @@ export class DialogComponent extends Component {
     if (dialog.open) return;
 
     dialog.showModal();
+    // A dialog marked autofocus takes focus itself, so its first button isn't ringed on open
+    if (dialog.hasAttribute('autofocus')) dialog.focus({ preventScroll: true });
     this.dispatchEvent(new DialogOpenEvent());
 
     // Wait until the next tick to add the event listeners to avoid race condition
