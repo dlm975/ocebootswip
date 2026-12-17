@@ -146,13 +146,9 @@ are handled by `assets/search-spelling.js`. **Search results page** (`sections/s
 - **Floating bar size pill**: the size ("US 11", 750) with the other two systems small and grey
   underneath ("UK 10 · EU 45", 10px/500, 55% white).
 - **Free shipping on the photo** (`blocks/free-shipping-pill.liquid`, style "Stacked type"): two
-  stacked words top left of the product photo, no background: "Shipping" (10px/600, 50% ink;
-  12px on desktop) over "FREE" (20px/800, -0.04em; 26px on desktop). The old foil pill remains as
-  the block's "Foil pill" style.
-  The size system lives on `<html data-oce-sys>` (set before the page draws in
-  `snippets/scripts.liquid`; the switch saves it with the collection pages' `csh-size-system`).
-  Print any size in all three systems with `snippets/sbx-size.liquid` (`.sbx-s` spans; CSS shows the
-  chosen one). The same label is on the mini product page (wishlist, Instagram, CEO's Picks).
+  stacked words top right of the product photo, right-aligned, no background: "Shipping" (13px/600,
+  50% ink; 15px on desktop) over "FREE" (30px/800, -0.045em; 40px on desktop). The old foil pill
+  remains as the block's "Foil pill" style.
 - **Text and coin button** (`.oce-tc` in `assets/base.css`; Add to cart block style "Text and coin";
   the mini product page's Checkout now): no box, hairlines above and below, the whole row clickable.
   The words big (up to 34px/750, opsz 32, shrinking to fit), the chosen size (13px/650 ink) and price
