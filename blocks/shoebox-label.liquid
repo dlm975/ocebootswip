@@ -111,6 +111,10 @@
               class="sbx__size"
               data-ov="{{ v.id }}"
               data-us="{{ us | escape }}"
+              data-full="{{ v_text | escape }}"
+              {% if v.variant %}
+                data-price="{{ v.variant.price | money_with_currency | escape }}"
+              {% endif %}
               aria-pressed="{{ pressed }}"
               aria-label="{{ v_text | escape }}{% unless v.available %}, {{ 'content.product_badge_sold_out' | t }}{% endunless %}"
               {% unless v.available %}
@@ -336,7 +340,7 @@
     }
 
     .sbx:not(.sbx--mini):has(.sbx__stamp:not([hidden])) .sbx__top {
-      padding-right: 178px;
+      padding-right: 204px;
     }
 
     /* Five sizes or more: the switch on its own row above, the sizes the full width */
@@ -384,7 +388,7 @@
     }
 
     .sbx__top {
-      padding-right: 108px;
+      padding-right: 124px;
     }
 
     .sbx:not(.sbx--mini) .sbx__size {
@@ -440,7 +444,7 @@
     letter-spacing: -0.04em;
     line-height: 1.1;
     cursor: pointer;
-    transition: color 0.2s ease;
+    transition: color 0.12s ease;
   }
 
   @media (hover: hover) {
@@ -460,8 +464,8 @@
     grid-template-columns: 0fr;
     opacity: 0;
     transition:
-      grid-template-columns 0.55s cubic-bezier(0.3, 0.7, 0.3, 1),
-      opacity 0.2s ease;
+      grid-template-columns 0.3s cubic-bezier(0.3, 0.7, 0.3, 1),
+      opacity 0.15s ease;
   }
 
   .sbx__with > span {
@@ -484,8 +488,8 @@
     grid-template-columns: 1fr;
     opacity: 1;
     transition:
-      grid-template-columns 0.55s cubic-bezier(0.3, 0.7, 0.3, 1),
-      opacity 0.3s ease 0.1s;
+      grid-template-columns 0.3s cubic-bezier(0.3, 0.7, 0.3, 1),
+      opacity 0.2s ease 0.05s;
   }
 
   @media (prefers-reduced-motion: reduce) {

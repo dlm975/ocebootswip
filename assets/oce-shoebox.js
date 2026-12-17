@@ -240,9 +240,32 @@
       this.syncChosen();
     }
 
+    /* Add to cart shows the new size and price at once; the product's own update (a request)
+       then redraws it with the same values */
+    preview(size) {
+      var full = size.dataset.full;
+      var btn = document.querySelector('.product-form-buttons .oce-tc');
+      if (!btn || !full) return;
+      var sizeEl = btn.querySelector('.oce-tc__size');
+      if (sizeEl && full.indexOf('US ') > -1) {
+        sizeEl.replaceChildren();
+        full.split(' - ').forEach(function (part) {
+          part = part.trim();
+          var span = document.createElement('span');
+          span.className = 'sbx-s';
+          span.dataset.s = part.split(' ')[0].toLowerCase();
+          span.textContent = part.replace(' 1/3', '⅓').replace(' 2/3', '⅔').replace(' 1/2', '½');
+          sizeEl.append(span);
+        });
+      }
+      var priceEl = btn.querySelector('.oce-tc__price');
+      if (priceEl && size.dataset.price) priceEl.textContent = size.dataset.price;
+    }
+
     choose(size) {
       var id = size.dataset.ov;
       this.show(id);
+      this.preview(size);
 
       /* The product's own size grid does the rest */
       var item = document.querySelector(
