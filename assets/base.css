@@ -5263,3 +5263,9 @@ html.wlq-open {
   min-height: 76px;
   margin-block-end: 0;
 }
+
+/* The total and "+ FREE Shipping" under the stars are hidden: the Text and coin Checkout below
+   already shows both. Kept in the markup, as the cart's scripts update the total element. */
+:is(.cart-drawer, .cart-page) .cart__total-container > :is(.cart__total, .cart__free-shipping, .tax-note) {
+  display: none !important;
+}
