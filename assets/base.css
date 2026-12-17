@@ -5269,3 +5269,45 @@ html.wlq-open {
 :is(.cart-drawer, .cart-page) .cart__total-container > :is(.cart__total, .cart__free-shipping, .tax-note) {
   display: none !important;
 }
+
+/* Cart Checkout: the total, then "FREE" (heavy) over "Shipping" (small, the same width) beside it.
+   "Shipping" at 0.556em of "FREE" matches FREE's width in Inter (FREE 900 at -0.04em). */
+.cart-tc__total {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.cart-tc__total > b {
+  font-size: 0.8125rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: #121212;
+}
+
+.cart-tc__free {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  font-size: 15px;
+  line-height: 1;
+  color: #121212;
+}
+
+.cart-tc__free b {
+  font-size: 1em;
+  font-weight: 900;
+  font-variation-settings: 'opsz' 32;
+  letter-spacing: -0.04em;
+  line-height: 0.85;
+}
+
+.cart-tc__free small {
+  font-size: 0.556em;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1;
+  color: rgb(18 18 18 / 0.55);
+}
