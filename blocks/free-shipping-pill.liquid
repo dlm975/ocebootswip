@@ -47,7 +47,19 @@
   endif
 -%}
 
-{%- if show and block.settings.text != blank -%}
+{%- if show and block.settings.look == 'type' -%}
+  <span
+    id="fsp-{{ block.id }}"
+    class="fsp fsp--type{% if excluded %} fsp--excluded{% endif %}"
+    {{ block.shopify_attributes }}
+  >
+    <small>{{ block.settings.type_small | escape }}</small>
+    <b>{{ block.settings.type_big | escape }}</b>
+    {%- if excluded -%}
+      <span class="fsp__note">(hidden on this product)</span>
+    {%- endif -%}
+  </span>
+{%- elsif show and block.settings.text != blank -%}
   <span
     id="fsp-{{ block.id }}"
     class="fsp oce-disk{% if excluded %} fsp--excluded{% endif %}"
@@ -127,6 +139,53 @@
   .fsp__note {
     font-weight: 500;
   }
+
+  /* Type: two stacked words on the photo, no pill ("Shipping" small and muted, "FREE" big) */
+  .fsp--type {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    color: #121212;
+    line-height: 1;
+  }
+
+  .fsp--type small {
+    font-size: 0.625rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    color: rgb(18 18 18 / 0.5);
+  }
+
+  .fsp--type b {
+    font-size: 1.25rem;
+    font-weight: 800;
+    font-variation-settings: 'opsz' 32;
+    letter-spacing: -0.04em;
+  }
+
+  .fsp--type.fsp--placed {
+    top: 14px;
+    right: auto;
+    left: 16px;
+  }
+
+  @media screen and (min-width: 750px) {
+    .fsp--type.fsp--placed {
+      top: 20px;
+      left: 22px;
+    }
+
+    .fsp--type small {
+      font-size: 0.75rem;
+    }
+
+    .fsp--type b {
+      font-size: 1.625rem;
+    }
+  }
 </style>
 
 <script>
@@ -184,9 +243,31 @@
       "content": "A pill overlaid on the top right of the product image. Add it anywhere in the product details column — it moves itself onto the image."
     },
     {
+      "type": "select",
+      "id": "look",
+      "label": "Style",
+      "options": [
+        { "value": "type", "label": "Stacked type (top left)" },
+        { "value": "pill", "label": "Foil pill (top right)" }
+      ],
+      "default": "type"
+    },
+    {
+      "type": "text",
+      "id": "type_small",
+      "label": "Small word",
+      "default": "Shipping"
+    },
+    {
+      "type": "text",
+      "id": "type_big",
+      "label": "Big word",
+      "default": "FREE"
+    },
+    {
       "type": "text",
       "id": "text",
-      "label": "Text",
+      "label": "Pill text",
       "default": "Qualified for free shipping"
     },
     {
