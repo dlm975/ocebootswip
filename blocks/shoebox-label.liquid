@@ -107,6 +107,7 @@
       </div>
 
       {%- if size_option.values.size > 1 -%}
+        <div class="sbx__mid">
         <div class="sbx__sizes" role="group" aria-label="{{ size_option.name | escape }}">
           {%- for v in size_option.values -%}
             {%- liquid
@@ -140,6 +141,7 @@
           {%- endfor -%}
           <span data-for="none" {% if chosen %}hidden{% endif %}>Choose your size</span>
         </p>
+        </div>
       {%- else -%}
         <p class="sbx__one">
           <b>{%- render 'sbx-size', value: first_value, mode: 'full' -%}</b>
@@ -218,7 +220,7 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
     padding: 12px 14px;
     border-radius: 12px;
     background: #121212;
@@ -231,7 +233,7 @@
     justify-content: space-between;
     gap: 8px;
     min-height: 28px;
-    padding-right: 84px;
+    padding-right: 128px;
   }
 
   .sbx:not(:has(.sbx__stamp:not([hidden]))) .sbx__top {
@@ -278,19 +280,19 @@
   /* DHL stamp, in DHL's yellow and red */
   .sbx__stamp {
     position: absolute;
-    top: -14px;
-    right: 10px;
+    top: -20px;
+    right: 12px;
     z-index: 2;
     display: inline-flex;
     flex-direction: column;
     align-items: center;
-    padding: 4px 8px;
-    border: 2.5px solid #d40511;
+    padding: 6px 12px;
+    border: 3px solid #d40511;
     border-radius: 8px;
     background: #ffcc00;
     color: #d40511;
-    box-shadow: 0 0 0 3px #ffcc00, 0 6px 14px rgb(18 18 18 / 0.15);
-    font-size: 0.5625rem;
+    box-shadow: 0 0 0 4px #ffcc00, 0 8px 18px rgb(18 18 18 / 0.18);
+    font-size: 0.75rem;
     font-weight: 900;
     letter-spacing: 0.04em;
     line-height: 1;
@@ -305,8 +307,8 @@
 
   .sbx__stamp b {
     display: block;
-    margin: 2px 0;
-    font-size: 1rem;
+    margin: 3px 0;
+    font-size: 1.5rem;
     font-weight: 900;
     letter-spacing: -0.03em;
     white-space: nowrap;
@@ -377,8 +379,20 @@
     margin-block-start: 12px;
   }
 
+  /* Tight: the other systems sit on the size line, after the sizes */
+  .sbx__mid {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 16px;
+  }
+
+  .sbx__mid:not(:has(> :not([hidden]))) {
+    display: none;
+  }
+
   .sbx__hint {
-    margin: -4px 0 0;
+    margin: 0;
     min-height: 1em;
     font-size: 0.75rem;
     font-weight: 600;
@@ -437,6 +451,8 @@
     align-items: center;
     gap: 10px;
     min-height: 22px;
+    padding-top: 8px;
+    border-top: 1px solid rgb(255 255 255 / 0.1);
   }
 
   .sbx__bar {
