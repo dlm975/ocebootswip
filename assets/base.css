@@ -5367,3 +5367,97 @@ html.wlq-open {
   margin-inline-start: auto;
   text-align: right;
 }
+
+/*
+  Cart on phones: a window centred on the screen instead of a full-height drawer from the side.
+  It's as tall as its contents, up to the screen less a margin, and scrolls inside. Desktop keeps
+  the drawer. It rises and settles in (house timing) and fades out quickly; dialog.js waits for
+  the closing animation to end before closing the dialog, so both stay CSS animations.
+*/
+@media screen and (max-width: 749px) {
+  .cart-drawer .cart-drawer__dialog.cart-drawer__dialog {
+    inset: 0;
+    width: min(calc(100vw - 24px), 440px);
+    max-width: none;
+    height: fit-content;
+    max-height: calc(100dvh - 48px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    margin: auto;
+    border: 0;
+    border-radius: 22px;
+    box-shadow:
+      0 0 0 1px rgb(18 18 18 / 0.04),
+      0 30px 60px -20px rgb(18 18 18 / 0.45);
+  }
+
+  .cart-drawer .cart-drawer__dialog.cart-drawer__dialog[open] {
+    display: flex;
+    flex-direction: column;
+    animation: oce-cart-in 0.45s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+  }
+
+  .cart-drawer .cart-drawer__dialog.cart-drawer__dialog.dialog-closing {
+    animation: oce-cart-out 0.2s ease-in both;
+  }
+
+  .cart-drawer .cart-drawer__dialog::backdrop {
+    background: rgb(18 18 18 / 0.5);
+  }
+
+  /* The chain from the window down to the scrolling items is a flex column, so the window can be
+     as tall as its contents and the items scroll once it reaches its maximum height. */
+  .cart-drawer .cart-drawer__inner {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+  }
+
+  .cart-drawer .cart-items-component {
+    height: auto;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .cart-drawer .cart-items-component > .cart-drawer__content {
+    height: auto;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+}
+
+@keyframes oce-cart-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes oce-cart-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @keyframes oce-cart-in {
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
+  }
+}
