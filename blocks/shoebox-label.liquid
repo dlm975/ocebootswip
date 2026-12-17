@@ -179,11 +179,11 @@
         {%- endif -%}
       </div>
     </div>
+    {%- comment -%} Inside the label, so it adds no gap to the column {%- endcomment -%}
+    {%- if has_size_label -%}
+      {%- render 'actual-size-label', image: size_label, dialog_id: size_label_dialog_id, part: 'dialog' -%}
+    {%- endif -%}
   </oce-shoebox>
-
-  {%- if has_size_label -%}
-    {%- render 'actual-size-label', image: size_label, dialog_id: size_label_dialog_id, part: 'dialog' -%}
-  {%- endif -%}
 
 
 {%- endif -%}
@@ -210,7 +210,7 @@
     display: block;
     position: relative;
     isolation: isolate;
-    margin-block: 6px 4px;
+    margin-block: 6px 0;
     font-family: var(--font-oce, inherit);
   }
 
@@ -313,6 +313,10 @@
   }
 
   /* Several sizes: one line of big numbers, the chosen one bright with a foil underline */
+  .sbx__sizes[hidden] {
+    display: none;
+  }
+
   .sbx__sizes {
     display: flex;
     flex-wrap: wrap;

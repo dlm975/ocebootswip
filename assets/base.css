@@ -5067,7 +5067,8 @@ html.wlq-open {
 
 .oce-tc.oce-tc :is(.add-to-cart-text__content, .oce-tc__words),
 .oce-tc .add-to-cart-text--added > span:last-child {
-  font-size: min(2.125rem, 10cqi);
+  /* Shrinks so the words, the size and price (about 90px) and the coin always fit one row */
+  font-size: clamp(1.375rem, calc((100cqi - 172px) / 6.3), 2.125rem);
   font-weight: 750;
   font-variation-settings: 'opsz' 32;
   letter-spacing: -0.035em;

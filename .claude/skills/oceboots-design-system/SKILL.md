@@ -79,7 +79,12 @@ Read `references/motion.md` before writing any animation.
   expensive: apply `backdrop-filter` only once the overlay has settled (see `references/motion.md`).
 
 ### 4. The signature finishes (reuse the classes; don't rebuild them)
-- **Foil key buttons** (every buy / add-to-cart / checkout button): dark face
+- **Text and coin** (`.oce-tc`, the product page's Add to cart and the mini product page's
+  Checkout now): no box; big words, the size and price stacked beside them, a foil coin straight
+  after; the whole row is the button. See `references/components.md`.
+- **Shoebox label** (`blocks/shoebox-label.liquid`): the product page's size, condition, real-label
+  photo and DHL arrival stamp on one ink card, sizes as a type line with a US / UK / EU switch.
+- **Foil key buttons** (the other buy / add-to-cart / checkout buttons: floating buy bar, cart, add-ons): dark face
   `linear-gradient(180deg, #34343C, #17171C 55%, #0E0E12)` with white text, edged in drifting foil,
   thicker bottom/left edge so it reads as a 3D key; hover lifts 1px/-1.5px with a single glint;
   press drops the face onto its edge. Disabled = flat 10% ink, no foil. Selectors in

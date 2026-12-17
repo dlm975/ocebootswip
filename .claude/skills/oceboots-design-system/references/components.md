@@ -110,16 +110,43 @@ are handled by `assets/search-spelling.js`. **Search results page** (`sections/s
   white, title 13px/700, price 12px/400, wishlist heart in the image's top-right
   (`snippets/wishlist-button.liquid`: ink outline that turns red and fills when saved). Sale: red
   "% off" on the image's bottom-left and "Sale: <price>". Quick add uses scheme 6 (green).
-- **Product page**: title 27px/750; price 22px; sale shown as the `.pdp-sale` grid. The buy button
-  is the **foil key** (radius 12 beside Shop Pay). A floating buy bar (`.psb`) appears only after
+- **Product page**: title 27px/750; price 22px; sale shown as the `.pdp-sale` grid. Under the price
+  sits the **shoebox label**, then the **Text and coin** Add to cart, then Shop Pay. A floating buy bar (`.psb`) appears only after
   scrolling past the main Add to cart. Photos: pinch to zoom in place on phones; full-screen view
   fits the photo with a 16px margin. "Trusted by the pros" sits under the trust icons in the right
   column. Add-ons (`.pa__*`) offer extras with small foil "+ Add" keys and pop up after add to cart.
+- **Shoebox label** (`blocks/shoebox-label.liquid`, `<oce-shoebox>`, script `assets/oce-shoebox.js`):
+  one ink `#121212` card, radius 12, white type, like the label on a boot box. Top: a typed-capitals
+  kicker ("SIZE", or "THIS PAIR" for a one-size pre-owned pair; 9px/700, 0.1em, 50% white) and the
+  **US / UK / EU switch** (white pill = chosen). Sizes: several sizes are one **type line** of big
+  numbers (28px/750, opsz 32, tabular) in the chosen system, unchosen at 22% white, the chosen one
+  white with a 3px **foil underline**, sold-out struck at 12%; under it the chosen size in the other
+  two systems ("UK 7 · EU 41") or "Choose your size". One size: "US 10.5" big (34px/800) with the
+  others small beside it. Foot: a five-step **condition bar** (foil steps: New 5, Like New 4, Lightly
+  Worn 3, Moderately 2, Heavily 1) and the condition in words; on pre-owned pairs with an actual size
+  label photo (`custom.custom_actual_size_label`), "Real label" and a 54x36 thumbnail inside the card
+  (white 1.5px ring, opens the photo full size). Top-right, overlapping the edge, the **DHL "ARRIVES
+  THU 24 DEC" stamp** (yellow `#FFCC00`, red `#D40511` 2.5px border, tilted -8deg). It drives the
+  product's own variant picker, which stays on the page hidden, so price, Add to cart, the floating
+  bar and the URL all follow. Add to cart before a multi-size pair has a size nudges the sizes instead.
+  The size system lives on `<html data-oce-sys>` (set before the page draws in
+  `snippets/scripts.liquid`; the switch saves it with the collection pages' `csh-size-system`).
+  Print any size in all three systems with `snippets/sbx-size.liquid` (`.sbx-s` spans; CSS shows the
+  chosen one). The same label is on the mini product page (wishlist, Instagram, CEO's Picks).
+- **Text and coin button** (`.oce-tc` in `assets/base.css`; Add to cart block style "Text and coin";
+  the mini product page's Checkout now): no box, hairlines above and below, the whole row clickable.
+  The words big (up to 34px/750, opsz 32, shrinking to fit), the chosen size (13px/650 ink) and price
+  (13px/400, 55%) stacked beside them at the words' height, then a 52px **foil coin** (`.oce-disk`)
+  with Material `arrow_forward` straight after the text, not pushed to the far edge. Hover nudges the
+  coin 4px right; press shrinks it; disabled greys the words and drops the coin. "Choose a size"
+  replaces the size until one is picked.
 - **Delivery estimate** (`blocks/delivery-estimate.liquid`, `<oce-eta>`): one row under the buy
   buttons in **DHL's palette** (yellow `#FFCC00` panel, red `#D40511` text; the one place these
   colours are used): Material `calendar_today` with the day number inside, "Get it by: **Wednesday**".
   Business days, NZ time: ship next business day (two after the cut-off hour), plus DHL transit days
-  per country from the block settings. Computed in the browser.
+  per country from the block settings. Computed in the browser. Off on the product pages while the
+  shoebox label's stamp shows the same date (`<oce-eta>` fills `[data-wk]`, `[data-day]`,
+  `[data-mon]` for the stamp).
 
 ## 6. Cart drawer
 
@@ -135,7 +162,8 @@ to the product page, not to any add-ons popup that opened it.
 `sections/wishlist.liquid` (page `/collections/all?view=wishlist`): saved in the browser
 (`assets/wishlist.js`); each card fetched from the product so prices are in the shopper's currency
 (`sections/wishlist-card.liquid`); Buy opens a mini product page (`sections/wishlist-quickview.liquid`)
-in a dialog with its own scrim while the page stays still.
+in a dialog with its own scrim while the page stays still. The mini product page has the shoebox
+label and a Text and coin "Checkout now" (`snippets/quickview-dialog.liquid` runs it).
 
 ## 8. Tinder ("OCEBOOTS Tinder")
 
