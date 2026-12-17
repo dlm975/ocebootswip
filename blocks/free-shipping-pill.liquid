@@ -140,61 +140,52 @@
     font-weight: 500;
   }
 
-  /* Type: two stacked words beside the price, no pill: "Shipping" small and muted, sized by the
-     script to the width of "FREE" in heavy ink */
+  /* Type: two stacked words on the photo, top right, no pill ("Shipping" small and muted, "FREE"
+     big) */
   .fsp--type {
     flex-direction: column;
-    align-items: flex-start;
-    gap: 1px;
+    align-items: flex-end;
+    gap: 3px;
     padding: 0;
     border-radius: 0;
     background: none;
     color: #121212;
     line-height: 1;
+    text-align: right;
   }
 
   .fsp--type small {
-    font-size: 0.625rem;
+    font-size: 0.8125rem;
     font-weight: 600;
     letter-spacing: 0;
-    line-height: 1;
-    white-space: nowrap;
     color: rgb(18 18 18 / 0.5);
   }
 
   .fsp--type b {
-    font-size: 1.375rem;
-    font-weight: 900;
+    font-size: 1.875rem;
+    font-weight: 800;
     font-variation-settings: 'opsz' 32;
-    letter-spacing: -0.04em;
-    line-height: 0.9;
+    letter-spacing: -0.045em;
   }
 
-  .fsp--type.fsp--placed.fsp--inprice {
-    position: static;
-    max-width: none;
-  }
-
-  product-price:has(> .fsp--inprice) {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px 16px;
-  }
-
-  product-price:has(> .fsp--inprice) > * {
-    flex: 0 1 auto;
-    width: auto !important;
-    min-width: 0;
-  }
-
-  product-price:has(> .fsp--inprice) > .fsp--inprice {
-    flex: none;
+  .fsp--type.fsp--placed {
+    top: 14px;
+    right: 16px;
+    left: auto;
   }
 
   @media screen and (min-width: 750px) {
+    .fsp--type.fsp--placed {
+      top: 20px;
+      right: 24px;
+    }
+
+    .fsp--type small {
+      font-size: 0.9375rem;
+    }
+
     .fsp--type b {
-      font-size: 1.625rem;
+      font-size: 2.5rem;
     }
   }
 </style>
@@ -210,41 +201,19 @@
       return (media && media.querySelector('media-gallery')) || document.querySelector('media-gallery');
     }
 
-    /* Stacked type sits beside the price; the foil pill on the photo */
-    function target() {
-      if (pill.classList.contains('fsp--type')) {
-        var price = document.querySelector('.product-details product-price');
-        if (price) return price;
-      }
-      return gallery();
-    }
-
-    /* "Shipping" sized so it is exactly as wide as "FREE" */
-    function fit() {
-      var big = pill.querySelector('b');
-      var small = pill.querySelector('small');
-      if (!big || !small) return;
-      small.style.removeProperty('font-size');
-      var bw = big.getBoundingClientRect().width;
-      var sw = small.getBoundingClientRect().width;
-      if (bw && sw) small.style.fontSize = (parseFloat(getComputedStyle(small).fontSize) * bw) / sw + 'px';
-    }
-
     function place() {
       /* A re-render (choosing another size) draws a fresh pill back in the details column and
-         redraws the price or gallery without the one moved there: keep the newest and move it again. */
+         redraws the gallery without the one moved there: keep the newest and move it again. */
       var fresh = document.getElementById(id);
       if (fresh && fresh !== pill) {
         if (pill.isConnected) pill.remove();
         pill = fresh;
       }
-      var t = target();
-      if (t && pill.parentElement !== t) t.appendChild(pill);
-      if (t && t.tagName === 'PRODUCT-PRICE') pill.classList.add('fsp--inprice');
-      /* Revealed either way — without a target it still shows where the
+      var g = gallery();
+      if (g && pill.parentElement !== g) g.appendChild(pill);
+      /* Revealed either way — without a gallery it still shows where the
          merchant put it rather than vanishing. */
       pill.classList.add('fsp--placed');
-      fit();
     }
 
     if (document.readyState === 'loading') {
@@ -254,15 +223,14 @@
     }
 
     window.addEventListener('load', place);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
 
     /* Put it back the moment the product area is redrawn. Mutation observers run before the
-       next paint, so it never disappears for a frame. */
+       next paint, so the pill never disappears for a frame. */
     var area = document.querySelector('.product-information') || document.body;
     new MutationObserver(function () {
-      var t = target();
+      var g = gallery();
       var fresh = document.getElementById(id);
-      if (!pill.isConnected || (t && pill.parentElement !== t) || (fresh && fresh !== pill)) place();
+      if (!pill.isConnected || (g && pill.parentElement !== g) || (fresh && fresh !== pill)) place();
     }).observe(area, { childList: true, subtree: true });
   })();
 </script>
@@ -281,7 +249,7 @@
       "id": "look",
       "label": "Style",
       "options": [
-        { "value": "type", "label": "Stacked type (beside the price)" },
+        { "value": "type", "label": "Stacked type (top right)" },
         { "value": "pill", "label": "Foil pill (top right)" }
       ],
       "default": "type"

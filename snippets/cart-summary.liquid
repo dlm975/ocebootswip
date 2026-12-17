@@ -135,17 +135,25 @@
       form="cart-form"
     >
       {%- comment -%}
-        "Text and coin", as on the product page: the word, then the total and shipping stacked
-        beside it, then the foil coin. A cart that does not qualify never promises free shipping.
+        "Text and coin", as on the product page: the word, then the total with "FREE / Shipping"
+        stacked beside it (or "Shipping at checkout" under it), then the foil coin. A cart that does not qualify never promises free shipping.
       {%- endcomment -%}
       <span class="oce-tc__row">
         <span class="oce-tc__words">Checkout</span>
-        <span class="oce-tc__details">
-          <b>{{ cart.total_price | money_with_currency }}</b>
-          <span class="oce-tc__price">
-            {%- if ship_ok == '1' -%}FREE shipping{%- else -%}Shipping at checkout{%- endif -%}
+        {%- if ship_ok == '1' -%}
+          <span class="cart-tc__total">
+            <b>{{ cart.total_price | money_with_currency }}</b>
+            <span class="cart-tc__free" aria-label="Free shipping">
+              <b aria-hidden="true">FREE</b>
+              <small aria-hidden="true">Shipping</small>
+            </span>
           </span>
-        </span>
+        {%- else -%}
+          <span class="oce-tc__details">
+            <b>{{ cart.total_price | money_with_currency }}</b>
+            <span class="oce-tc__price">Shipping at checkout</span>
+          </span>
+        {%- endif -%}
         <span class="oce-tc__coin oce-disk" aria-hidden="true">
           {%- render 'gicon', name: 'arrow_forward', size: 22 -%}
         </span>
