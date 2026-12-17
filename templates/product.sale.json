@@ -371,7 +371,7 @@
               "type": "delivery-estimate",
               "settings": {
                 "lead": "Get it by:",
-                "zones": "NZ | 2\nAU | 2\nUS MX CA | 3\nGB | 3\nDE AT DK CY MT RO IS BE CZ FI FR IE IT NL NO PL PT ES SE CH AX AL AD AM BY BA BG HR EE FO GE GI GR GL GP GG HU IM JE XK LV LI LT LU YT MD MC ME MK RE SM RS SK SI SJ TR UA VA | 4\nCN HK JP SG KR TW TH | 3\nMY AE KW PH QA RU SA LK IN ID PE EG AZ | 4",
+                "zones": "NZ | 2\nAU | 2\nUS MX CA | 3\nGB | 3\nDE AT DK CY MT RO IS BE CZ FI FR IE IT NL NO PL PT ES SE CH AX AL AD AM BY BA BG HR EE FO GE GI GR GL GP GG HU IM JE XK LV LI LT LU YT MD MC ME MK RE SM RS SK SI SJ TR UA VA | 4\nCN HK JP SG KR TW TH | 3\nMY AE KW PH QA RU SA LK IN ID PE EG AZ IL DZ | 4\nNG | 5",
                 "closed_days": "2026-12-25\n2026-12-28\n2027-01-01\n2027-01-04\n2027-01-25\n2027-02-08\n2027-03-26\n2027-03-29\n2027-04-26\n2027-06-07\n2027-06-25\n2027-10-25",
                 "hide_tag": "",
                 "cutoff_hour": 15
@@ -385,7 +385,7 @@
                 "size_label_text": "Real label",
                 "show_stamp": true,
                 "cutoff_hour": 15,
-                "zones": "NZ | 2\nAU | 2\nUS MX CA | 3\nGB | 3\nDE AT DK CY MT RO IS BE CZ FI FR IE IT NL NO PL PT ES SE CH AX AL AD AM BY BA BG HR EE FO GE GI GR GL GP GG HU IM JE XK LV LI LT LU YT MD MC ME MK RE SM RS SK SI SJ TR UA VA | 4\nCN HK JP SG KR TW TH | 3\nMY AE KW PH QA RU SA LK IN ID PE EG AZ | 4",
+                "zones": "NZ | 2\nAU | 2\nUS MX CA | 3\nGB | 3\nDE AT DK CY MT RO IS BE CZ FI FR IE IT NL NO PL PT ES SE CH AX AL AD AM BY BA BG HR EE FO GE GI GR GL GP GG HU IM JE XK LV LI LT LU YT MD MC ME MK RE SM RS SK SI SJ TR UA VA | 4\nCN HK JP SG KR TW TH | 3\nMY AE KW PH QA RU SA LK IN ID PE EG AZ IL DZ | 4\nNG | 5",
                 "closed_days": "2026-12-25\n2026-12-28\n2027-01-01\n2027-01-04\n2027-01-25\n2027-02-08\n2027-03-26\n2027-03-29\n2027-04-26\n2027-06-07\n2027-06-25\n2027-10-25"
               }
             }

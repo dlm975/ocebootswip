@@ -78,7 +78,7 @@
       this.setAttribute('role', 'note');
       this.setAttribute(
         'aria-label',
-        (lead ? lead.textContent.trim() : 'Arrives') + ' ' + fmt({ weekday: 'long', day: 'numeric', month: 'long' })
+        (lead ? lead.textContent.replace('*', '').trim() : 'Arrives') + ' ' + fmt({ weekday: 'long', day: 'numeric', month: 'long' })
       );
       this.hidden = false;
     }
