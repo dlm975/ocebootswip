@@ -366,6 +366,15 @@
                 "padding-inline-end": 0
               },
               "blocks": {}
+            },
+            "delivery_estimate_001": {
+              "type": "delivery-estimate",
+              "settings": {
+                "lead": "Order now, get it by",
+                "zones": "NZ | 4 | | NZ Post\nAU | 10 | 4 | Australia Post\nUS MX | 6 | | DHL Express\nDE AT DK CY MT RO | 6 | | DHL Express\nGB | 8 | 5 | Royal Mail\nCA | 12 | 5 | Canada Post\nBE CZ FI FR IE IT NL NO PL PT ES SE CH AX AL AD AM BY BA BG HR EE FO GE GI GR GL GP GG HU IM JE XK LV LI LT LU YT MD MC ME MK RE SM RS SK SI SJ TR UA VA | 15 | 6 | tracked post\nIS | 6 | | DHL Express\nCN HK JP SG KR TW TH | 12 | 4 | economy post\nMY AE KW PH QA RU SA LK IN ID PE EG AZ | 12 | 7 | economy post\nNG | 14 | | economy post",
+                "closed_days": "2026-12-25\n2026-12-28\n2027-01-01\n2027-01-04\n2027-01-25\n2027-02-08\n2027-03-26\n2027-03-29\n2027-04-26\n2027-06-07\n2027-06-25\n2027-10-25",
+                "hide_tag": ""
+              }
             }
           },
           "block_order": [
@@ -374,6 +383,7 @@
             "urgency_stock_001",
             "sale_countdown_001",
             "buy_buttons_pKHp9V",
+            "delivery_estimate_001",
             "payment_icons_001",
             "essential_upsell_app_block_zgTHkC",
             "trust_bar_001",
