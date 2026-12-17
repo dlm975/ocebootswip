@@ -5184,7 +5184,7 @@ html.wlq-open {
   margin: 0;
 }
 
-:is(.cart-drawer, .cart-page) .cart-items__details .cart-sbx__size {
+:is(.cart-drawer, .cart-page) .cart-items__details .cart-items__variants .cart-sbx__size {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -5216,7 +5216,7 @@ html.wlq-open {
   white-space: nowrap;
 }
 
-:is(.cart-drawer, .cart-page) .cart-items__details .cart-sbx__cond {
+:is(.cart-drawer, .cart-page) .cart-items__details .cart-items__variants .cart-sbx__cond {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -5246,8 +5246,10 @@ html.wlq-open {
 
 /* The cart is always on a light panel: the product name in ink (the scheme's foreground was white
    on phones) */
-:is(.cart-drawer, .cart-page) .cart-items__title {
-  color: #121212;
+/* (also when hovered: the theme's link hover colour is white at 69%, and sticks after a tap) */
+:is(.cart-drawer, .cart-page) .cart-items__title,
+:is(.cart-drawer, .cart-page) .cart-items__title:hover {
+  color: #121212 !important;
 }
 
 /* Cart "Text and coin" Checkout: the drawer's own button geometry undone */
