@@ -5166,35 +5166,48 @@ html.wlq-open {
   display: inline;
 }
 
-/* Cart line items: the size and condition as on the shoebox label (snippets/cart-products.liquid) */
-.cart-items__variants:has(.cart-sbx) {
+/* Cart line items: the size and condition as on the shoebox label (snippets/cart-products.liquid).
+   Scoped under the drawer / page so they beat the cart's own ".cart-items__details *" sizes. */
+:is(.cart-drawer, .cart-page) .cart-items__variants:has(.cart-sbx) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 14px;
-  margin-top: 4px;
+  margin-top: 6px;
 }
 
-.cart-sbx dd {
+:is(.cart-drawer, .cart-page) .cart-items__variants .cart-sbx {
+  display: block;
+}
+
+:is(.cart-drawer, .cart-page) .cart-items__variants .cart-sbx dd {
   margin: 0;
 }
 
-.cart-sbx__size {
+:is(.cart-drawer, .cart-page) .cart-items__details .cart-sbx__size {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
 }
 
-.cart-sbx__size > b {
+:is(.cart-drawer, .cart-page) .cart-items__details .cart-sbx__size > b,
+:is(.cart-drawer, .cart-page) .cart-items__details .cart-sbx__size > b .sbx-s {
   font-size: 0.9375rem;
   font-weight: 750;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
+  line-height: 1;
   color: #121212;
   white-space: nowrap;
 }
 
-.cart-sbx__with .sbx-s > span {
+:is(.cart-drawer, .cart-page) .cart-items__details .cart-sbx__with,
+:is(.cart-drawer, .cart-page) .cart-items__details .cart-sbx__with .sbx-s {
+  font-size: 0.625rem;
+  line-height: 1.15;
+}
+
+:is(.cart-drawer, .cart-page) .cart-items__details .cart-sbx__with .sbx-s > span {
   display: block;
   font-size: 0.625rem;
   font-weight: 500;
@@ -5203,30 +5216,38 @@ html.wlq-open {
   white-space: nowrap;
 }
 
-.cart-sbx__cond {
+:is(.cart-drawer, .cart-page) .cart-items__details .cart-sbx__cond {
   display: inline-flex;
   align-items: center;
   gap: 7px;
   font-size: 0.75rem;
   font-weight: 600;
+  line-height: 1;
   color: #121212;
   white-space: nowrap;
 }
 
-.cart-sbx__bar {
+:is(.cart-drawer, .cart-page) .cart-items__details .cart-sbx__bar {
   display: flex;
   gap: 2px;
 }
 
-.cart-sbx__bar i {
+:is(.cart-drawer, .cart-page) .cart-items__details .cart-sbx__bar i {
+  display: block;
   width: 11px;
   height: 5px;
   border-radius: 2px;
   background: rgb(18 18 18 / 0.12);
 }
 
-.cart-sbx__bar i.on {
+:is(.cart-drawer, .cart-page) .cart-items__details .cart-sbx__bar i.on {
   background: #c9c6f5 url('oce-holo.webp') 0 0 / 300px 150px;
+}
+
+/* The cart is always on a light panel: the product name in ink (the scheme's foreground was white
+   on phones) */
+:is(.cart-drawer, .cart-page) .cart-items__title {
+  color: #121212;
 }
 
 /* Cart "Text and coin" Checkout: the drawer's own button geometry undone */
