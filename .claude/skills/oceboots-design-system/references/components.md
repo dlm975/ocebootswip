@@ -133,18 +133,22 @@ are handled by `assets/search-spelling.js`. **Search results page** (`sections/s
   **condition bar** (foil steps: New 5, Like New 4, Lightly Worn 3, Moderately 2, Heavily 1), the
   condition in words and, on pre-owned pairs with an actual size label photo
   (`custom.custom_actual_size_label`), "Real label" and a 54x36 thumbnail (opens the photo full
-  size). Top right, overlapping the edge, the **DHL "ARRIVES ON WED 23 DEC" stamp**, a tiny "AVG" in its bottom-right corner (yellow
+  size). Top right, overlapping the edge, the **DHL "ARRIVES ON WED 23 DEC" stamp**, a tiny "*ON AVG" in its bottom-right corner (yellow
   `#FFCC00`, red `#D40511` 3px border, tilted -8deg; date 32px on desktop, 19px on phones; the
   sizes and switch keep clear of it). It drives the product's own variant picker, which stays on
   the page hidden, so price, Add to cart, the floating bar and the URL all follow.
-- **Cart shipping ribbon** (`snippets/cart-shipping-progress.liquid`): one row across the very top of
-  the drawer, above "Cart": "AKL ○────(truck disc) DE  FREE / Wed 23 Dec" on the foil once any boots
+- **Cart shipping ribbon** (`snippets/cart-shipping-progress.liquid`): one row just under the
+  drawer's "Cart" header line: "AKL ○────(truck disc) DE  FREE / Wed 23 Dec" on the foil once any boots
   are in the cart (hairline 1.5px ink, hollow start dot, ink end dot, truck in a 22px ink disc;
   date from `<oce-eta>`, DHL average). Before that it is plain white: dashed grey line, truck waiting
   at AKL, "+ Boots / ships free". Zones, cut-off and closed days in Theme settings → Cart.
-- **Cart add-ons** (`snippets/cart-recommendations.liquid`): one slim scrolling row of white pills
-  (34px round photo, name 12px/650, price 12px muted, 30px foil coin with a plus; an arrow when the
-  product needs a size). No heading box, no arrows.
+- **Cart add-ons** (`snippets/cart-recommendations.liquid`): a scrolling row of tiles, two to a
+  width (photo 1.8:1 cover, name 12px/650 on up to 2 lines, price 12px muted, 30px foil coin with a
+  plus bottom right; an arrow when the product needs a size). No heading box, no arrows.
+- **Cart drawer on phones** is a centred window, not a drawer: 48px from the top, 22px sides,
+  26px radius, soft drop shadow, rises in (0.45s house curve) and fades out (0.2s). Desktop keeps
+  the side drawer. Opening focuses the window itself, so the round close button is ringed only
+  when tabbed to.
 - **Cart drawer / page, in the label's style**: each line's size shows in the visitor's system
   ("US 8", 750) with the other two stacked small and grey beside it, then the five-step condition
   bar and word, all on one line in em of the line so the cart's fit script shrinks it as one.
