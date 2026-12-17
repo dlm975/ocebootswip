@@ -77,9 +77,10 @@
         >
           <script type="text/plain" data-zones>{{ block.settings.zones }}</script>
           <script type="text/plain" data-closed>{{ block.settings.closed_days }}</script>
-          <span data-lead>ARRIVES ON*</span>
+          <span data-lead>ARRIVES ON</span>
           <b><span data-wk></span> <span data-day></span></b>
           <span data-mon></span>
+          <i class="sbx__avg" aria-hidden="true">AVG</i>
         </oce-eta>
       {%- endif -%}
 
@@ -173,9 +174,6 @@
         {%- endif -%}
       </div>
     </div>
-    {%- if block.settings.show_stamp and p.available -%}
-      <p class="sbx__note">*Based on last 250 shipments</p>
-    {%- endif -%}
     {%- comment -%} Inside the label, so it adds no gap to the column {%- endcomment -%}
     {%- if has_size_label -%}
       {%- render 'actual-size-label', image: size_label, dialog_id: size_label_dialog_id, part: 'dialog' -%}
@@ -304,17 +302,24 @@
     display: none;
   }
 
-  /* The stamp's footnote, tiny, under the label on the stamp's side */
-  .sbx__note {
-    margin: 4px 2px -8px 0;
-    font-size: 0.625rem;
-    line-height: 1.2;
-    text-align: right;
-    color: rgb(18 18 18 / 0.45);
+  /* "AVG", tiny, in the stamp's bottom right corner: the date is the average of recent shipments */
+  .sbx__avg {
+    position: absolute;
+    right: 4px;
+    bottom: 3px;
+    font-size: 6px;
+    font-style: normal;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    line-height: 1;
   }
 
-  .sbx:has(.sbx__stamp[hidden]) .sbx__note {
-    display: none;
+  @media screen and (min-width: 750px) {
+    .sbx__avg {
+      right: 6px;
+      bottom: 4px;
+      font-size: 7px;
+    }
   }
 
   /* Desktop: a bigger stamp filling the top right, the size switch to its left, bigger sizes */
