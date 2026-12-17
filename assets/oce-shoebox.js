@@ -172,11 +172,54 @@
         if (option && option.dataset.optionValueId) self.show(option.dataset.optionValueId);
       };
       document.addEventListener('change', this._follow);
+
+      /* The sizes always on one line: refit when the label's width or the size system changes */
+      this._fitW = -1;
+      this._fit = function () {
+        self.fit();
+      };
+      this._ro = new ResizeObserver(function () {
+        if (self.clientWidth !== self._fitW) self.fit();
+      });
+      this._ro.observe(this);
+      document.addEventListener('size-system:change', this._fit);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(this._fit);
     }
 
     disconnectedCallback() {
       document.removeEventListener('click', this._guard, true);
-document.removeEventListener('change', this._follow);
+      document.removeEventListener('change', this._follow);
+      document.removeEventListener('size-system:change', this._fit);
+      if (this._ro) this._ro.disconnect();
+    }
+
+    /* Shrink the size numbers just enough to keep them on one line. Measured at the label's full
+       size, with room kept for the widest UK / EU stack, so choosing a size never refits. */
+    fit() {
+      this._fitW = this.clientWidth;
+      var row = this.querySelector('.sbx__sizes');
+      if (!row || row.hidden) return;
+      var box = row.parentElement;
+      row.style.removeProperty('--sbx-fit');
+      var cs = getComputedStyle(box);
+      var avail = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      var nums = row.querySelectorAll('.sbx__num');
+      if (!nums.length || avail <= 0) return;
+      var first = row.querySelector('.sbx__size');
+      var base = parseFloat(getComputedStyle(first).fontSize);
+      var width = 0;
+      nums.forEach(function (n) {
+        width += n.getBoundingClientRect().width;
+      });
+      var stack = 0;
+      row.querySelectorAll('.sbx__with > span').forEach(function (n) {
+        stack = Math.max(stack, n.scrollWidth);
+      });
+      var gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+      var room = avail - gap * (nums.length - 1) - stack - 4;
+      if (width > room) {
+        row.style.setProperty('--sbx-fit', Math.max(16, Math.floor((base * room) / width)) + 'px');
+      }
     }
 
     syncChosen() {

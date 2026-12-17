@@ -127,29 +127,29 @@
     <button
       type="submit"
       id="checkout"
-      class="cart__checkout-button button"
+      class="cart__checkout-button button oce-tc"
       name="checkout"
       {% if cart == empty %}
         disabled
       {% endif %}
       form="cart-form"
     >
-      {%- liquid
-        comment
-          A cart that does not qualify gets the plain wording — the button
-          must not promise free shipping the order will not get.
-        endcomment
-        if ship_ok == '1'
-          assign checkout_label = settings.cart_checkout_label
-        else
-          assign checkout_label = settings.cart_checkout_label_plain | default: 'CHECKOUT'
-        endif
-      -%}
-      {%- if checkout_label != blank -%}
-        {{ checkout_label }}
-      {%- else -%}
-        {{ 'content.checkout' | t }}
-      {%- endif -%}
+      {%- comment -%}
+        "Text and coin", as on the product page: the word, then the total and shipping stacked
+        beside it, then the foil coin. A cart that does not qualify never promises free shipping.
+      {%- endcomment -%}
+      <span class="oce-tc__row">
+        <span class="oce-tc__words">Checkout</span>
+        <span class="oce-tc__details">
+          <b>{{ cart.total_price | money_with_currency }}</b>
+          <span class="oce-tc__price">
+            {%- if ship_ok == '1' -%}FREE shipping{%- else -%}Shipping at checkout{%- endif -%}
+          </span>
+        </span>
+        <span class="oce-tc__coin oce-disk" aria-hidden="true">
+          {%- render 'gicon', name: 'arrow_forward', size: 22 -%}
+        </span>
+      </span>
     </button>
 
   </div>
