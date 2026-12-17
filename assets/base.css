@@ -5170,14 +5170,20 @@ html.wlq-open {
    Scoped under the drawer / page so they beat the cart's own ".cart-items__details *" sizes. */
 :is(.cart-drawer, .cart-page) .cart-items__variants:has(.cart-sbx) {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 6px 14px;
+  gap: 1.2em;
   margin-top: 6px;
 }
 
 :is(.cart-drawer, .cart-page) .cart-items__variants .cart-sbx {
   display: block;
+}
+
+/* Sizes below in em of the line, so the cart's fit-to-width script (which shrinks the line) scales
+   them all; the cart's own ".cart-items__details *" size is undone inside the line */
+:is(.cart-drawer, .cart-page) .cart-items__details .cart-items__variants:has(.cart-sbx) * {
+  font-size: inherit;
 }
 
 :is(.cart-drawer, .cart-page) .cart-items__variants .cart-sbx dd {
@@ -5187,12 +5193,11 @@ html.wlq-open {
 :is(.cart-drawer, .cart-page) .cart-items__details .cart-items__variants .cart-sbx__size {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 0.6em;
 }
 
-:is(.cart-drawer, .cart-page) .cart-items__details .cart-sbx__size > b,
-:is(.cart-drawer, .cart-page) .cart-items__details .cart-sbx__size > b .sbx-s {
-  font-size: 0.9375rem;
+:is(.cart-drawer, .cart-page) .cart-items__details .cart-items__variants .cart-sbx__size > b {
+  font-size: 1.5em;
   font-weight: 750;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
@@ -5201,15 +5206,15 @@ html.wlq-open {
   white-space: nowrap;
 }
 
-:is(.cart-drawer, .cart-page) .cart-items__details .cart-sbx__with,
-:is(.cart-drawer, .cart-page) .cart-items__details .cart-sbx__with .sbx-s {
-  font-size: 0.625rem;
+:is(.cart-drawer, .cart-page) .cart-items__details .cart-items__variants .cart-sbx__with,
+:is(.cart-drawer, .cart-page) .cart-items__details .cart-items__variants .cart-sbx__with .sbx-s {
+  font-size: 1em;
   line-height: 1.15;
 }
 
-:is(.cart-drawer, .cart-page) .cart-items__details .cart-sbx__with .sbx-s > span {
+:is(.cart-drawer, .cart-page) .cart-items__details .cart-items__variants .cart-sbx__with .sbx-s > span {
   display: block;
-  font-size: 0.625rem;
+  font-size: 1em;
   font-weight: 500;
   line-height: 1.15;
   color: rgb(18 18 18 / 0.5);
@@ -5219,28 +5224,28 @@ html.wlq-open {
 :is(.cart-drawer, .cart-page) .cart-items__details .cart-items__variants .cart-sbx__cond {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  font-size: 0.75rem;
+  gap: 0.6em;
+  font-size: 1.2em;
   font-weight: 600;
   line-height: 1;
   color: #121212;
   white-space: nowrap;
 }
 
-:is(.cart-drawer, .cart-page) .cart-items__details .cart-sbx__bar {
+:is(.cart-drawer, .cart-page) .cart-items__details .cart-items__variants .cart-sbx__bar {
   display: flex;
-  gap: 2px;
+  gap: 0.2em;
 }
 
-:is(.cart-drawer, .cart-page) .cart-items__details .cart-sbx__bar i {
+:is(.cart-drawer, .cart-page) .cart-items__details .cart-items__variants .cart-sbx__bar i {
   display: block;
-  width: 11px;
-  height: 5px;
+  width: 0.85em;
+  height: 0.4em;
   border-radius: 2px;
   background: rgb(18 18 18 / 0.12);
 }
 
-:is(.cart-drawer, .cart-page) .cart-items__details .cart-sbx__bar i.on {
+:is(.cart-drawer, .cart-page) .cart-items__details .cart-items__variants .cart-sbx__bar i.on {
   background: #c9c6f5 url('oce-holo.webp') 0 0 / 300px 150px;
 }
 
