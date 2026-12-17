@@ -315,6 +315,15 @@
               "type": "shopify://apps/essential-upsell/blocks/app-block/50627fd9-24fd-4250-8614-accc12826d80",
               "disabled": true,
               "settings": {}
+            },
+            "delivery_estimate_001": {
+              "type": "delivery-estimate",
+              "settings": {
+                "lead": "Order now, get it by",
+                "zones": "NZ | 4 | | NZ Post\nAU | 10 | 4 | Australia Post\nUS MX | 6 | | DHL Express\nDE AT DK CY MT RO | 6 | | DHL Express\nGB | 8 | 5 | Royal Mail\nCA | 12 | 5 | Canada Post\nBE CZ FI FR IE IT NL NO PL PT ES SE CH AX AL AD AM BY BA BG HR EE FO GE GI GR GL GP GG HU IM JE XK LV LI LT LU YT MD MC ME MK RE SM RS SK SI SJ TR UA VA | 15 | 6 | tracked post\nIS | 6 | | DHL Express\nCN HK JP SG KR TW TH | 12 | 4 | economy post\nMY AE KW PH QA RU SA LK IN ID PE EG AZ | 12 | 7 | economy post\nNG | 14 | | economy post",
+                "closed_days": "2026-12-25\n2026-12-28\n2027-01-01\n2027-01-04\n2027-01-25\n2027-02-08\n2027-03-26\n2027-03-29\n2027-04-26\n2027-06-07\n2027-06-25\n2027-10-25",
+                "hide_tag": ""
+              }
             }
           },
           "block_order": [
@@ -323,6 +332,7 @@
             "variant_picker_KALzja",
             "urgency_stock_001",
             "buy_buttons_pKHp9V",
+            "delivery_estimate_001",
             "payment_icons_001",
             "addon_offer_001",
             "essential_upsell_app_block_zgTHkC"
@@ -681,7 +691,7 @@
         "image_position": "left",
         "eyebrow": "About us",
         "heading": "Built for the boot obsessed",
-        "body": "<p>We have spent 20+ years around football boots \u2014 chasing releases, hunting down retros and knowing a fake on sight. Every pair we list is checked by hand before it ships.</p>",
+        "body": "<p>We have spent 20+ years around football boots — chasing releases, hunting down retros and knowing a fake on sight. Every pair we list is checked by hand before it ships.</p>",
         "button_label": "",
         "button_link": "",
         "tile_background": "#f1f5f9",
