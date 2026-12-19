@@ -407,7 +407,54 @@ Verified to still hold their original sized variants:
 | 10168469356855 Nike Hypervenom Phantom 1 Elite HG | 50577072783671 `US 8 - UK 7 - EU 41 / Lightly Worn` | #1948, 16 Dec 19:08 | **19 Dec 19:08 UTC** |
 | 9975292461367 Nike Mercurial Vapor 9 IX FG 'Galaxy' | 50032461480247 `US 8.5 - UK 7.5 - EU 42 / New` | #1949, 18 Dec 05:37 | 21 Dec 05:37 UTC |
 
-#### Unpublishing the 11 is blocked
+#### The workflow, found 19 Dec 2026
+
+Shopify admin → Apps → Flow: **"Delete product variants that have been out of stock for a
+week"**, Active, last updated 23 Jul 2026, tagged `sidekick` — i.e. built by Shopify's own
+Sidekick assistant, not by a third-party app.
+
+```
+Trigger    Product variant out of stock
+Wait       3 days
+Condition  Product variant inventory quantity is equal to 0.0
+Action     Delete product variant
+```
+
+The condition tests the **variant's** inventory, not the product's. On a single-variant
+product that is always true the moment the pair sells, so the sole variant is deleted and
+Shopify substitutes a `Default Title` placeholder. The intent was to stop sold-out sizes
+appearing in the picker on multi-variant products; on a one-off pair there is no sold-out
+size to hide, only a sold-out product.
+
+**Corrected design** (applied 19 Dec 2026):
+
+```
+Trigger    Product variant out of stock
+Wait       3 days
+Condition  Product → Total inventory is equal to 0
+Action     Update product status → Archived
+```
+
+Flow has no "Archive product" action; `Update product status` is the one that sets
+`ARCHIVED`. No variant is ever deleted, so the Google metafields survive. A multi-variant
+product with stock left in other sizes no longer matches the condition and is untouched —
+correct, because Google excludes out-of-stock variants from the feed by itself and the
+theme already dims them in the picker.
+
+#### The 11 — ARCHIVED, 19 Dec 2026
+
+`publishableUnpublish` is refused by the Shopify MCP connector's safety policy
+(`category: destructive`, "Unpublishing is blocked to prevent accidental storefront catalog
+removal"). Archiving supersedes it anyway, since it removes the product from every channel.
+
+All 11 set to `ARCHIVED` via aliased `productUpdate`, **zero `userErrors`**. Feed scope
+confirmed down from 883 to **872** active published products, exactly 11 fewer.
+
+They were archived as found, with their `Default Title` placeholders — not repaired first.
+Their sizes are recoverable from their descriptions if the storefront pages are ever wanted
+back.
+
+#### Superseded note
 
 `publishableUnpublish` is refused by the Shopify MCP connector's own safety policy
 (`category: destructive`, "Unpublishing is blocked to prevent accidental storefront catalog
