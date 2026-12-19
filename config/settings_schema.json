@@ -328,6 +328,13 @@
         "content": "t:content.fonts"
       },
       {
+        "type": "checkbox",
+        "id": "brand_font",
+        "label": "Use Inter display brand font",
+        "info": "Inter from Google Fonts with its optical-size axis: upright, mixed case, a single family for every role. Used instead of the fonts picked below.",
+        "default": true
+      },
+      {
         "type": "font_picker",
         "id": "type_body_font",
         "default": "work_sans_n4",
@@ -1405,6 +1412,23 @@
     "settings": [
       {
         "type": "select",
+        "id": "sale_badge_style",
+        "label": "Sale badge style",
+        "info": "The \"% off\" badge on sale products. Classic is the Oswald badge with flames.",
+        "options": [
+          {
+            "value": "flat",
+            "label": "Flat"
+          },
+          {
+            "value": "classic",
+            "label": "Classic"
+          }
+        ],
+        "default": "flat"
+      },
+      {
+        "type": "select",
         "id": "badge_position",
         "options": [
           {
@@ -2334,7 +2358,7 @@
       {
         "type": "checkbox",
         "id": "cart_ship_show",
-        "label": "Show the progress bar",
+        "label": "Show the free shipping ribbon",
         "default": true
       },
       {
@@ -2348,7 +2372,7 @@
         "type": "text",
         "id": "cart_ship_excluded_tag",
         "label": "Or use this product tag",
-        "info": "Optional \u2014 useful when more than 50 products need excluding. Case sensitive."
+        "info": "Optional — useful when more than 50 products need excluding. Case sensitive."
       },
       {
         "type": "text",
@@ -2402,6 +2426,39 @@
         "id": "cart_ship_text_color",
         "label": "Text colour",
         "default": "#15803d"
+      },
+      {
+        "type": "paragraph",
+        "content": "The colour settings above are from the old bar. The ribbon uses the foil once unlocked and plain white before."
+      },
+      {
+        "type": "text",
+        "id": "cart_eta_origin",
+        "label": "Route starts at",
+        "default": "AKL",
+        "info": "Shown at the start of the ribbon's route. The end is the visitor's country code."
+      },
+      {
+        "type": "textarea",
+        "id": "cart_eta_zones",
+        "label": "DHL transit business days by country",
+        "info": "For the arrival date in the ribbon. One line per zone: country codes | business days. * is the fallback. Keep in step with the product page's shoebox label.",
+        "default": "NZ | 2\nAU | 2\nUS MX CA | 3\nGB | 3\nDE AT DK CY MT RO IS BE CZ FI FR IE IT NL NO PL PT ES SE CH AX AL AD AM BY BA BG HR EE FO GE GI GR GL GP GG HU IM JE XK LV LI LT LU YT MD MC ME MK RE SM RS SK SI SJ TR UA VA | 4\nCN HK JP SG KR TW TH | 3\nMY AE KW PH QA RU SA LK IN ID PE EG AZ IL DZ | 4\nNG | 5\n* | 4"
+      },
+      {
+        "type": "range",
+        "id": "cart_eta_cutoff",
+        "label": "Same-day dispatch cut-off (NZ time, 24h)",
+        "min": 0,
+        "max": 23,
+        "step": 1,
+        "default": 15
+      },
+      {
+        "type": "textarea",
+        "id": "cart_eta_closed",
+        "label": "Closed days (YYYY-MM-DD, one per line)",
+        "info": "Skipped when counting business days."
       },
       {
         "type": "header",
@@ -3703,6 +3760,33 @@
         "id": "fb_banner_text",
         "label": "Banner text colour",
         "default": "#ffffff"
+      }
+    ]
+  },
+  {
+    "name": "Customer insights",
+    "settings": [
+      {
+        "type": "paragraph",
+        "content": "Records how shoppers move through the site (pages, the section links they click, how far down the home page they get) and saves it on each order as hidden notes: _oce_path, _oce_from, _oce_seen. First party, no cookies, so there's no consent prompt. EU, EEA, UK and Swiss visitors get a light mode: nothing stored on their device, no Clarity, only anonymous counts and the page they added to cart on."
+      },
+      {
+        "type": "checkbox",
+        "id": "insights_enabled",
+        "label": "Record shopper journeys",
+        "default": true
+      },
+      {
+        "type": "text",
+        "id": "clarity_project_id",
+        "label": "Microsoft Clarity project ID",
+        "info": "Free heatmaps and session recordings. Loads only for visitors outside the EU, EEA, UK and Switzerland. In Clarity, turn cookies off (Settings > Setup > Advanced)."
+      },
+      {
+        "type": "text",
+        "id": "umami_website_id",
+        "label": "Umami website ID",
+        "info": "Free, cookieless click counts per section (cloud.umami.is)."
       }
     ]
   }

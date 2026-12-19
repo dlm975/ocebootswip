@@ -33,6 +33,8 @@
     ref="dialog"
     class="cart-drawer__dialog dialog-modal dialog-drawer color-{{ settings.drawer_color_scheme }}{% if cart.empty? %} cart-drawer--empty{%endif%}"
     scroll-lock
+    autofocus
+    tabindex="-1"
   >
     <div class="cart-drawer__inner">
       <cart-items-component
@@ -87,6 +89,8 @@
             </button>
           </div>
 
+          {% render 'cart-shipping-progress' %}
+
           <div
             class="cart-drawer__content motion-reduce"
             aria-label="{{ 'accessibility.cart' | t }}"
@@ -95,7 +99,7 @@
             <scroll-hint
               class="cart-drawer__items"
             >
-              {% render 'cart-products' %}
+              {% render 'cart-products', in_drawer: true %}
             </scroll-hint>
 
             <div
@@ -151,6 +155,22 @@
     overflow: hidden;
   }
 
+  /* Opening focuses the dialog itself (autofocus), not the close button, so nothing is ringed
+     on open; the window needs no ring of its own. */
+  .cart-drawer__dialog:focus {
+    outline: none;
+  }
+
+  /* Close: a round target, and a round ring when reached by keyboard */
+  .cart-drawer .cart-drawer__close-button {
+    border-radius: 50%;
+  }
+
+  .cart-drawer .cart-drawer__close-button:focus-visible {
+    outline: 2px solid #121212;
+    outline-offset: -4px;
+  }
+
   .cart-drawer__inner {
     height: 100%;
     overflow: hidden;
@@ -160,6 +180,26 @@
     height: calc(100% - var(--header-height));
     display: flex;
     flex-direction: column;
+  }
+
+  /* The shipping ribbon sits under the header, so the content takes whatever height is left
+     rather than a fixed "all but the header". */
+  .cart-items-component:has(> .cart-route) > .cart-drawer__content {
+    height: auto;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  /* Full width across the top, its contents in line with the header's */
+  .cart-items-component > .cart-route {
+    flex: none;
+    padding: var(--cart-drawer-padding);
+    padding-block: 9px;
+
+    @media screen and (min-width: 750px) {
+      padding: var(--cart-drawer-padding-desktop);
+      padding-block: 9px;
+    }
   }
 
   .cart-drawer__summary {

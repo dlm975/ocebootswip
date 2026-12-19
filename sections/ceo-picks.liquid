@@ -1,0 +1,472 @@
+{%- comment -%}
+  CEO's Picks on the home page: boots and gear chosen by hand (the "Picks" product list in the
+  editor), under a heading that rearranges itself as it scrolls up the screen. It starts as
+  "OCE'S Picks" and the letters swap places into "CEO'S Picks". The move follows the scroll (back as well as forward),
+  so the shopper sees it happen. It goes in phases so the letters never run through each other: the
+  O hops up clear first, the C and E slide left under it, then the O drops into place. With reduced motion the word changes with a quick fade instead.
+
+  OCE'S / CEO'S is set in the logo's own letters: O, C, E and S are vector paths traced from the
+  OCEBOOTS wordmark (shop logo OCE.png); the apostrophe is drawn to match, on the logo's slant.
+
+  Lines: one a row on phones (1 x 4), two a row on desktop (2 x 2): photo, name and price between
+  hairlines. A sale is shown as on the product page (.pdp-sale): "was …" over the price and the
+  big red "30% off" beside them.
+  A tap opens the mini product page (snippets/quickview-dialog.liquid); a new-tab click still goes
+  to the product page.
+{%- endcomment -%}
+
+{%- assign picks = section.settings.products -%}
+
+{%- if picks.size > 0 or request.design_mode -%}
+  <div
+    class="section section--page-width ceo"
+    style="--ceo-pad-top: {{ section.settings.padding_top }}px; --ceo-pad-bottom: {{ section.settings.padding_bottom }}px;"
+    data-ceo
+  >
+    <div class="ceo__head">
+      <h2 class="ceo__heading" aria-label="CEO'S Picks">
+        <span class="ceo__word" aria-hidden="true" data-ceo-word>
+          <span class="ceo__letter" data-ceo-letter="o"><svg class="ceo__glyph" viewBox="0 0 259 412" style="width: 0.4778em" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M 132.7 1.1 C 77.9 5.6, 45.4 30.3, 28.1 80.4 C 20.2 103.1, 20 105, 8.8 210 C -1.9 311.1, -2.2 328.5, 6.5 353.9 C 20 393.7, 51 411.3, 107.5 411.4 C 174.6 411.4, 212.2 386.6, 231.6 329.6 C 239.2 307.3, 239.5 305.4, 250.1 204.5 C 261.3 97.6, 261.4 82.7, 251.5 55.1 C 236.7 14.2, 196.4 -4.2, 132.7 1.1 M 132.3 63.9 C 122.4 67.3, 117.1 73.7, 112.7 87.5 C 110 96, 109.3 101.6, 98.9 201 C 85.8 325.7, 85.6 332.4, 93.7 342.1 C 104.2 354.5, 130.6 352.1, 140.2 337.9 C 147.4 327.2, 149 319.2, 154.5 266.2 C 173.5 84.2, 173.4 85.3, 168.4 75.2 C 162.7 63.6, 147.1 58.8, 132.3 63.9"/></svg></span>
+          <span class="ceo__letter" data-ceo-letter="c"><svg class="ceo__glyph" viewBox="0 0 253 412" style="width: 0.4667em" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M 137 0.7 C 83.6 3.8, 50.4 25.8, 31.2 71 C 21.2 94.5, 18.9 107.5, 8.8 202 L 0.6 278.5 0.6 307.5 C 0.6 334.3, 0.8 337.1, 2.8 344.4 C 15.8 391.2, 47.4 411.5, 107 411.3 C 180.8 411.2, 219.4 378.4, 232 305.5 C 232.9 300.1, 237 262.4, 237 259.3 C 237 258.3, 228.6 258, 194.5 258 C 159.2 258, 152 258.2, 152 259.4 C 152 262.8, 146.9 309.2, 145.9 314.5 C 141.6 338.7, 133.2 348.5, 116 349.8 C 97.5 351.1, 89.8 344.3, 86.9 324 C 85.5 314.2, 84.3 326.4, 103.6 143.2 C 110.1 80.6, 113 71.9, 130 64.2 C 136 61.5, 151.4 61.9, 157.4 65 C 169.1 70.9, 170.9 81.8, 166.6 122 C 165.2 135.4, 164 147.5, 164 148.7 L 164 151 206.3 151 L 248.7 151 251 127 C 256.3 71.7, 251.2 47.1, 230.1 26 C 214.8 10.6, 196.4 3.5, 165.5 1 C 153.2 0, 149.1 -0, 137 0.7"/></svg></span>
+          <span class="ceo__letter" data-ceo-letter="e"><svg class="ceo__glyph" viewBox="0 0 220 412" style="width: 0.4058em" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M 41.5 8.2 C 41 10.5, -0 402.5, -0 404.8 C -0 405.7, 18.6 406, 89.5 406 L 179 406 179.4 403.8 C 180.1 400.7, 185 353, 185 349.7 L 185 347 139 347 C 113.7 347, 93 346.7, 93 346.2 C 93 345.8, 95.7 319.7, 99 288.1 C 102.3 256.6, 105 229.9, 105 228.9 C 105 227.1, 106.5 227, 140 227 C 167.2 227, 175.2 226.7, 175.5 225.8 C 175.7 225.1, 177.1 213, 178.5 199 C 179.9 185, 181.3 171.8, 181.6 169.8 L 182.2 166 147.1 166 C 127.8 166, 112 165.8, 112 165.7 C 112 165.5, 114.2 143.6, 117 117 C 119.8 90.4, 122 68.1, 122 67.3 C 122 66.2, 130.2 66, 167.4 66 C 198 66, 213.1 65.7, 213.5 65 C 214.1 64, 219.9 13.2, 220 8.2 L 220 6 131 6 L 42 6 41.5 8.2"/></svg></span>
+          <span class="ceo__tail"><svg class="ceo__glyph ceo__glyph--quote" viewBox="0 0 92 412" style="width: 0.1697em" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M23.7 6H85.7L48 140H10Z"/></svg><svg class="ceo__glyph ceo__glyph--s" viewBox="0 0 231 412" style="width: 0.4261em" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M 129.3 1.1 C 59.3 6.5, 17.8 53.9, 20.3 125.8 C 21 148.1, 25 160.4, 37.6 179.7 C 43.4 188.6, 51.3 196.8, 93.8 238.5 C 126.3 270.3, 132.8 282.7, 131.8 310.2 C 130.8 334.5, 122.6 345.4, 105 345.4 C 90.9 345.4, 83.2 338.4, 78.3 320.9 C 76.9 315.7, 76.5 310.7, 76.5 294 L 76.5 273.5 53.5 277.1 C 40.9 279.1, 23.9 281.7, 15.9 282.9 L 1.3 285.2 0.7 294.4 C 0.4 299.4, 0.5 309.8, 1 317.5 C 4.8 378.6, 31.1 406.3, 89.7 411.1 C 154.3 416.3, 205.2 379.5, 216 319.8 C 221.4 289.7, 216.8 260.1, 202.9 235.5 C 192.5 217.3, 187 210.8, 152 176 C 110.8 135, 107.6 130.6, 105.1 110.2 C 101.4 81, 121.8 56.8, 142.8 65.5 C 153.4 70, 155.5 76.3, 155.3 103 L 155.2 123.6 191.8 118.8 C 212 116.1, 229.1 113.7, 229.9 113.5 C 230.9 113.1, 231.1 109.1, 230.8 92.2 C 230.4 72.8, 230.1 70.7, 227.1 59.6 C 217.4 23.2, 195.5 5, 156.5 1.1 C 144.7 -0.1, 144.4 -0.1, 129.3 1.1"/></svg></span>
+        </span>
+        <span class="ceo__picks" aria-hidden="true">Picks</span>
+      </h2>
+      {%- if section.settings.subheading != blank -%}
+        <p class="ceo__sub">{{ section.settings.subheading | escape }}</p>
+      {%- endif -%}
+    </div>
+
+    {%- if picks.size > 0 -%}
+      <ul class="ceo__grid" role="list">
+        {%- for product in picks -%}
+          {%- liquid
+            assign v = product.selected_or_first_available_variant
+            assign off = 0
+            if v.compare_at_price > v.price
+              assign off = v.compare_at_price | minus: v.price | times: 100.0 | divided_by: v.compare_at_price | divided_by: 5.0 | ceil | times: 5
+            endif
+          -%}
+          <li class="ceo__item">
+            <a class="ceo__card{% if off > 0 %} ceo__card--sale{% endif %}" href="{{ product.url }}" data-wlq-open="{{ product.handle }}">
+              <span class="ceo__media">
+                {%- if product.featured_image -%}
+                  {{
+                    product.featured_image
+                    | image_url: width: 400
+                    | image_tag:
+                      widths: '200, 300, 400',
+                      sizes: '(min-width: 990px) 150px, 112px',
+                      loading: 'lazy',
+                      class: 'ceo__image',
+                      alt: product.featured_image.alt
+                  }}
+                {%- endif -%}
+              </span>
+              <span class="ceo__text">
+                <span class="ceo__name">{{ product.title | replace: 'adidas', 'Adidas' | escape }}</span>
+                {%- if product.available == false -%}
+                  <span class="ceo__price ceo__sold">Sold out</span>
+                {%- elsif off > 0 -%}
+                  {%- comment -%} As on the product page: "was …" over the price, the red % off beside them {%- endcomment -%}
+                  <span class="ceo__price pdp-sale">
+                    <span class="pdp-sale__was">
+                      <span class="visually-hidden">Regular price&nbsp;</span>
+                      <span aria-hidden="true">was </span>{% render 'was-price', cents: v.compare_at_price, with_currency: settings.currency_code_enabled_product_cards %}
+                    </span>
+                    <span class="pdp-sale__now">
+                      <span class="visually-hidden">Sale price&nbsp;</span>
+                      {{- v.price | money_with_currency -}}
+                    </span>
+                    <span class="pdp-sale__off">{{ off }}% off</span>
+                  </span>
+                {%- else -%}
+                  <span class="ceo__price">{{ v.price | money_with_currency }}</span>
+                {%- endif -%}
+              </span>
+              {%- render 'gicon', name: 'chevron_right', class: 'ceo__go', size: 20 -%}
+            </a>
+          </li>
+        {%- endfor -%}
+      </ul>
+      {%- render 'quickview-dialog' -%}
+    {%- else -%}
+      <p class="ceo__empty">Choose products for CEO's Picks in this section's settings.</p>
+    {%- endif -%}
+  </div>
+
+  <script type="module">
+    document.querySelectorAll('[data-ceo]:not([data-wired])').forEach((root) => {
+      root.dataset.wired = '1';
+      const word = root.querySelector('[data-ceo-word]');
+      const o = root.querySelector('[data-ceo-letter="o"]');
+      const c = root.querySelector('[data-ceo-letter="c"]');
+      const e = root.querySelector('[data-ceo-letter="e"]');
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+      let widths = null;
+      let frame = 0;
+      let last = -1;
+
+      // Letter widths in the starting order (O C E); each letter's move is worked out from them
+      const measure = () => {
+        // Each letter's advance (its width and the tight logo spacing after it)
+        const advance = (el) => el.getBoundingClientRect().width + parseFloat(getComputedStyle(o).marginRight);
+        widths = { o: advance(o), c: advance(c), e: advance(e) };
+        last = -1;
+      };
+
+      // Eased in and out, so the letters set off and settle gently as the page moves
+      const ease = (t) => t * t * (3 - 2 * t);
+
+      // 0 while the heading is low on the screen, 1 once it's two fifths of the way up
+      const progress = () => {
+        const rect = word.getBoundingClientRect();
+        const vh = window.innerHeight;
+        const start = vh * 0.88;
+        const end = vh * 0.42;
+        return Math.min(1, Math.max(0, (start - rect.top) / (start - end)));
+      };
+
+      const paint = () => {
+        frame = 0;
+        if (!widths) measure();
+        if (reduced.matches) {
+          const done = progress() >= 0.5;
+          if (root.classList.contains('is-ceo') !== done) {
+            word.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 220, easing: 'linear' });
+            root.classList.toggle('is-ceo', done);
+          }
+          o.style.transform = c.style.transform = e.style.transform = '';
+          return;
+        }
+        const t = progress();
+        if (Math.abs(t - last) < 0.0005) return;
+        last = t;
+        const em = parseFloat(getComputedStyle(word).fontSize);
+        // In phases, so no letter ever runs through another: the O hops up clear of the others,
+        // the C and E slide left underneath it, then the O comes down at the end
+        const phase = (from, to) => ease(Math.min(1, Math.max(0, (t - from) / (to - from))));
+        const lift = phase(0, 0.3) * (1 - phase(0.7, 1));
+        const travel = phase(0.15, 0.85);
+        const slide = phase(0.3, 0.7);
+        o.style.transform = `translate(${(widths.c + widths.e) * travel}px, ${-0.86 * em * lift}px) scale(${1 - 0.1 * lift})`;
+        c.style.transform = e.style.transform = `translateX(${-widths.o * slide}px)`;
+        const p = t;
+        root.classList.toggle('is-ceo', p > 0.5);
+      };
+
+      const queue = () => {
+        if (!frame) frame = requestAnimationFrame(paint);
+      };
+
+      // Only follow the scroll while the heading is near the screen
+      let watching = false;
+      new IntersectionObserver(
+        ([entry]) => {
+          if (entry.isIntersecting && !watching) {
+            watching = true;
+            window.addEventListener('scroll', queue, { passive: true });
+            queue();
+          } else if (!entry.isIntersecting && watching) {
+            watching = false;
+            window.removeEventListener('scroll', queue);
+            queue();
+          }
+        },
+        { rootMargin: '25% 0px 25% 0px' }
+      ).observe(word);
+
+      window.addEventListener('resize', () => {
+        o.style.transform = c.style.transform = e.style.transform = '';
+        measure();
+        queue();
+      });
+      reduced.addEventListener?.('change', () => {
+        last = -1;
+        queue();
+      });
+      document.fonts?.ready.then(() => {
+        o.style.transform = c.style.transform = e.style.transform = '';
+        measure();
+        queue();
+      });
+      queue();
+    });
+  </script>
+{%- endif -%}
+
+{% stylesheet %}
+  .ceo {
+    padding-top: var(--ceo-pad-top, 32px);
+    padding-bottom: var(--ceo-pad-bottom, 32px);
+  }
+
+  .ceo__head {
+    display: grid;
+    gap: 8px;
+    margin-bottom: clamp(16px, 2.5vw, 26px);
+  }
+
+  .ceo__heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.24em;
+    margin: 0;
+    font-family: var(--font-heading--family);
+    font-size: clamp(2.5rem, 9vw, 4.5rem);
+    font-weight: 800;
+    font-variation-settings: 'opsz' 32;
+    letter-spacing: -0.04em;
+    line-height: 0.95;
+  }
+
+  /* The moving word: each letter is its own box so it can travel; the room above is where the O hops */
+  .ceo__word {
+    display: inline-flex;
+    align-items: baseline;
+    padding-top: 0.9em;
+    margin-top: -0.9em;
+  }
+
+  .ceo__letter {
+    display: inline-block;
+    transform-origin: 50% 70%;
+    will-change: transform;
+  }
+
+  /* O, C and E in the logo's own letters: traced from the OCEBOOTS wordmark (shop logo OCE.png),
+     sized so the E stands as tall as the capitals beside it, set as tight as in the logo */
+  .ceo__letter {
+    margin-right: -0.026em;
+  }
+
+  .ceo__glyph {
+    display: block;
+    height: 0.76em;
+    margin-bottom: -0.008em;
+    fill: currentColor;
+    overflow: visible;
+  }
+
+  .ceo__letter[data-ceo-letter='e'] {
+    margin-right: 0.01em;
+  }
+
+  /* 'S in the logo's letters too: the S traced from the wordmark, the apostrophe drawn on its slant */
+  .ceo__tail {
+    display: inline-flex;
+    align-items: flex-end;
+  }
+
+  .ceo__glyph--quote {
+    margin-right: -0.012em;
+  }
+
+  /* The O is the one that moves furthest: it rides on top */
+  .ceo__letter[data-ceo-letter='o'] {
+    position: relative;
+    z-index: 1;
+  }
+
+  .ceo__sub {
+    max-width: 46ch;
+    margin: 0;
+    color: rgb(18 18 18 / 0.6);
+    font-size: 0.9375rem;
+    line-height: 1.45;
+  }
+
+  /* Reduced motion: no travelling; the word is simply set in its new order */
+  @media (prefers-reduced-motion: reduce) {
+    .ceo__letter {
+      will-change: auto;
+    }
+
+    .ceo.is-ceo .ceo__letter[data-ceo-letter='o'] {
+      order: 3;
+    }
+
+    .ceo.is-ceo .ceo__tail {
+      order: 4;
+    }
+  }
+
+  /* Lines: one a row on phones (1 x 4), two a row on desktop (2 x 2), each a photo with its name
+     and price beside it, between hairlines */
+  .ceo__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-bottom: 1px solid rgb(18 18 18 / 0.08);
+  }
+
+  @media screen and (min-width: 990px) {
+    .ceo__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 40px;
+    }
+  }
+
+  .ceo__item {
+    border-top: 1px solid rgb(18 18 18 / 0.08);
+  }
+
+  .ceo__card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 0;
+    color: #121212;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .ceo__media {
+    position: relative;
+    flex: none;
+    display: block;
+    width: 112px;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: var(--brand-radius-sm, 10px);
+    background: #ffffff;
+    box-shadow: inset 0 0 0 1px rgb(18 18 18 / 0.06);
+  }
+
+  @media screen and (min-width: 990px) {
+    .ceo__card {
+      gap: 20px;
+      padding: 18px 0;
+    }
+
+    .ceo__media {
+      width: 150px;
+    }
+  }
+
+  .ceo__image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transition: transform 0.55s cubic-bezier(0.3, 0.7, 0.3, 1);
+  }
+
+  .ceo__text {
+    display: grid;
+    flex: 1;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .ceo__name {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    line-height: 1.25;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  .ceo__price {
+    font-size: 0.9375rem;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The product page's sale grid (assets/base.css .pdp-sale), sized for a line */
+  .ceo .pdp-sale {
+    column-gap: 12px;
+  }
+
+  .ceo .pdp-sale__was {
+    font-size: 0.75rem;
+  }
+
+  .ceo .pdp-sale__off {
+    font-size: clamp(26px, 7.4vw, 32px);
+  }
+
+  .ceo__sold {
+    color: rgb(18 18 18 / 0.5);
+  }
+
+  .ceo__go {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    fill: currentColor;
+    color: rgb(18 18 18 / 0.35);
+    transition: transform 0.25s cubic-bezier(0.3, 0.7, 0.3, 1), color 0.18s ease;
+  }
+
+  .ceo__empty {
+    margin: 0;
+    padding: 28px;
+    border-radius: var(--brand-radius-md, 14px);
+    background: var(--brand-mist, #f1f5f9);
+    color: rgb(18 18 18 / 0.6);
+    text-align: center;
+  }
+
+  @media (hover: hover) {
+    .ceo__card:hover .ceo__image {
+      transform: scale(1.05);
+    }
+
+    .ceo__card:hover .ceo__go {
+      color: #121212;
+      transform: translateX(3px);
+    }
+  }
+
+  .ceo__card:focus-visible {
+    outline: 2px solid #121212;
+    outline-offset: 4px;
+    border-radius: var(--brand-radius-md, 14px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ceo__image,
+    .ceo__go {
+      transition: none;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "CEO's Picks",
+  "tag": "section",
+  "class": "ceo-section",
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "The heading reads OCE'S Picks and rearranges itself into CEO'S Picks as it scrolls up the screen."
+    },
+    {
+      "type": "text",
+      "id": "subheading",
+      "label": "Line under the heading",
+      "default": "Hand-picked by our CEO. The pairs worth grabbing right now."
+    },
+    {
+      "type": "product_list",
+      "id": "products",
+      "label": "Picks",
+      "limit": 12,
+      "info": "One a line on phones, two a line on desktop. A product on sale shows its was price and % off, as on the product page."
+    },
+    { "type": "range", "id": "padding_top", "label": "Top padding", "min": 0, "max": 100, "step": 4, "unit": "px", "default": 32 },
+    { "type": "range", "id": "padding_bottom", "label": "Bottom padding", "min": 0, "max": 100, "step": 4, "unit": "px", "default": 32 }
+  ],
+  "presets": [{ "name": "CEO's Picks" }]
+}
+{% endschema %}

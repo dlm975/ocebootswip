@@ -27,7 +27,7 @@
     name="add"
     ref="addToCartButton"
     on:click="/handleClick"
-    class="button {{ class }}"
+    class="button {{ class }}{% if class contains 'atc-tc' %} oce-tc{% endif %}"
     {% unless can_add_to_cart %}
       disabled
     {% endunless %}
@@ -43,6 +43,33 @@
       <span class="add-to-cart-text__content{% if icon_only_on_mobile %} is-visually-hidden-mobile{% endif %}">
         {{- add_to_cart_text | default: default_add_to_cart_text -}}
       </span>
+      {%- if class contains 'atc-tc' -%}
+        {%- comment -%}
+          "Text and coin": the size and price stacked beside the words, then the foil coin.
+          Printed for the current variant, so it follows the size like the rest of the button.
+        {%- endcomment -%}
+        {%- liquid
+          assign tc_variant = product.selected_or_first_available_variant
+          assign tc_size = ''
+          for option in product.options
+            assign option_name = option | downcase
+            if option_name contains 'size'
+              assign tc_size = tc_variant.options[forloop.index0]
+              break
+            endif
+          endfor
+        -%}
+        <span class="oce-tc__details">
+          {%- if tc_size != blank -%}
+            <b class="oce-tc__size">{%- render 'sbx-size', value: tc_size, mode: 'full' -%}</b>
+            <b class="oce-tc__choose">Choose a size</b>
+          {%- endif -%}
+          <span class="oce-tc__price">{{ tc_variant.price | money_with_currency }}</span>
+        </span>
+        <span class="oce-tc__coin oce-disk" aria-hidden="true">
+          {%- render 'gicon', name: 'arrow_forward', size: 22 -%}
+        </span>
+      {%- endif -%}
     </span>
     <span
       aria-hidden="true"

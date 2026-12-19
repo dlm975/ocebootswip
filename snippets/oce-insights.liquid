@@ -1,0 +1,29 @@
+{%- comment -%}
+  Customer insights (assets/oce-insights.js): first party and cookieless, so no consent prompt.
+  Umami (cookieless, anonymous) loads for everyone once its id is set in Theme settings > Customer insights.
+  Microsoft Clarity is loaded by the script, and only for visitors outside the EU/EEA/UK/Switzerland
+  (or who have given analytics consent through Shopify), so no banner is needed.
+  Nothing is sent from the theme editor.
+{%- endcomment -%}
+{%- unless request.design_mode or settings.insights_enabled == false -%}
+  {%- liquid
+    assign insights_handle = ''
+    if product
+      assign insights_handle = product.handle
+    elsif collection
+      assign insights_handle = collection.handle
+    elsif page
+      assign insights_handle = page.handle
+    elsif blog
+      assign insights_handle = blog.handle
+    endif
+  -%}
+  <script type="application/json" id="oce-insights-config">
+    {"template": {{ template.name | json }}, "handle": {{ insights_handle | json }}, "country": {{ localization.country.iso_code | json }}, "clarity": {{ settings.clarity_project_id | strip | json }}}
+  </script>
+  <script src="{{ 'oce-insights.js' | asset_url }}" defer></script>
+  {%- assign umami_id = settings.umami_website_id | strip -%}
+  {%- if umami_id != blank -%}
+    <script defer src="https://cloud.umami.is/script.js" data-website-id="{{ umami_id | escape }}" data-domains="oceboots.com,www.oceboots.com"></script>
+  {%- endif -%}
+{%- endunless -%}

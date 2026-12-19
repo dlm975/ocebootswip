@@ -1,24 +1,22 @@
 {%- doc -%}
-  Free shipping status bar, at the very top of the cart.
+  Free shipping ribbon: a foil strip under the cart title with the route the order takes
+  (Auckland to the visitor's country) on a hairline, and "FREE" with the DHL average arrival date
+  at the end. Before the cart qualifies it is a plain white strip: the truck waits at Auckland on
+  a dashed line and the end reads "+ Boots / ships free".
 
-  Shipping is free on everything except a named set of accessories, and
-  even those ship free when they travel with something that qualifies. So
-  the test is about what the cart CONTAINS, not what it is worth: one
-  qualifying line is enough to unlock the whole order.
+  Shipping is free on everything except a named set of accessories, and even those ship free when
+  they travel with something that qualifies, so the test is what the cart CONTAINS, not what it is
+  worth. The exclusion list lives in Theme settings → Cart → Free shipping bar and is shared with
+  the product page's shipping corner.
 
-  The exclusion list lives in Theme settings → Cart → Free shipping bar and
-  is shared with the product page's shipping pill, so the two can't drift.
+  The date is worked out in the browser by <oce-eta> (assets/oce-shoebox.js), with the same rules
+  as the product page stamp. No other JavaScript: the cart re-renders from Liquid on every change.
 
-  No JavaScript: the drawer re-renders from Liquid on every cart update, so
-  the bar follows the cart on its own.
+  Rendered under the cart drawer's title row (snippets/cart-drawer.liquid) and above the items on the
+  cart page (snippets/cart-products.liquid).
 {%- enddoc -%}
 
 {%- liquid
-  comment
-    Values fall back in Liquid as well as in the schema — a setting that
-    exists only as a schema default reads as nil until it reaches
-    settings_data.
-  endcomment
   assign show_bar = true
   if settings.cart_ship_show == false
     assign show_bar = false
@@ -27,187 +25,217 @@
 
 {%- capture ship_ok -%}{%- render 'cart-ship-qualified' -%}{%- endcapture -%}
 
+{%- capture zones_fallback -%}
+NZ | 2
+AU | 2
+US MX CA | 3
+GB | 3
+CN HK JP SG KR TW TH | 3
+* | 4
+{%- endcapture -%}
+
 {%- liquid
-  assign ship_ok = ship_ok | strip
   assign qualified = false
-  if ship_ok == '1'
+  if ship_ok contains '1'
     assign qualified = true
   endif
 
-  comment
-    Nothing to measure, so the fill marks a stage rather than a
-    proportion. The bar only renders with something in the cart, so
-    reaching it at all means the halfway checkpoint is passed: an
-    accessory on its own parks the plane mid-bar, and a qualifying
-    product flies it to the end.
-  endcomment
-  if qualified
-    assign pct = 100
-  else
-    assign pct = 50
-  endif
-
-  assign track = settings.cart_ship_track | default: '#e6e6e6'
-  assign fill = settings.cart_ship_fill | default: '#14b554'
-  assign fg = settings.cart_ship_text_color | default: '#15803d'
-  assign pending_fill = settings.cart_ship_pending_fill | default: '#d1a300'
-  assign pending_fg = settings.cart_ship_pending_text_color | default: '#8a6d00'
-
-  assign text_size = settings.cart_ship_text_size | default: 0
+  assign origin = settings.cart_eta_origin | default: 'AKL'
+  assign country = localization.country.iso_code
+  assign zones = settings.cart_eta_zones | default: zones_fallback
+  assign cutoff = settings.cart_eta_cutoff | default: 15
 
   assign pending_copy = settings.cart_ship_text_pending | default: 'Add any pair of boots to unlock FREE shipping'
   assign done_copy = settings.cart_ship_text_done | default: 'FREE shipping unlocked'
-
-  if qualified
-    assign message = done_copy
-  else
-    assign message = pending_copy
-    assign fill = pending_fill
-    assign fg = pending_fg
-  endif
 -%}
 
 {%- if show_bar and cart.item_count > 0 -%}
   <div
-    class="cart-ship{% if qualified %} cart-ship--done{% endif %}"
-    style="
-      --cs-track: {{ track }};
-      --cs-fill: {{ fill }};
-      --cs-fg: {{ fg }};
-      --cs-pct: {{ pct }}%;
-      {% if text_size > 0 %}--cs-size: {{ text_size }}px;{% endif %}
-    "
+    class="cart-route{% if qualified %} cart-route--done{% endif %}"
+    style="--cr-holo: url({{ 'oce-holo.webp' | asset_url }});"
   >
-    <p class="cart-ship__text" role="status">
-      {%- if qualified -%}
-        <span class="cart-ship__tick" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" width="13" height="13">
-            <polyline points="20 6 9 17 4 12"/>
-          </svg>
-        </span>
-      {%- endif -%}
-      {{ message }}
+    <p class="visually-hidden" role="status">
+      {%- if qualified -%}{{ done_copy }}{%- else -%}{{ pending_copy }}{%- endif -%}
     </p>
 
-    {%- comment -%}
-      The rail sits outside the track because the track clips its fill,
-      and the checkpoint and plane both need to overhang it.
-    {%- endcomment -%}
-    <div class="cart-ship__rail">
-      <div
-        class="cart-ship__track"
-        role="progressbar"
-        aria-valuemin="0"
-        aria-valuemax="100"
-        aria-valuenow="{{ pct }}"
-        aria-label="{{ message | strip_html | escape }}"
-      >
-        <span class="cart-ship__fill"></span>
-      </div>
+    <span class="cart-route__cc" aria-hidden="true">{{ origin }}</span>
+    <span class="cart-route__track" aria-hidden="true">
+      <i class="cart-route__ln"></i>
+      <i class="cart-route__o"></i>
+      <i class="cart-route__d"></i>
+      <span class="cart-route__veh">{%- render 'gicon', name: 'local_shipping', size: 13 -%}</span>
+    </span>
+    <span class="cart-route__cc" aria-hidden="true">{{ country }}</span>
 
-      <span class="cart-ship__check{% if pct >= 50 %} cart-ship__check--hit{% endif %}" aria-hidden="true"></span>
-      <span class="cart-ship__plane" aria-hidden="true">&#9992;&#65039;</span>
-    </div>
+    <span class="cart-route__end">
+      {%- if qualified -%}
+        <b aria-hidden="true">FREE</b>
+        <oce-eta
+          class="cart-route__eta"
+          data-country="{{ country }}"
+          data-cutoff="{{ cutoff }}"
+          hidden
+        >
+          <script type="text/plain" data-zones>{{ zones }}</script>
+          <script type="text/plain" data-closed>{{ settings.cart_eta_closed }}</script>
+          <small><span data-wks></span> <span data-day></span> <span data-mons></span></small>
+        </oce-eta>
+      {%- else -%}
+        <b aria-hidden="true">+ Boots</b>
+        <small aria-hidden="true">ships free</small>
+      {%- endif -%}
+    </span>
   </div>
 {%- endif -%}
 
 {% stylesheet %}
-  .cart-ship {
-    align-self: stretch;
-    width: 100%;
-    box-sizing: border-box;
-    margin-block-end: 12px;
-  }
-
-  .cart-ship__text {
-    margin: 0 0 6px;
+  /* One row: AKL ○──────🚚 DE  FREE / Wed 23 Dec. Foil when unlocked, plain white before. */
+  .cart-route {
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 5px;
-    text-align: center;
-    color: var(--cs-fg, #15803d);
-    font-size: var(--cs-size, var(--cart-font-size--sm, 0.8rem));
-    font-weight: 600;
-    line-height: 1.3;
-  }
-
-  .cart-ship__tick {
-    display: inline-flex;
-    flex-shrink: 0;
-  }
-
-  /* Sized in em so the tick grows with the message rather than staying
-     at the 13px in its markup. */
-  .cart-ship__tick svg {
-    width: 1em;
-    height: 1em;
-  }
-
-  /* Padded so the plane and the checkpoint, which both stand proud of the
-     track, are not clipped by the card above or the list below. */
-  .cart-ship__rail {
-    position: relative;
+    gap: 8px;
+    min-height: 50px;
     padding-block: 9px;
+    color: #121212;
+    background: var(--cr-holo) center / 420px, #c9c6f5;
+    box-sizing: border-box;
   }
 
-  .cart-ship__track {
-    position: relative;
-    height: 6px;
-    border-radius: 999px;
-    background: var(--cs-track, #e6e6e6);
-    overflow: hidden;
+  .cart-route:not(.cart-route--done) {
+    background: #fff;
+    border-block-end: 1px solid rgb(18 18 18 / 0.1);
   }
 
-  /* Halfway marker. Reached as soon as anything is in the cart, so it is
-     the plane's first stop rather than a target to aim at. */
-  .cart-ship__check {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 9px;
-    height: 9px;
-    margin: -4.5px 0 0 -4.5px;
-    border-radius: 50%;
-    background: var(--cs-track, #e6e6e6);
-    box-shadow: 0 0 0 2px rgb(255 255 255 / 85%);
-    transition: background-color 0.3s ease;
-  }
-
-  .cart-ship__check--hit {
-    background: var(--cs-fill, #14b554);
-  }
-
-  /* Rides the head of the fill, at the glyph's own angle. */
-  .cart-ship__plane {
-    position: absolute;
-    left: var(--cs-pct, 0%);
-    top: 50%;
-    transform: translate(-50%, -50%);
-    font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
-    font-size: 15px;
+  .cart-route__cc {
+    flex: none;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.01em;
     line-height: 1;
-    filter: drop-shadow(0 1px 2px rgb(0 0 0 / 25%));
-    transition: left 0.45s cubic-bezier(0.32, 0.72, 0, 1);
-    pointer-events: none;
   }
 
-  /* Animated rather than snapped, so adding a qualifying item visibly
-     runs the bar to full. The drawer re-renders on cart update, so this
-     plays from the previous value each time. */
-  .cart-ship__fill {
+  .cart-route:not(.cart-route--done) .cart-route__cc {
+    color: rgb(18 18 18 / 0.55);
+  }
+
+  .cart-route__track {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 40px;
+    height: 22px;
+    margin-inline: 2px;
+  }
+
+  .cart-route__track i {
+    position: absolute;
     display: block;
-    height: 100%;
-    width: var(--cs-pct, 0%);
-    border-radius: inherit;
-    background: var(--cs-fill, #14b554);
-    transition: width 0.45s cubic-bezier(0.32, 0.72, 0, 1), background-color 0.3s ease;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .cart-ship__fill,
-    .cart-ship__plane {
-      transition: none;
-    }
+  /* The hairline: solid ink once it ships free, dashed grey before */
+  .cart-route__ln {
+    inset-inline: 6px;
+    top: 50%;
+    height: 1.5px;
+    margin-top: -0.75px;
+    background: #121212;
+  }
+
+  .cart-route:not(.cart-route--done) .cart-route__ln {
+    background: repeating-linear-gradient(90deg, rgb(18 18 18 / 0.35) 0 4px, transparent 4px 8px);
+  }
+
+  /* Markers: hollow at the start, solid at the end (swapped while the truck waits) */
+  .cart-route__o,
+  .cart-route__d {
+    top: 50%;
+    width: 7px;
+    height: 7px;
+    margin-top: -3.5px;
+    border-radius: 50%;
+    box-sizing: border-box;
+  }
+
+  .cart-route__o {
+    left: 0;
+    border: 1.5px solid #121212;
+  }
+
+  .cart-route__d {
+    right: 0;
+    background: #121212;
+  }
+
+  .cart-route:not(.cart-route--done) .cart-route__d {
+    background: none;
+    border: 1.5px solid rgb(18 18 18 / 0.4);
+  }
+
+  /* The truck in a small ink disc: at the destination, or waiting at the start */
+  .cart-route__veh {
+    position: absolute;
+    top: 50%;
+    right: -4px;
+    width: 22px;
+    height: 22px;
+    margin-top: -11px;
+    border-radius: 50%;
+    background: #121212;
+    color: #fff;
+    display: grid;
+    place-items: center;
+  }
+
+  .cart-route:not(.cart-route--done) .cart-route__veh {
+    right: auto;
+    left: -4px;
+  }
+
+  .cart-route__veh svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  .cart-route__end {
+    flex: none;
+    margin-inline-start: 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    line-height: 1;
+    text-align: right;
+  }
+
+  .cart-route__end b {
+    font-size: 20px;
+    font-weight: 900;
+    font-variation-settings: 'opsz' 32;
+    letter-spacing: -0.045em;
+  }
+
+  .cart-route__end small {
+    display: block;
+    margin-top: 2px;
+    font-size: 10px;
+    font-weight: 650;
+    color: rgb(18 18 18 / 0.7);
+    white-space: nowrap;
+  }
+
+  .cart-route:not(.cart-route--done) .cart-route__end b {
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  .cart-route:not(.cart-route--done) .cart-route__end small {
+    color: rgb(18 18 18 / 0.55);
+  }
+
+  .cart-route__eta {
+    display: block;
+  }
+
+  .cart-route__eta[hidden] {
+    display: none;
   }
 {% endstylesheet %}

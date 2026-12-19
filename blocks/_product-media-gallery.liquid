@@ -137,6 +137,11 @@
   endcapture
   assign sizes = sizes | strip
 -%}
+<script
+  src="{{ 'pdp-pinch-zoom.js' | asset_url }}"
+  type="module"
+  defer
+></script>
 {%- if has_image_drop -%}
   <script
     src="{{ 'drag-zoom-wrapper.js' | asset_url }}"
@@ -227,7 +232,7 @@
               assign media_sizes = sizes
             endif
         -%}
-        {%- render 'product-media', media: media, sizes: media_sizes, is_main_product_media: forloop.first -%}
+        {%- render 'product-media', media: media, sizes: media_sizes, is_main_product_media: forloop.first, autoplay_video: true -%}
       {% endcapture %}
       {% capture class %}
         product-media-container product-media-container--{{ media.media_type }}{% if block.settings.constrain_to_viewport %} constrain-height{% endif %}{% if block.settings.aspect_ratio == 'adapt' and block.settings.constrain_to_viewport %} media-fit-{{ block.settings.media_fit }}{% else %} media-fit-cover{% endif %}{% if block.settings.zoom %} product-media-container--zoomable{% endif %}
@@ -340,7 +345,7 @@
               assign media_sizes = sizes
             endif
           -%}
-          {%- render 'product-media', media: media, sizes: media_sizes, is_main_product_media: forloop.first -%}
+          {%- render 'product-media', media: media, sizes: media_sizes, is_main_product_media: forloop.first, autoplay_video: true -%}
         </li>
       {% endfor %}
     </ul>
@@ -579,11 +584,17 @@
       overflow: hidden;
       transform: scale(var(--drag-zoom-scale, 1))
         translate(var(--drag-zoom-translate-x, 0), var(--drag-zoom-translate-y, 0));
+      /* Pinching and dragging glide a touch behind the fingers, smoothing out jitter */
+      transition: transform 0.16s cubic-bezier(0.25, 0.8, 0.35, 1);
+
+      @media (prefers-reduced-motion: reduce) {
+        transition: none;
+      }
     }
 
-    /* Double-tap zoom eases in and out; pinching and dragging track the fingers directly */
+    /* Double-tap zoom eases in and out more slowly */
     .product-media__drag-zoom-wrapper[data-animating] .product-media__image {
-      transition: transform 0.25s ease-out;
+      transition: transform 0.45s cubic-bezier(0.3, 0.7, 0.3, 1);
 
       @media (prefers-reduced-motion: reduce) {
         transition: none;

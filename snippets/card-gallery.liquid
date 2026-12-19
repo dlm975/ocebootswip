@@ -37,7 +37,9 @@
 {% liquid
   assign product = closest.product
 
-  assign lazy_image_sizes = 'auto, ' | append: image_sizes
+  # No "auto": the sizes worked out above are already right, and "auto" loads Shopify's sizing
+  # script, which measures every photo of every card's gallery as the page loads (slow on phones)
+  assign lazy_image_sizes = image_sizes
 
   assign image_ratio_setting = block.settings.image_ratio
   assign temp_ratio = 1
@@ -51,7 +53,8 @@
   elsif image_ratio_setting == 'adapt'
     if product != blank
       assign current_featured_image_for_ratio = product.featured_image
-      if current_featured_image_for_ratio == blank and product.featured_media.preview_image != blank
+      # A product led by a video takes the video's shape (the card plays it, uncropped)
+      if product.featured_media.media_type == 'video' or current_featured_image_for_ratio == blank and product.featured_media.preview_image != blank
         assign current_featured_image_for_ratio = product.featured_media.preview_image
       endif
 
@@ -132,6 +135,12 @@
     assign selected_media = all_media | where: 'src', selected_variant_image
     assign other_media = all_media | reject: 'src', selected_variant_image
     assign all_media_sorted = selected_media | concat: other_media
+    # A product whose main media is a video (the accessories' films) leads with it, so the card plays it
+    if product.featured_media.media_type == 'video'
+      assign lead_media = all_media | where: 'id', product.featured_media.id
+      assign rest_media = all_media_sorted | reject: 'id', product.featured_media.id
+      assign all_media_sorted = lead_media | concat: rest_media
+    endif
     # Check if there are generic media that are not variant images
     assign has_generic_media = false
     if all_media_sorted.size > variant_images.size
@@ -156,7 +165,14 @@
 
         {% assign attributes = '' %}
         {% capture slideshow_children %}
-          {%- render 'product-media', media: media, sizes: sizes, loading: loading, preview_image_only: true -%}
+          {%- render 'product-media', media: media, sizes: sizes, loading: loading, preview_image_only: true, alt_fallback: product.title -%}
+          {%- comment -%}
+            A product whose main media is a video: the card plays it, muted and looping, over its
+            poster (the accessories' films). Reduced motion keeps the poster (card-video, base.css)
+          {%- endcomment -%}
+          {%- if forloop.first and media.media_type == 'video' -%}
+            {{ media | video_tag: image_size: '1000x', autoplay: true, loop: true, muted: true, controls: false, preload: 'auto', class: 'card-video', aria-hidden: 'true' }}
+          {%- endif -%}
         {% endcapture %}
         {% capture class %}
           product-media-container media-fit product-media-container--{{ media.media_type }}{% if constrain_to_viewport %} constrain-height{% endif %}
