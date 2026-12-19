@@ -514,3 +514,52 @@ Whether those old markdowns are legitimate aged-stock reductions or anchors is a
 commercial judgement for Dylan, not a data fix — the lever, if wanted, is clearing
 `compareAtPrice` on the affected products. There is no toggle that withholds compare-at
 from the feed alone.
+
+## Contact and business identity — 19 Dec 2026
+
+Google's formal Misrepresentation policy does **not** require a street address on the
+website; it prohibits *hiding or faking* one ("Hiding, omitting, or misrepresenting
+material details about your actual business location", "Displaying a false or virtual
+physical address as your headquarters"). The stricter list — "your legal business name,
+physical address, phone number, and email must match across your online store and Merchant
+Center account" — comes from Google's troubleshooting article for the **Google & YouTube
+Shopify app**, which is this store's exact setup.
+
+**Decision: no street address and no phone number published.** The business has no
+commercial premises. Merchant Center already holds the full business address, and that
+record is not public, so Google can verify the business — the "evade verification" limb
+does not apply. The site publishes a *subset* of those details, not a contradiction, which
+is what the matching rule turns on.
+
+A PO box, virtual office or registered-agent address was explicitly rejected: Google names
+that as misrepresentation, and a fake address is worse than none on an account already
+suspended for false claims.
+
+What was done instead:
+
+- **Affirmative disclosure.** The Contact Information policy now states: "OCEBOOTS is an
+  online-only business operated from Auckland, New Zealand. We do not have a public
+  shopfront or collection point." Omission reads as concealment; an explicit statement does
+  not.
+- **Business email on the domain.** `contact@oceboots.com`, via iCloud+ Custom Email
+  Domain. DNS: 2 × MX to `mx0{1,2}.mail.icloud.com`, an `apple-domain=` TXT, `v=spf1
+  include:icloud.com ~all`, and the `sig1._domainkey` DKIM CNAME. The pre-existing
+  `google-site-verification` and TikTok TXT records were preserved — losing the Google one
+  would have dropped the Merchant Center website claim.
+- **Policies.** All five references to the old free-mail address replaced across Contact
+  Information, Shipping, Privacy and Terms, `mailto:` links included.
+- **Duplicate contact page retired.** `/pages/contact-us` (an orphan, linked from nothing)
+  unpublished, with a 301 to `/pages/contact`, which is the one in the footer.
+- **Structured data.** `snippets/seo-site.liquid` emits an `OnlineStore` schema whose two
+  email values come from `shop.email`, not a literal — so the real fix was the store
+  setting, not theme code. A stale free-mail fallback was corrected on theme
+  `ocebootswip/swatch-test` (commit `b245d9f`) as a safety net only.
+
+Verified on the live site: **0** occurrences of the old address across all five policy
+pages, and both JSON-LD `email` values reading `contact@oceboots.com` in lower case.
+
+Not done, by choice: colour and material (no structured source), a published phone number,
+and BIMI (needs DMARC enforcement plus a paid Verified Mark Certificate). Outstanding:
+register a free NZBN (nzbn.govt.nz — a verifiable identifier that substitutes for the
+address and phone at no privacy cost), and **wait 2–3 days for Google to re-crawl before
+appealing** — appealing against stale data is what sank the earlier attempts.
