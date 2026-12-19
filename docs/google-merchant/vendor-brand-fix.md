@@ -341,7 +341,27 @@ Checked stock on all 14 on 19 Dec 2026, and the picture is much smaller than the
 suggests: **11 of them are sold out** (`inventoryQuantity: 0`, `availableForSale: false`).
 
 The two `FG/AG Studs` rows are accessories (5 and 4 in stock), so no size is correct for
-them — they still need a condition value, which is not derivable and must be confirmed.
+them.
+
+**Resolved 19 Dec 2026.** Dylan confirmed they are new and are OCEBOOTS' own product. Both
+were carrying the wrong brand — `FG/AG Studs for Nike` had `Vendor: Nike` and
+`FG/AG Studs for Adidas` had `Vendor: adidas`, which told Google those manufacturers made
+them. Aftermarket studs that *fit* a Nike or adidas boot are not made by Nike or adidas.
+
+Written, `userErrors: []` on all four aliases:
+
+| level | key | value |
+|---|---|---|
+| product | `vendor` | `Oce Boots` |
+| product | `mm-google-shopping.custom_product` | `true` |
+| variant | `mm-google-shopping.condition` | `new` |
+| variant | `mm-google-shopping.age_group` | `adult` |
+| variant | `mm-google-shopping.gender` | `unisex` |
+
+`custom_product` is correct here, unlike on the branded boots: these genuinely have no
+manufacturer-issued identifier, so `identifier_exists: false` is a true statement. Size is
+left blank — Google requires it for Shoes and Clothing, not for Shoe Accessories
+(`google_product_category 1933`), which is what both are categorised as.
 
 ### Root cause: an automation deletes the sold variant 72 hours after the sale
 

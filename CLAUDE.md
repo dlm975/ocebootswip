@@ -18,8 +18,14 @@ Allowed Vendor values, taken from the title:
 `Joma` · `Concave`
 
 `Oce Boots` is correct **only** for OCEBOOTS' own non-boot items (Sock Conversion,
-EXPRESS UPGRADE, Change Order, bespoke custom builds). If a title names no brand and the
-item is not an OCEBOOTS service, ask rather than guessing.
+EXPRESS UPGRADE, Change Order, bespoke custom builds, replacement studs). If a title names
+no brand and the item is not an OCEBOOTS service, ask rather than guessing.
+
+**A brand named in a title is not automatically the Vendor.** `FG/AG Studs for Nike` is an
+OCEBOOTS aftermarket part that *fits* Nike boots; it carried `Vendor: Nike`, which told
+Google that Nike manufactured it — the same misrepresentation signature as the boots.
+Corrected to `Oce Boots` on 19 Dec 2026, along with `FG/AG Studs for Adidas`. Read the
+title as "for X" versus "is an X" before setting Vendor.
 
 This applies to every creation path: CSV import, Admin API, the admin UI, and product
 duplication. The `oceboots-shopify-upload` skill carries the same rule; a Shopify Flow
