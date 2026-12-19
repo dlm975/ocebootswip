@@ -41,14 +41,20 @@
   endif
 
   assign limit = block.settings.max_items | default: 2
+  assign pop_limit = block.settings.pop_max_items | default: 4
+  assign loop_limit = limit
+  if pop_limit > loop_limit
+    assign loop_limit = pop_limit
+  endif
   assign heading = block.settings.heading | default: 'Add to your order'
   assign shown = 0
 -%}
 
 {%- assign tiles = '' -%}
+{%- assign pop_tiles = '' -%}
 {%- capture cards -%}
   {%- for item in picks -%}
-    {%- if shown >= limit -%}
+    {%- if shown >= loop_limit -%}
       {%- break -%}
     {%- endif -%}
 
@@ -217,7 +223,9 @@
           {%- endunless -%}
         </div>
       {%- endcapture -%}
-      {%- assign tiles = tiles | append: tile_html -%}
+      {%- comment -%} The row on the page and the popup each take as many tiles as their own setting allows {%- endcomment -%}
+      {%- if shown <= limit -%}{%- assign tiles = tiles | append: tile_html -%}{%- endif -%}
+      {%- if shown <= pop_limit -%}{%- assign pop_tiles = pop_tiles | append: tile_html -%}{%- endif -%}
     {%- endunless -%}
   {%- endfor -%}
 {%- endcapture -%}
@@ -256,9 +264,10 @@
       {%- endcomment -%}
       <h2 class="pa-pop__title" id="pa-pop-title-{{ block.id }}" tabindex="-1" autofocus>Add these also?</h2>
       {%- comment -%}
-        The same tiles as on the page; here their films play by themselves when the popup opens
+        The popup has its own count, so it can offer more than the row on the page; here their
+        films play by themselves when the popup opens
       {%- endcomment -%}
-      <div class="pa__list pa__list--tiles pa-pop__list">{{ tiles }}</div>
+      <div class="pa__list pa__list--tiles pa-pop__list">{{ pop_tiles }}</div>
       <div class="pa-pop__actions">
         <button type="button" class="pa-pop__go" data-pa-pop-close>
           <span>Continue</span>
@@ -1279,6 +1288,17 @@
       "step": 1,
       "unit": "pcs",
       "default": 2
+    },
+    {
+      "type": "range",
+      "id": "pop_max_items",
+      "label": "Products to show in the popup",
+      "min": 1,
+      "max": 8,
+      "step": 1,
+      "unit": "pcs",
+      "default": 4,
+      "info": "The popup after Add to cart has more room than the row on the page, so it can offer more. It can only show as many as are picked below."
     },
     {
       "type": "select",
