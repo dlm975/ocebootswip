@@ -106,3 +106,50 @@ Merchant Center business information exactly.
 **Do not appeal until Google has re-crawled the corrected feed.** Appeals are limited.
 Confirm the fix first in Merchant Center → Products → open any boot → check that `brand`
 now reads the manufacturer.
+
+## Barcode / GTIN cleanup — 19 Dec 2026
+
+Shopify maps `Variant Barcode` to the Google `gtin` attribute unconditionally. A full
+scan of all 1,824 variants found 57 with a barcode: **30 genuine GTINs** and **27
+manufacturer style codes** (`AO4688-600`, `G65312`, `ID4297`, `753001`, `889286-401` …)
+being submitted as GTINs, which are invalid on their face. An invalid GTIN beside a brand
+that contradicts the title is the full counterfeit-signal stack, not one leg of it.
+
+All 27 were fixed: the style code was written to the variant's
+`mm-google-shopping.mpn` metafield first, then the barcode was cleared with
+`productVariantsBulkUpdate(variants: [{id: …, barcodes: []}])`. Note `barcode` (singular)
+is deprecated on both `ProductVariant` and `ProductVariantsBulkInput`; use `barcodes`.
+Empty is safe here — Google does not require a GTIN on second-hand or one-off goods, and
+manufacturers do not issue one for a used pair.
+
+### Still empty: variant-level condition
+
+`mm-google-shopping.condition` and `mm-google-shopping.mpn` are defined on the
+**variant**, not the product. The populated condition values all sit on the **product**;
+every variant's copy is empty. Which level the current Google & YouTube app reads has not
+been confirmed against the live feed, so the safe move is to write both. Not yet
+backfilled across the catalogue.
+
+### Competitor identity, corrected
+
+An earlier note here said shoptcrampons publishes only a town. That was read off
+`/pages/mentions-legales`. Their `/policies/legal-notice` page publishes more, and the
+two pages disagree with each other:
+
+| | mentions-legales | policies/legal-notice |
+|---|---|---|
+| Street | *(absent)* | **8 Rue du Four** |
+| Town | 43370 Cussac-sur-Loire | 43370 Cussac sur Loire |
+| Legal form | *(absent)* | **SARL Shoptcrampons**, capital 1 000 € |
+| SIRET | 92246361700014 | 92246361700014 |
+| VAT | *(absent)* | FR69922463617 |
+| Named person | Directeur de publication: Mathis Teyssonneyre | Teyssonneyre Mathis |
+| Phone | *(none — only Google's hosting number)* | *(none)* |
+
+So they do publish a street address, they are a limited company rather than a sole
+trader, and they publish **no phone number at all**. A named *directeur de publication* is
+a French legal requirement for any website, not a Google one. What is actually worth
+copying is the business number and the street address, not the phone or the named person.
+
+A sole trader in New Zealand can register for an NZBN free at nzbn.govt.nz with a RealMe
+login and an IRD number.
