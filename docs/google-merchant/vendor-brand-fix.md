@@ -196,8 +196,18 @@ which contradict each other on this).
 
 **The two checks only the merchant can run**
 
-1. Sales channels → Google & YouTube → Channel mapping. This lists the real source for
-   every Google field. It settles both questions above.
+1. The **Channel mapping** page, which lists the real source for every Google field and
+   settles both questions above. It is **not** inside the Google & YouTube app. Three
+   routes, per help.shopify.com/en/manual/online-sales-channels/channel-mapping:
+   - Settings → Sales channels → click the channel → Channel mapping section → *Edit mappings*
+   - Markets → click a market that includes the channel → Channel mapping section → *Google & YouTube mapping*
+   - Products → open a product → channel publishing icon → in *Manage publishing*, hover
+     Google & YouTube → click the mapping icon
+   On that page, *All fields* → *Required* filters to just what the channel demands.
+   Changing a mapping needs the View plus Create and edit permissions for products; View
+   alone can read the page but not change it. Eligibility: "Most sales channels are
+   eligible, but some aren't, such as Shop and Shopify Collective." Google & YouTube is
+   used as the page's own example, so it should qualify.
 2. Merchant Center → Products → open a boot → read `brand`, `condition`, `gtin`, `mpn`.
 
 Until check 1 is done, treat "Vendor is what Google read as brand" as the documented
