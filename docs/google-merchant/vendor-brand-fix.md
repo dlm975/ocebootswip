@@ -269,9 +269,88 @@ So the feed has been sending, for the whole catalogue:
 `global.MPN` holds style codes on some products (e.g. `831941-30`) and is **not** read by
 the mapping, so those are invisible to Google too.
 
-### Backfill still required
+### Backfill — DONE, 19 Dec 2026
 
-Derive from each variant's own option values and write to the variant:
-`condition` (Option2 `New` → `new`, every worn value → `used`), `size` (Option1),
-`age_group` `adult`, `gender` `male`. Colour and material need source data that does not
-currently exist in a structured field. Not yet done — 1,824 variants.
+Scope: the **883 products published to the Google & YouTube channel**
+(`status:active AND publication_ids:170666328375`), not all 1,664 — draft, unlisted and
+archived products are not in the feed, so they were left alone.
+
+Written to each **variant**, derived from that variant's own option values, never guessed:
+
+| key | value | source |
+|---|---|---|
+| `condition` | `new` / `used` | Option2 — `New` → `new`; `Like New`, `Lightly Worn`, `Moderately Worn`, `Well Worn`, `Heavily Worn` → `used` |
+| `size` | e.g. `US 9 - UK 8 - EU 42.5` | Option1, verbatim |
+| `age_group` | `adult` | constant for boots |
+| `gender` | `male` | constant for boots |
+
+**868 products / 975 variants written across 9 pages. Zero `userErrors` on every batch.**
+Verified afterwards by re-reading six variants spread across pages 1, 4, 6, 7, 8 and 9 —
+all four keys present, condition matching the option suffix in each case.
+
+Write pattern that works (the Shopify MCP connector caps a GraphQL **document** at 16,384
+characters, so the payload must travel in `variables`, not inline):
+
+```graphql
+mutation($p1:ID!,$v1:[ProductVariantsBulkInput!]!, ... $p33,$v33){
+  a1:productVariantsBulkUpdate(productId:$p1,variants:$v1){userErrors{message}}
+  ...
+}
+```
+
+`type` is only mandatory on `size` (it has no metafield definition); `condition`,
+`age_group` and `gender` have definitions and infer `single_line_text_field`.
+
+### Not done, and why
+
+**`custom_product` was deliberately NOT set across the catalogue.** It maps to Google's
+`identifier_exists: false`, which asserts the manufacturer never issued an identifier for
+the item. For a used Nike or adidas boot that is false — Nike issued a GTIN, OCEBOOTS
+simply doesn't hold it. Google waives GTIN on second-hand goods anyway, so an empty GTIN
+is safe while a false `identifier_exists` would be a *new* false assertion on an account
+already suspended for misrepresentation. It was set to `true` only on
+`Sock Conversion` (product `10990367703351`), the one OCEBOOTS own-brand item in the
+feed, where it is genuinely true.
+
+**Colour and material** still have no structured source. Inventing them for a Google feed
+is out of the question.
+
+### 14 live listings with no size and no condition
+
+These carry a single `Default Title` variant, so there is nothing to derive from. They are
+ACTIVE and in the feed, and footwear without a size gets disapproved:
+
+| product | title | vendor |
+|---|---|---|
+| 9763675373879 | Adidas X Ghosted+ FG LE 'Peregrine Falcon' | adidas |
+| 9795236364599 | Adidas Messi 16.1 Pureagility FG | adidas |
+| 10210087076151 | Adidas X Crazyfast+ SG-Pro | adidas |
+| 10216019624247 | FG/AG Studs for Nike | Nike |
+| 10233952829751 | Nike Mercurial Vapor 16 Elite FG Vini Fly | Nike |
+| 10269988094263 | Adidas X 17+ Purechaos FG | adidas |
+| 10393621037367 | FG/AG Studs for Adidas | adidas |
+| 10421091762487 | Nike Magista Obra Elite FG Wataru Endo Signed | Nike |
+| 10521186435383 | Adidas 11PRO TRX FG | adidas |
+| 10521187156279 | Adidas 11Pro Elite FG KROOS | adidas |
+| 10866749210935 | Adidas X Speedflow+ Elite FG | adidas |
+| 10935993794871 | Nike Hypervenom Phantom 1 Elite HG | Nike |
+| 11103608242487 | Nike Mercurial Vapor 14 Elite FG | Nike |
+| 11103609717047 | Nike Tiempo Legend 5 V Elite SG-Pro Made-In-Italy | Nike |
+
+The two `FG/AG Studs` rows are accessories, so no size is correct for them — they still
+need a condition. The other twelve need a real size option before they can be fed.
+
+### Compare-at exposure (untrustworthy promotions)
+
+Sampled both ends of the catalogue by product ID:
+
+- **Oldest 100 live feed products**: ~45 carry a compare-at, discounts from 27% to **77%**
+  off (e.g. `$100` against `$440`, `$150` against `$520`).
+- **Newest 83 live feed products**: only **3** carry one, and shallowly (22–30%).
+
+So the deep permanent strike-throughs are concentrated in aged stock. Google's rule is
+that a reference price must be a genuine former selling price, not a standing anchor.
+Whether those old markdowns are legitimate aged-stock reductions or anchors is a
+commercial judgement for Dylan, not a data fix — the lever, if wanted, is clearing
+`compareAtPrice` on the affected products. There is no toggle that withholds compare-at
+from the feed alone.

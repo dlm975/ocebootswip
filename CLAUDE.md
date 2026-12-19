@@ -37,6 +37,15 @@ never looks.
 - Worn boots must carry `mm-google-shopping.condition: used` **on the variant**. Never
   flag a worn pair new, and never leave it blank — Google requires condition on a used
   item, so blank is a breach on a worn boot, not a neutral omission.
+- Backfilled 19 Dec 2026: `condition`, `size`, `age_group`, `gender` written to every
+  variant of the 883 products in the Google feed (868 products / 975 variants). Derive
+  these from the variant's own option values — Option1 is the size verbatim, Option2 the
+  condition — never from the title and never by guessing.
+- Do **not** set `mm-google-shopping.custom_product` on branded boots. It means Google's
+  `identifier_exists: false`, i.e. "the manufacturer issued no identifier", which is false
+  for a Nike or adidas boot whose GTIN we merely don't hold. Google waives GTIN on
+  second-hand goods, so a blank GTIN is safe; a false `identifier_exists` is a fresh
+  misrepresentation. It is correct only on OCEBOOTS' own non-boot items.
 - Do not reintroduce `product.vendor` as the storefront brand source — the product page
   JSON-LD comes from Shopify's native `| structured_data` filter in
   `sections/product-information.liquid`, which is already correct.
