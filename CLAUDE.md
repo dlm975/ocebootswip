@@ -2,11 +2,10 @@
 
 ## Product Vendor is the manufacturer, never "Oce Boots"
 
-Shopify's **Google & YouTube** app takes the Google Merchant Center **`brand`**
-attribute from the product **Vendor** field *by default*. That default is configurable:
-the channel's **Channel mapping** page can point the brand field at another source,
-including a metafield, so check it there before assuming. A Nike boot carrying
-`Vendor: Oce Boots` tells Google that the brand *is* Oce Boots,
+This store's Channel mapping page was read on 19 Dec 2026 and **confirms**: Google's
+**`brand`** attribute is sourced from **Product vendor**. Not a metafield, not an
+in-channel field — the Vendor field. A Nike boot carrying `Vendor: Oce Boots` tells
+Google that the brand *is* Oce Boots,
 while the title says Nike and no GTIN is present — the canonical
 **misrepresentation / counterfeit** signature, and the reason this account's Merchant
 Center appeals kept failing. On 18 Dec 2026 all 1,656 boot listings were rewritten from
@@ -28,7 +27,16 @@ workflow (see `docs/google-merchant/vendor-brand-fix.md`) is the store-side back
 
 ## Google feed hygiene
 
-- Worn boots must carry `mm-google-shopping.condition: used`. Never flag a worn pair new.
+**The feed reads VARIANT metafields, not product ones.** Confirmed from the Channel
+mapping page. Condition, size, colour, material, size system, size type, age group,
+target gender, MPN and all five custom labels are read from
+`mm-google-shopping.<key>` on the **variant**. Only Pattern and Custom product are read
+from the product. Writing any of these at product level puts them somewhere the feed
+never looks.
+
+- Worn boots must carry `mm-google-shopping.condition: used` **on the variant**. Never
+  flag a worn pair new, and never leave it blank — Google requires condition on a used
+  item, so blank is a breach on a worn boot, not a neutral omission.
 - Do not reintroduce `product.vendor` as the storefront brand source — the product page
   JSON-LD comes from Shopify's native `| structured_data` filter in
   `sections/product-information.liquid`, which is already correct.

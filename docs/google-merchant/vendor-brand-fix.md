@@ -212,3 +212,66 @@ which contradict each other on this).
 
 Until check 1 is done, treat "Vendor is what Google read as brand" as the documented
 default rather than an established fact for this store.
+
+## The Channel mapping page, read — 19 Dec 2026
+
+Settles every open question above. Read from Settings → Sales channels → Google &
+YouTube → Channel mapping.
+
+| Google attribute | Source in this store | Level |
+|---|---|---|
+| Title | Product title | product |
+| Description | Product description | product |
+| **Brand** | **Product vendor** | **product** |
+| Product type | Product type | product |
+| Colour | `mm-google-shopping.color` | **variant** |
+| Material | `mm-google-shopping.material` | **variant** |
+| Pattern | `shopify.color-pattern` | product |
+| Size | `mm-google-shopping.size` | **variant** |
+| Size system | `mm-google-shopping.size_system` | **variant** |
+| Size type | `mm-google-shopping.size_type` | **variant** |
+| Age group | `mm-google-shopping.age_group` | **variant** |
+| Target gender | `mm-google-shopping.gender` | **variant** |
+| **Condition** | **`mm-google-shopping.condition`** | **variant** |
+| **GTIN** | **Variant barcode** | **variant** |
+| SKU | Variant SKU | variant |
+| **MPN** | **`mm-google-shopping.mpn`** | **variant** |
+| Custom product | `mm-google-shopping.custom_product` | product |
+| Custom labels 0–4 | `mm-google-shopping.custom_label_N` | **variant** |
+
+**Brand → Product vendor is confirmed.** The earlier caveat on this page, that brand
+might have been mapped to `custom.brand` instead, is withdrawn: it is Vendor. The vendor
+backfill was the correct fix, not a tidy-up.
+
+**GTIN → Variant barcode is confirmed**, so the 27 style codes were indeed being
+submitted as GTINs, and **MPN → `mm-google-shopping.mpn` on the variant** is confirmed as
+exactly where they were moved to.
+
+### The open breach: every variant metafield is empty
+
+Sampled across the newest and oldest live products, every one of
+`condition`, `size`, `color`, `gender`, `age_group`, `mpn` reads **null on the variant**.
+The populated `condition`, `gender` and `age_group` values sit on the **product**, with
+the legacy `string` type and no metafield definition behind them (a metafield search on
+them is rejected: "no definition with namespace 'mm-google-shopping' and key 'condition'
+was found"). The mapping does not read that level.
+
+So the feed has been sending, for the whole catalogue:
+
+- **no condition** — Google requires it on a used item, so every worn pair in the feed
+  (roughly 40% of the catalogue) has been offered without the disclosure that makes it
+  lawful to sell. This is a more direct misrepresentation breach than the brand mismatch.
+- **no size** — required for footwear.
+- **no colour, no age group, no target gender, no MPN** (bar the 27 just written).
+- `custom_product` null everywhere, so nothing declares that these one-offs legitimately
+  have no manufacturer identifier.
+
+`global.MPN` holds style codes on some products (e.g. `831941-30`) and is **not** read by
+the mapping, so those are invisible to Google too.
+
+### Backfill still required
+
+Derive from each variant's own option values and write to the variant:
+`condition` (Option2 `New` → `new`, every worn value → `used`), `size` (Option1),
+`age_group` `adult`, `gender` `male`. Colour and material need source data that does not
+currently exist in a structured field. Not yet done — 1,824 variants.
