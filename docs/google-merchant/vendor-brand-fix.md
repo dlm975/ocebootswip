@@ -337,8 +337,32 @@ ACTIVE and in the feed, and footwear without a size gets disapproved:
 | 11103608242487 | Nike Mercurial Vapor 14 Elite FG | Nike |
 | 11103609717047 | Nike Tiempo Legend 5 V Elite SG-Pro Made-In-Italy | Nike |
 
-The two `FG/AG Studs` rows are accessories, so no size is correct for them — they still
-need a condition. The other twelve need a real size option before they can be fed.
+Checked stock on all 14 on 19 Dec 2026, and the picture is much smaller than the list
+suggests: **11 of them are sold out** (`inventoryQuantity: 0`, `availableForSale: false`).
+That is the pattern — when the pair sells, the size option goes and the variant collapses
+to `Default Title`. Nothing to fix on the listing; the boot is gone. They should be
+unpublished from the Google channel so they stop throwing missing-size disapprovals.
+
+The two `FG/AG Studs` rows are accessories (5 and 4 in stock), so no size is correct for
+them — they still need a condition value, which is not derivable and must be confirmed.
+
+**`Adidas X Speedflow+ Elite FG` (`10866749210935`) — FIXED 19 Dec 2026.** It was the one
+genuinely live listing (1 in stock, purchasable) with no size. Both facts were already
+stated in its own description, so nothing was guessed:
+
+- `Listed size: US 9.5 - UK 9 - EU 43 1/3`
+- `Listed condition: New`
+- `Manufacturer style / ART code: GY4982`
+
+`productOptionsCreate` with `variantStrategy: LEAVE_AS_IS` replaced the implicit `Title`
+placeholder with `Size` + `Condition` (the catalogue's Option1/Option2 schema). Because the
+product had only its default variant, Shopify replaced the placeholder rather than
+erroring, and the variant kept its ID (`53560379932983`), its `$500.00` price and its 1
+unit of stock. Variant title is now `US 9.5 - UK 9 - EU 43 1/3 / New`.
+
+Variant metafields then written and read back: `condition: new`, `size`, `age_group:
+adult`, `gender: male`, `mpn: GY4982`. The ART code went to `mpn`, **not** the barcode —
+barcode confirmed still empty, since an adidas article number is not a GTIN.
 
 ### Compare-at exposure (untrustworthy promotions)
 
