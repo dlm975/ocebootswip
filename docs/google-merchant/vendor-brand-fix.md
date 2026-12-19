@@ -153,3 +153,52 @@ copying is the business number and the street address, not the phone or the name
 
 A sole trader in New Zealand can register for an NZBN free at nzbn.govt.nz with a RealMe
 login and an IRD number.
+
+## What is verified, and what is not — 19 Dec 2026
+
+Checked against the store and against help.shopify.com (not third-party feed-app blogs,
+which contradict each other on this).
+
+**Verified in the store**
+
+- The Google & YouTube app is live. `publication(id: "gid://shopify/Publication/170666328375")`
+  resolves its catalog to `apps: [{title: "Google & YouTube", handle: "google"}]`. It does
+  *not* appear in `appInstallations` — first-party sales channels are absent from that
+  list, so its absence there means nothing.
+- 883 products are published to it, exactly the active product count. The whole live
+  catalogue is in the feed.
+- `mm-google-shopping.condition`, `.gender` and `.age_group` all sit on the **product**,
+  with the legacy type `string`. Variant-level copies are empty — a sampled product
+  returned zero variant metafields. A third MPN also exists at `global.MPN`.
+
+**Verified in Shopify's own documentation**
+
+- `mm-google-shopping` is the correct namespace: "If you added Google product data, such
+  as age group or gender, in the Google & YouTube sales channel, then that data is stored
+  in metafields with the `mm-google-shopping` namespace", and "The Google & YouTube
+  mappings already use these metafields, so you don't need to change anything."
+- `gtin` comes from the barcode: "Add a barcode (GTIN): In your Shopify admin, go to
+  Products, open the product, and add the barcode in the Inventory section." This confirms
+  the barcode cleanup above was aimed at the right field.
+- Brand's source is a *configurable default*, not a hard mapping: "a channel's brand field
+  might use your product vendor by default", and "You can change the source for a field
+  when a channel needs different data than its default source provides."
+
+**Not verified, and not verifiable from the Admin API**
+
+- Whether this store's brand field is actually mapped to Vendor, or to something else such
+  as the `custom.brand` metafield (which held the correct manufacturer all along). The
+  channel field mapping is admin-UI only: `channels` returns `[]` because it serves only
+  the calling app, `Channel` carries no mapping fields, and no query exposes them.
+- Which level the condition attribute is read from. Shopify's help pages never mention
+  `condition` at all — the word does not appear across five pages covering requirements,
+  product syncing and channel mapping.
+
+**The two checks only the merchant can run**
+
+1. Sales channels → Google & YouTube → Channel mapping. This lists the real source for
+   every Google field. It settles both questions above.
+2. Merchant Center → Products → open a boot → read `brand`, `condition`, `gtin`, `mpn`.
+
+Until check 1 is done, treat "Vendor is what Google read as brand" as the documented
+default rather than an established fact for this store.

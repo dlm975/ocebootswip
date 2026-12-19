@@ -2,9 +2,11 @@
 
 ## Product Vendor is the manufacturer, never "Oce Boots"
 
-Shopify's **Google & YouTube** app maps the product **Vendor** field directly to the
-Google Merchant Center **`brand`** attribute. There is no metafield override. A Nike
-boot carrying `Vendor: Oce Boots` therefore tells Google that the brand *is* Oce Boots,
+Shopify's **Google & YouTube** app takes the Google Merchant Center **`brand`**
+attribute from the product **Vendor** field *by default*. That default is configurable:
+the channel's **Channel mapping** page can point the brand field at another source,
+including a metafield, so check it there before assuming. A Nike boot carrying
+`Vendor: Oce Boots` tells Google that the brand *is* Oce Boots,
 while the title says Nike and no GTIN is present — the canonical
 **misrepresentation / counterfeit** signature, and the reason this account's Merchant
 Center appeals kept failing. On 18 Dec 2026 all 1,656 boot listings were rewritten from
