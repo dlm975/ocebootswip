@@ -339,12 +339,81 @@ ACTIVE and in the feed, and footwear without a size gets disapproved:
 
 Checked stock on all 14 on 19 Dec 2026, and the picture is much smaller than the list
 suggests: **11 of them are sold out** (`inventoryQuantity: 0`, `availableForSale: false`).
-That is the pattern — when the pair sells, the size option goes and the variant collapses
-to `Default Title`. Nothing to fix on the listing; the boot is gone. They should be
-unpublished from the Google channel so they stop throwing missing-size disapprovals.
 
 The two `FG/AG Studs` rows are accessories (5 and 4 in stock), so no size is correct for
 them — they still need a condition value, which is not derivable and must be confirmed.
+
+### Root cause: an automation deletes the sold variant 72 hours after the sale
+
+An earlier draft of this document said "when the pair sells, the size option goes." That
+was a guess and it is **wrong**. Selling is only the trigger. The evidence:
+
+- All 11 descriptions still name a size (`US 9 - UK 8 - EU 42.5`, `US 10 - UK 9 - EU 44`,
+  …), so the sized variant existed and was removed.
+- Variant `createdAt` against product `createdAt` is decisive. The two `FG/AG Studs`
+  variants were created **to the second** with their products (2025-07-01, 2026-01-11) —
+  original variants, never touched. The 11 boots were created Aug 2024 – Nov 2026 but
+  their current variants were created **13–18 Dec 2026**.
+- Cross-referencing orders from 20 Nov 2026 onward, every one of the 11 sold, and the
+  variant was replaced **exactly 72 hours after the order, to the minute**:
+
+| product | order | sold (UTC) | variant replaced (UTC) |
+|---|---|---|---|
+| 9763675373879 Adidas X Ghosted+ 'Peregrine Falcon' | #1934 | 10 Dec 17:11 | 13 Dec 17:12 |
+| 9795236364599 Adidas Messi 16.1 Pureagility | #1936 | 12 Dec 03:13 | 15 Dec 03:13 |
+| 10521187156279 Adidas 11Pro Elite KROOS | #1937 | 12 Dec 03:52 | 15 Dec 03:52 |
+| 10210087076151 Adidas X Crazyfast+ SG-Pro | #1938 | 12 Dec 08:40 | 15 Dec 08:40 |
+| 10233952829751 Nike Vapor 16 Elite Vini Fly | #1940 | 12 Dec 23:58 | 15 Dec 23:59 |
+| 10269988094263 Adidas X 17+ Purechaos | #1941 | 13 Dec 21:00 | 16 Dec 21:00 |
+| 10521186435383 Adidas 11PRO TRX | #1942 | 14 Dec 04:29 | 17 Dec 04:30 |
+| 10421091762487 Magista Obra Endo Signed | #1943 | 14 Dec 11:27 | 17 Dec 11:28 |
+| 11103609717047 Tiempo Legend 5 V | #1943 | 14 Dec 11:27 | 17 Dec 11:28 |
+| 11103608242487 Nike Vapor 14 Elite | #1944 | 14 Dec 16:43 | 17 Dec 16:43 |
+| 10935993794871 Hypervenom Phantom 1 Elite HG | #1947 | 15 Dec 21:46 | 18 Dec 21:46 |
+
+Deleting a product's sole variant forces Shopify to create a replacement `Default Title`
+variant at 0 stock. That is how these became size-less, condition-less, still-published
+feed entries.
+
+The studs sold too (order #1946, 15 Dec) and were **not** hit — their stock went 6→5, never
+reaching 0. So the trigger is almost certainly *inventory reaches 0*, then a 3-day wait,
+then delete the variant.
+
+**Why this matters beyond the 11:** deleting a variant destroys its metafields. Every
+`mm-google-shopping.condition` / `size` / `age_group` / `gender` value written in the
+19 Dec backfill is lost the moment that variant is deleted. Left running, this automation
+erodes the entire backfill one sale at a time, and each eroded listing is a fresh
+missing-size / missing-condition disapproval on a feed that is already under suspension.
+
+The actor cannot be identified through the Admin API: Shopify's product event feed logs
+publication events only, not variant create or delete (checked on `11103608242487` and
+`10935993794871` — nothing logged after Nov/Sept). Shopify **Flow** is installed, as are
+several apps holding `write_products` (QuickEdit: Bulk Edit, Marketplace Connect, product
+shuffler, Appstle Bundles, Essential Upsell, Easy Content Builder, Avada SEO AI Blog,
+Section Star, Search & Discovery, Order Printer, Checkout Buddy). Finding it is an admin-UI
+job.
+
+**The correct behaviour is to archive the product, not delete the variant.** Archiving
+removes it from every sales channel including Google, keeps the variant, its size,
+condition, metafields and order history intact, and is reversible.
+
+#### Still armed as at 19 Dec 2026
+
+Verified to still hold their original sized variants:
+
+| product | variant | sold | due |
+|---|---|---|---|
+| 9310509629751 Nike Hypervenom Phantom 1 Elite HG | 50058610999607 `US 8 - UK 7 - EU 41 / Lightly Worn` | #1948, 16 Dec 19:08 | **19 Dec 19:08 UTC** |
+| 10168469356855 Nike Hypervenom Phantom 1 Elite HG | 50577072783671 `US 8 - UK 7 - EU 41 / Lightly Worn` | #1948, 16 Dec 19:08 | **19 Dec 19:08 UTC** |
+| 9975292461367 Nike Mercurial Vapor 9 IX FG 'Galaxy' | 50032461480247 `US 8.5 - UK 7.5 - EU 42 / New` | #1949, 18 Dec 05:37 | 21 Dec 05:37 UTC |
+
+#### Unpublishing the 11 is blocked
+
+`publishableUnpublish` is refused by the Shopify MCP connector's own safety policy
+(`category: destructive`, "Unpublishing is blocked to prevent accidental storefront catalog
+removal"). Nothing was unpublished; all 11 remain published to the Google channel. The
+routes that work are `productUpdate` to `ARCHIVED` (which supersedes unpublishing, since it
+removes the product from every channel) or a bulk edit in admin.
 
 **`Adidas X Speedflow+ Elite FG` (`10866749210935`) — FIXED 19 Dec 2026.** It was the one
 genuinely live listing (1 in stock, purchasable) with no size. Both facts were already
