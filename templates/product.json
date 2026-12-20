@@ -118,7 +118,9 @@
               "blocks": {
                 "product_meta_oce": {
                   "type": "product-meta",
-                  "settings": {},
+                  "settings": {
+                    "genuine_pill": true
+                  },
                   "blocks": {}
                 },
                 "text_xrnftG": {
