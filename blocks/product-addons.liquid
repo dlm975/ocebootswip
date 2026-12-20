@@ -295,7 +295,7 @@
                 <button type="button" class="pa-tile__pick" data-wlq-open="{{ item.handle }}" aria-haspopup="dialog" aria-label="Select a size: {{ item.title | escape }}">
                   <span>Select a size</span>
                   <span class="pa-tile__pick-disk oce-disk" aria-hidden="true">
-                    {%- render 'gicon', name: 'arrow_forward', size: 13 -%}
+                    {%- render 'gicon', name: 'add', size: 15 -%}
                   </span>
                 </button>
               {%- endif -%}
@@ -598,16 +598,41 @@
     grid-column: span 2;
   }
 
-  /* The theme's own breakpoint. The card was 420px wide on every screen, so a desktop popup was a
-     phone's popup centred in a browser window; at three columns it holds a film and a square in
-     one row. */
+  /* Desktop (the theme's own breakpoint). With a square among them the card widens to three
+     columns, a film taking two and a square one. Films alone keep the narrow card, one under the
+     other, so two films never leave a column empty. */
   @media (min-width: 750px) {
-    .pa-pop__card {
+    .pa-pop__card:has(.pa-pop__list > .pa-tile--square) {
       width: min(640px, 100%);
     }
 
-    .pa__list.pa__list--tiles.pa-pop__list {
+    .pa__list.pa__list--tiles.pa-pop__list:has(> .pa-tile--square) {
       grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    /* Two films and one square (three products): the films one above the other, and the square
+       beside the pair, in the middle of their height */
+    .pa__list.pa__list--tiles.pa-pop__list:has(> .pa-tile--film ~ .pa-tile--film):not(:has(> .pa-tile--square ~ .pa-tile--square)) > .pa-tile--square {
+      grid-column: 3;
+      grid-row: 1 / span 2;
+      align-self: center;
+    }
+  }
+
+  /* Phones. An odd number of squares would leave the last one alone in its row beside an empty
+     cell, so it takes the whole row: its picture one column wide, as the others, and its name,
+     price and Select a size beside it. */
+  @media (max-width: 749px) {
+    .pa-pop__list > .pa-tile--square:nth-child(odd of .pa-tile--square):nth-last-child(1 of .pa-tile--square) {
+      display: grid;
+      grid-column: span 2;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 12px;
+      align-items: center;
+    }
+
+    .pa-pop__list > .pa-tile--square:nth-child(odd of .pa-tile--square):nth-last-child(1 of .pa-tile--square) .pa-tile__meta {
+      margin-top: 0;
     }
   }
 
@@ -693,7 +718,7 @@
     height: 14px;
   }
 
-  /* "Select a size" and a foil disc: the way in to the mini product page, written as words and a
+  /* "Select a size" and a foil disc with a plus: the way in to the mini product page, written as words and a
      coin like the site's other ways on (no box, and no foil key while there is nothing to add) */
   .pa-tile__pick {
     display: inline-flex;
@@ -727,13 +752,18 @@
 
   .pa-tile__pick-disk svg {
     position: relative;
-    width: 13px;
-    height: 13px;
+    width: 15px;
+    height: 15px;
+  }
+
+  /* A plus turns a quarter on hover, rather than nudging along like an arrow */
+  .pa-tile__pick-disk svg {
+    transition: transform 0.25s cubic-bezier(0.3, 0.7, 0.3, 1);
   }
 
   @media (hover: hover) {
-    .pa-tile__pick:hover .pa-tile__pick-disk {
-      transform: translateX(3px);
+    .pa-tile__pick:hover .pa-tile__pick-disk svg {
+      transform: rotate(90deg);
     }
   }
 
@@ -777,6 +807,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     .pa-tile__pick-disk,
+    .pa-tile__pick-disk svg,
     .pa-pop__close {
       transition: none;
     }
