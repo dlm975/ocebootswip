@@ -64,11 +64,54 @@
     {%- unless item.id == p.id -%}
       {%- liquid
         assign shown = shown | plus: 1
+        comment
+          What can be added straight from the tile, decided by what is in
+          stock rather than by how many variants exist. A pre-owned boot
+          carries every size it was made in and has one left, which used to
+          read as "pick a size" and sent the shopper off to its own page.
+        endcomment
         assign variant = item.selected_or_first_available_variant
+        assign avail = item.variants | where: 'available', true
+        assign avail_count = avail.size
         assign can_add = false
-        if item.variants.size == 1 and variant.available
+        assign needs_size = false
+        assign sold_out = false
+        if avail_count == 0
+          assign sold_out = true
+        elsif avail_count == 1
+          assign variant = avail.first
           assign can_add = true
+        else
+          assign needs_size = true
         endif
+
+        comment
+          Which option holds the size, so a variant can be named by its size
+          alone. The same look-up the floating buy bar does.
+        endcomment
+        assign size_pos = 0
+        for opt in item.options_with_values
+          assign opt_name = opt.name | downcase
+          if opt_name contains 'size'
+            assign size_pos = forloop.index
+            break
+          endif
+        endfor
+
+        comment
+          The chosen variant's size, for the key that adds it. A one-off
+          accessory has no size option, so this stays empty and the key reads
+          "Add" as before.
+        endcomment
+        assign size_value = ''
+        case size_pos
+          when 1
+            assign size_value = variant.option1
+          when 2
+            assign size_value = variant.option2
+          when 3
+            assign size_value = variant.option3
+        endcase
 
         comment
           The price moved onto the button, so the card no longer needs its
@@ -146,20 +189,35 @@
           >
             <span class="pa__add-label">
               <span aria-hidden="true">+</span> {{ block.settings.button_label | default: 'Add' }}
+              {%- if size_value != blank -%}
+                <span class="pa__size">{%- render 'sbx-size', value: size_value, mode: 'num' -%}</span>
+              {%- endif -%}
             </span>
             <span class="pa__sep" aria-hidden="true">-</span>
             {{ price_tag }}
           </button>
-        {%- else -%}
+        {%- elsif needs_size -%}
           {%- comment -%}
-            More than one variant, so a size has to be picked. Adding the
-            first one here would quietly put the wrong size in the cart.
+            Several sizes left, so one is picked in the tile rather than on
+            another page. The key stays dead until a size is chosen, so the
+            wrong one cannot reach the cart.
           {%- endcomment -%}
-          <a class="pa__add" href="{{ item.url }}">
+          <button
+            type="button"
+            class="pa__add"
+            data-pa-add
+            data-pa-needs-size
+            data-add-label="{{ block.settings.button_label | default: 'Add' | escape }}"
+            disabled
+          >
             <span class="pa__add-label">{{ block.settings.choose_label | default: 'Choose' }}</span>
             <span class="pa__sep" aria-hidden="true">-</span>
             {{ price_tag }}
-          </a>
+          </button>
+        {%- else -%}
+          <span class="pa__add pa__add--out" aria-disabled="true">
+            <span class="pa__add-label">{{ 'blocks.sold_out' | t }}</span>
+          </span>
         {%- endif -%}
       </div>
       {%- endcapture -%}
@@ -186,7 +244,7 @@
         endif
       -%}
       {%- capture tile_html -%}
-        <div class="pa-tile{% if is_studs %} pa-tile--studs{% elsif is_sock %} pa-tile--sock{% endif %}">
+        <div class="pa-tile{% if is_studs %} pa-tile--studs{% elsif is_sock %} pa-tile--sock{% endif %}{% if has_film %} pa-tile--film{% else %} pa-tile--square{% endif %}">
           <div class="pa-tile__frame">
           <a class="pa-tile__stage" href="{{ item.url }}" tabindex="-1" aria-hidden="true">
             {%- if is_studs -%}
@@ -194,31 +252,85 @@
             {%- elsif is_sock -%}
               {%- render 'addon-film', kind: 'sock' -%}
             {%- else -%}
-              <span class="pa-tile__title">{{ item.title }}:</span>
               {%- if item.featured_image -%}
                 <img class="pa-tile__img" src="{{ item.featured_image | image_url: width: 900 }}" alt="" width="450" height="450" loading="lazy" decoding="async">
               {%- endif -%}
             {%- endif -%}
           </a>
-          {%- if has_film and can_add -%}
+          {%- if can_add -%}
             {%- comment -%}
-              Always on, in the one corner of the picture its film never enters (outside the
-              picture's link): bottom-right for the studs (the tube, studs and cap), bottom-left
-              under the title for the sock (the boot and scissors). The button is a bigger, invisible tap area;
-              the foil pill inside is what shows. The add-on's only Add to cart (data-pa-add,
-              handled like the others)
+              The key over the picture. On a film it sits in the one corner its film never enters
+              (outside the picture's link): bottom-right for the studs (the tube, studs and cap),
+              bottom-left under the title for the sock (the boot and scissors). On a square it sits
+              bottom-right of the picture. The button is a bigger, invisible tap area; the foil pill
+              inside is what shows. The add-on's only Add to cart (data-pa-add, handled like the others)
             {%- endcomment -%}
-            <button type="button" class="addon-film__add{% if is_sock %} addon-film__add--left{% endif %}" data-pa-add data-variant-id="{{ variant.id }}" aria-label="Add {{ item.title | escape }} to cart">
+            <button type="button" class="addon-film__add{% if is_sock %} addon-film__add--left{% endif %}" data-pa-add data-variant-id="{{ variant.id }}" aria-label="Add {{ item.title | escape }}{% if size_value != blank %}, size {{ size_value | escape }}{% endif %} to cart">
               <span class="addon-film__pill oce-disk">
                 {%- render 'gicon', name: 'shopping_cart', class: 'addon-film__add-icon' -%}
-                <span data-pa-add-text>Add</span>
+                {%- comment -%}
+                  A film is wide enough to name the size on the key; a square tile in the mosaic is
+                  not, so there the size goes on the line under the picture instead.
+                {%- endcomment -%}
+                <span data-pa-add-text>Add{% if has_film and size_value != blank %} <span class="pa__size">{%- render 'sbx-size', value: size_value, mode: 'num' -%}</span>{% endif %}</span>
                 <span class="addon-film__add-plus" aria-hidden="true">+</span>
               </span>
             </button>
           {%- endif -%}
           </div>
-          {%- comment -%} A film's Add to cart is the key over its picture, so no full-width one {%- endcomment -%}
-          {%- unless has_film and can_add -%}
+
+          {%- comment -%}
+            A film carries its own name inside the picture; a square product does not, so it gets
+            a name and price under it.
+          {%- endcomment -%}
+          {%- unless has_film -%}
+            <div class="pa-tile__meta">
+              <a class="pa-tile__name" href="{{ item.url }}">{{ item.title }}</a>
+              <span class="pa-tile__price">
+                {%- if can_add and size_value != blank -%}
+                  {%- render 'sbx-size', value: size_value, mode: 'full' -%}
+                  <span class="pa-tile__dot" aria-hidden="true">·</span>
+                {%- endif -%}
+                {{ price_label }}
+              </span>
+            </div>
+          {%- endunless -%}
+
+          {%- if needs_size -%}
+            {%- comment -%}
+              A product page in miniature: every size still in stock, picked here, so a boot can be
+              added from the popup without leaving it.
+            {%- endcomment -%}
+            <div class="pa-sizes" role="group" aria-label="Size, {{ item.title | escape }}">
+              {%- for v in avail limit: 8 -%}
+                {%- liquid
+                  case size_pos
+                    when 1
+                      assign v_size = v.option1
+                    when 2
+                      assign v_size = v.option2
+                    when 3
+                      assign v_size = v.option3
+                    else
+                      assign v_size = v.title
+                  endcase
+                -%}
+                <button
+                  type="button"
+                  class="pa-size"
+                  data-pa-size
+                  aria-pressed="false"
+                  data-variant-id="{{ v.id }}"
+                  data-price="{% if use_code %}{{ v.price | money_with_currency }}{% else %}{{ v.price | money }}{% endif %}"
+                  aria-label="{{ v.title | escape }}"
+                  title="{{ v.title | escape }}"
+                >{%- render 'sbx-size', value: v_size, mode: 'num' -%}</button>
+              {%- endfor -%}
+            </div>
+          {%- endif -%}
+
+          {%- comment -%} A key over the picture means no full-width one underneath {%- endcomment -%}
+          {%- unless can_add -%}
             {{ card_html }}
           {%- endunless -%}
         </div>
@@ -462,13 +574,157 @@
     box-sizing: border-box;
   }
 
-  .pa-pop .pa-pop__list {
-    grid-template-columns: 1fr;
+  /* The popup's mosaic. A film spans the whole width of a two-column grid and a square takes one
+     cell, so the two picture shapes tessellate instead of fighting. `dense` lets a square fill the
+     cell a film leaves beside it on the wider card. */
+  .pa__list.pa__list--tiles.pa-pop__list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: row dense;
     align-content: start;
-    gap: 14px;
+    align-items: start;
+    gap: 12px;
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
+  }
+
+  .pa-pop__list .pa-tile--film {
+    grid-column: span 2;
+  }
+
+  /* The theme's own breakpoint. The card was 420px wide on every screen, so a desktop popup was a
+     phone's popup centred in a browser window; at three columns it holds a film and a square in
+     one row. */
+  @media (min-width: 750px) {
+    .pa-pop__card {
+      width: min(640px, 100%);
+    }
+
+    .pa__list.pa__list--tiles.pa-pop__list {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  /* A square add-on: a product with no film, shown on the store's own 1:1 picture. */
+  .pa-tile--square .pa-tile__stage {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1 / 1;
+    border-radius: 14px;
+    background: #f1f5f9;
+  }
+
+  .pa-tile--square .pa-tile__img {
+    position: static;
+    width: 84%;
+    height: 84%;
+  }
+
+  .pa-tile__meta {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    margin-top: 8px;
+  }
+
+  .pa-tile__name {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    color: inherit;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+    text-decoration: none;
+  }
+
+  .pa-tile__price {
+    color: rgb(18 18 18 / 0.6);
+    font-size: 0.75rem;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+
+  .pa-tile__dot {
+    margin: 0 0.35em;
+  }
+
+  /* Two to a row — the popup's mosaic, or the row on the page set to "Two side by side" — leaves a
+     square's key one column wide, so what it does and what it costs stack instead of being squeezed
+     onto one line and cut off ("Cho..." where "Choose" was meant). */
+  :is(.pa-pop__list, .pa__list--pair) .pa-tile--square .pa__add {
+    flex-direction: column;
+    gap: 2px;
+    padding: 7px 10px;
+    font-size: 0.82rem;
+    line-height: 1.15;
+  }
+
+  :is(.pa-pop__list, .pa__list--pair) .pa-tile--square .pa__add .pa__sep {
+    display: none;
+  }
+
+  :is(.pa-pop__list, .pa__list--pair) .pa-tile--square .pa__add .pa__now {
+    font-weight: 500;
+    opacity: 0.85;
+  }
+
+  /* The foil key is sized off the picture's own width (container units, assets/base.css), which
+     suits a film running the width of the card but shrinks to nothing on a square tile a third as
+     wide. On a square it gets a fixed size instead, the same on every screen. */
+  .pa-tile--square .addon-film__pill {
+    gap: 5px;
+    height: 32px;
+    padding: 0 12px 0 10px;
+    font-size: 0.78rem;
+  }
+
+  .pa-tile--square .addon-film__add-icon {
+    width: 14px;
+    height: 14px;
+  }
+
+  /* The sizes still in stock. Chosen one is ink, as everywhere else the theme shows a chosen size. */
+  .pa-sizes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .pa-size {
+    min-width: 44px;
+    min-height: 40px;
+    padding: 6px 10px;
+    border: 1px solid rgb(18 18 18 / 0.18);
+    border-radius: 999px;
+    background: #ffffff;
+    color: #121212;
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 480;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .pa-size[aria-pressed='true'] {
+    border-color: #121212;
+    background: #121212;
+    color: #ffffff;
+  }
+
+  .pa__add[disabled],
+  .pa__add--out {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  .pa__size {
+    font-variant-numeric: tabular-nums;
   }
 
   /* In the popup the tiles' pictures get rounded corners to sit in the card */
@@ -1143,6 +1399,34 @@
       });
       return ids.join(',');
     }
+
+    /* Picking a size arms that tile's key: until then the key carries no variant and stays
+       disabled, so the click handler below turns it away. */
+    document.addEventListener('click', function (event) {
+      var pill = event.target.closest('[data-pa-size]');
+      if (!pill) return;
+      var tile = pill.closest('.pa-tile');
+      if (!tile) return;
+      tile.querySelectorAll('[data-pa-size]').forEach(function (other) {
+        other.setAttribute('aria-pressed', other === pill ? 'true' : 'false');
+      });
+      var key = tile.querySelector('[data-pa-needs-size]');
+      if (!key) return;
+      key.dataset.variantId = pill.dataset.variantId;
+      key.removeAttribute('disabled');
+      var label = key.querySelector('.pa__add-label');
+      if (label) {
+        /* Copy the pill's own markup rather than its text: a size is printed in all three systems
+           at once and CSS shows only the visitor's, so plain text would read "10.5 9.5 44.5". */
+        label.textContent = (key.dataset.addLabel || 'Add') + ' ';
+        var size = document.createElement('span');
+        size.className = 'pa__size';
+        size.innerHTML = pill.innerHTML;
+        label.appendChild(size);
+      }
+      var now = key.querySelector('.pa__now');
+      if (now && pill.dataset.price) now.innerHTML = pill.dataset.price;
+    });
 
     document.addEventListener('click', function (event) {
       var btn = event.target.closest('[data-pa-add]');
