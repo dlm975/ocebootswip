@@ -128,5 +128,8 @@
     {%- if recs_need_sizes -%}
       {%- render 'quickview-dialog' -%}
     {%- endif -%}
+    {%- if settings.cart_recs_show != false -%}
+      {%- render 'cart-recommendations-script' -%}
+    {%- endif -%}
 {%- render "ecom_footer"-%}</body>
 </html>
