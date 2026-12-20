@@ -246,6 +246,17 @@
           </div>
 
           <div class="sbx__foot">
+            {%- comment -%}
+              A new pair (its only condition): the foil verified tick and "Genuine original", as on
+              the product page (blocks/shoebox-label.liquid). Pre-owned pairs keep the bar.
+            {%- endcomment -%}
+            {%- assign condition_key = condition_text | downcase -%}
+            {%- if condition_option and one_condition and condition_key == 'new' -%}
+              <span class="sbx__cond sbx__cond--genuine">
+                {%- render 'oce-verified' -%}
+                <span class="visually-hidden">New, </span>Genuine original
+              </span>
+            {%- else -%}
             {%- if condition_steps > 0 -%}
               <span
                 class="sbx__bar"
@@ -269,6 +280,7 @@
                   Condition shown once you pick
                 {%- endif -%}
               </span>
+            {%- endif -%}
             {%- endif -%}
           </div>
         </div>

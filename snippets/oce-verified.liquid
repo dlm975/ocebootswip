@@ -1,0 +1,15 @@
+{%- doc -%}
+  The verified tick (the scalloped seal with a tick, as on Meta's verified accounts) in the
+  site's drifting liquid foil. The tick is cut out of the seal, so it shows whatever is behind:
+  ink on the dark size box, white on a white page. Styles in assets/base.css (.oce-verified).
+
+  @param {number} [size] - Width and height in px (default 17)
+  @param {string} [class] - More classes
+{%- enddoc -%}
+<span
+  class="oce-verified{% if class %} {{ class }}{% endif %}"
+  {% if size %}
+    style="--oce-verified-size: {{ size }}px;"
+  {% endif %}
+  aria-hidden="true"
+></span>

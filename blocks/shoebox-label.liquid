@@ -143,15 +143,27 @@
       {%- endif -%}
 
       <div class="sbx__foot">
-        {%- if condition_steps > 0 -%}
-          <span class="sbx__bar" aria-hidden="true">
-            {%- for i in (1..5) -%}
-              <i{% if i <= condition_steps %} class="on"{% endif %}></i>
-            {%- endfor -%}
+        {%- comment -%}
+          New pairs: the foil verified tick and "Genuine original" in place of the condition bar.
+          Pre-owned pairs keep the bar, which says how worn they are.
+        {%- endcomment -%}
+        {%- if condition_key == 'new' -%}
+          <span class="sbx__cond sbx__cond--genuine">
+            {%- render 'oce-verified' -%}
+            <span class="visually-hidden">{{ condition_text | escape }}, </span>
+            {{- block.settings.genuine_text | default: 'Genuine original' | escape -}}
           </span>
-        {%- endif -%}
-        {%- if condition_text != blank -%}
-          <span class="sbx__cond">{{ condition_text | escape }}</span>
+        {%- else -%}
+          {%- if condition_steps > 0 -%}
+            <span class="sbx__bar" aria-hidden="true">
+              {%- for i in (1..5) -%}
+                <i{% if i <= condition_steps %} class="on"{% endif %}></i>
+              {%- endfor -%}
+            </span>
+          {%- endif -%}
+          {%- if condition_text != blank -%}
+            <span class="sbx__cond">{{ condition_text | escape }}</span>
+          {%- endif -%}
         {%- endif -%}
         {%- if has_size_label -%}
           <span class="sbx__real">
@@ -669,6 +681,12 @@
     white-space: nowrap;
   }
 
+  .sbx__cond--genuine {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+
   .sbx__real {
     display: flex;
     align-items: center;
@@ -722,6 +740,12 @@
       "label": "Show the pair's size label photo",
       "info": "From the product metafield custom.custom_actual_size_label.",
       "default": true
+    },
+    {
+      "type": "text",
+      "id": "genuine_text",
+      "label": "New pairs: text beside the verified tick",
+      "default": "Genuine original"
     },
     {
       "type": "text",
