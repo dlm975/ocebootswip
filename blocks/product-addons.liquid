@@ -246,7 +246,7 @@
       {%- capture tile_html -%}
         <div class="pa-tile{% if is_studs %} pa-tile--studs{% elsif is_sock %} pa-tile--sock{% endif %}{% if has_film %} pa-tile--film{% else %} pa-tile--square{% endif %}">
           <div class="pa-tile__frame">
-          <a class="pa-tile__stage" href="{{ item.url }}" tabindex="-1" aria-hidden="true">
+          <a class="pa-tile__stage" href="{{ item.url }}"{% if needs_size %} data-pa-mini-open{% else %} tabindex="-1" aria-hidden="true"{% endif %}>
             {%- if is_studs -%}
               {%- render 'addon-film', kind: 'studs', brand: stud_brand, tint: stud_tint -%}
             {%- elsif is_sock -%}
@@ -293,46 +293,74 @@
                 {%- endif -%}
                 {{ price_label }}
               </span>
+              {%- if needs_size -%}
+                {%- comment -%}
+                  The one quiet thing in the tile: how many sizes are left, which opens the sheet.
+                  The picture opens it too; without scripting both fall back to the product page.
+                {%- endcomment -%}
+                <button type="button" class="pa-tile__pick" data-pa-mini-open aria-haspopup="dialog">
+                  <span>{{ avail_count }} sizes</span>
+                  {%- render 'gicon', name: 'chevron_right', class: 'pa-tile__pick-icon', size: 14 -%}
+                </button>
+              {%- endif -%}
             </div>
           {%- endunless -%}
+
+          {%- comment -%} A key over the picture means no full-width one underneath {%- endcomment -%}
+          {%- if can_add == false and needs_size == false -%}
+            {{ card_html }}
+          {%- endif -%}
 
           {%- if needs_size -%}
             {%- comment -%}
-              A product page in miniature: every size still in stock, picked here, so a boot can be
-              added from the popup without leaving it.
+              The product page in miniature. A boot has sizes, and a tile a third of a popup wide is
+              no place to pick one, so the tile stays quiet and the choosing happens here: the
+              picture, the name, the price, the sizes still in stock, and the key. Nothing is added
+              until a size is chosen, so the wrong one cannot reach the cart.
             {%- endcomment -%}
-            <div class="pa-sizes" role="group" aria-label="Size, {{ item.title | escape }}">
-              {%- for v in avail limit: 8 -%}
-                {%- liquid
-                  case size_pos
-                    when 1
-                      assign v_size = v.option1
-                    when 2
-                      assign v_size = v.option2
-                    when 3
-                      assign v_size = v.option3
-                    else
-                      assign v_size = v.title
-                  endcase
-                -%}
-                <button
-                  type="button"
-                  class="pa-size"
-                  data-pa-size
-                  aria-pressed="false"
-                  data-variant-id="{{ v.id }}"
-                  data-price="{% if use_code %}{{ v.price | money_with_currency }}{% else %}{{ v.price | money }}{% endif %}"
-                  aria-label="{{ v.title | escape }}"
-                  title="{{ v.title | escape }}"
-                >{%- render 'sbx-size', value: v_size, mode: 'num' -%}</button>
-              {%- endfor -%}
-            </div>
+            <dialog class="pa-mini" data-pa-mini aria-labelledby="pa-mini-t-{{ block.id }}-{{ item.id }}">
+              <div class="pa-mini__scrim" data-pa-mini-close></div>
+              <div class="pa-mini__card" data-pa-mini-card>
+                <button type="button" class="pa-mini__close" data-pa-mini-close aria-label="Close">
+                  {%- render 'gicon', name: 'close', size: 18 -%}
+                </button>
+                <div class="pa-mini__stage">
+                  {%- if item.featured_image -%}
+                    <img src="{{ item.featured_image | image_url: width: 900 }}" alt="" width="450" height="450" loading="lazy" decoding="async">
+                  {%- endif -%}
+                </div>
+                <h3 class="pa-mini__title" id="pa-mini-t-{{ block.id }}-{{ item.id }}" tabindex="-1">{{ item.title }}</h3>
+                <p class="pa-mini__price">{{ price_label }}</p>
+                <div class="pa-sizes" role="group" aria-label="Size, {{ item.title | escape }}">
+                  {%- for v in avail limit: 12 -%}
+                    {%- liquid
+                      case size_pos
+                        when 1
+                          assign v_size = v.option1
+                        when 2
+                          assign v_size = v.option2
+                        when 3
+                          assign v_size = v.option3
+                        else
+                          assign v_size = v.title
+                      endcase
+                    -%}
+                    <button
+                      type="button"
+                      class="pa-size"
+                      data-pa-size
+                      aria-pressed="false"
+                      data-variant-id="{{ v.id }}"
+                      data-price="{% if use_code %}{{ v.price | money_with_currency }}{% else %}{{ v.price | money }}{% endif %}"
+                      aria-label="{{ v.title | escape }}"
+                    >{%- render 'sbx-size', value: v_size, mode: 'num' -%}</button>
+                  {%- endfor -%}
+                </div>
+                {{ card_html }}
+                <a class="pa-mini__full" href="{{ item.url }}">See the full page</a>
+              </div>
+            </dialog>
           {%- endif -%}
-
-          {%- comment -%} A key over the picture means no full-width one underneath {%- endcomment -%}
-          {%- unless can_add -%}
-            {{ card_html }}
-          {%- endunless -%}
         </div>
       {%- endcapture -%}
       {%- comment -%} The row on the page and the popup each take as many tiles as their own setting allows {%- endcomment -%}
@@ -655,7 +683,7 @@
   /* Two to a row — the popup's mosaic, or the row on the page set to "Two side by side" — leaves a
      square's key one column wide, so what it does and what it costs stack instead of being squeezed
      onto one line and cut off ("Cho..." where "Choose" was meant). */
-  :is(.pa-pop__list, .pa__list--pair) .pa-tile--square .pa__add {
+  :is(.pa-pop__list, .pa__list--pair) .pa-tile--square > .pa__card .pa__add {
     flex-direction: column;
     gap: 2px;
     padding: 7px 10px;
@@ -663,11 +691,11 @@
     line-height: 1.15;
   }
 
-  :is(.pa-pop__list, .pa__list--pair) .pa-tile--square .pa__add .pa__sep {
+  :is(.pa-pop__list, .pa__list--pair) .pa-tile--square > .pa__card .pa__add .pa__sep {
     display: none;
   }
 
-  :is(.pa-pop__list, .pa__list--pair) .pa-tile--square .pa__add .pa__now {
+  :is(.pa-pop__list, .pa__list--pair) .pa-tile--square > .pa__card .pa__add .pa__now {
     font-weight: 500;
     opacity: 0.85;
   }
@@ -687,40 +715,252 @@
     height: 14px;
   }
 
-  /* The sizes still in stock. Chosen one is ink, as everywhere else the theme shows a chosen size. */
+  /* The sizes still in stock, shown the way the site shows sizes everywhere else: numbers with no
+     boxes, and the chosen one an ink pill (assets/base.css, "Collection filters"). Nothing is drawn
+     around them, so the tap targets can stay generous without the tile filling up with outlines. */
   .pa-sizes {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 8px;
+    gap: 2px;
+    margin-top: 6px;
+    margin-inline-start: -8px;
   }
 
   .pa-size {
-    min-width: 44px;
-    min-height: 40px;
-    padding: 6px 10px;
-    border: 1px solid rgb(18 18 18 / 0.18);
+    min-width: 40px;
+    min-height: 36px;
+    padding: 0 8px;
+    border: 0;
     border-radius: 999px;
-    background: #ffffff;
-    color: #121212;
+    background: none;
+    box-shadow: none;
+    color: rgb(18 18 18 / 0.55);
     font: inherit;
     font-size: 0.8125rem;
     font-weight: 480;
     font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
     line-height: 1;
     cursor: pointer;
+    transition: background-color 0.18s ease, color 0.18s ease;
   }
 
-  .pa-size[aria-pressed='true'] {
-    border-color: #121212;
+  @media (hover: hover) {
+    .pa-size:not([aria-pressed='true']):hover {
+      background: #f1f1f1;
+    }
+  }
+
+  /* Doubled class so the chosen pill keeps its white number wherever it sits, the sheet included
+     — the same guard assets/base.css puts on the filters' size chips. */
+  .pa-size.pa-size[aria-pressed='true'] {
     background: #121212;
     color: #ffffff;
+  }
+
+  /* How many sizes are left, and the way in to the sheet. No box: the site writes a choice as
+     words, not as a control (the drill menus, the filters). */
+  .pa-tile__pick {
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+    align-self: flex-start;
+    margin-top: 1px;
+    margin-inline-start: -2px;
+    padding: 7px 6px 7px 0;
+    border: 0;
+    background: none;
+    color: rgb(18 18 18 / 0.55);
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 480;
+    letter-spacing: -0.01em;
+    line-height: 1;
+    text-align: start;
+    cursor: pointer;
+    transition: color 0.18s ease;
+  }
+
+  @media (hover: hover) {
+    .pa-tile__pick:hover {
+      color: #121212;
+    }
+  }
+
+  .pa-tile__pick-icon {
+    flex: none;
+    transition: transform 0.18s ease;
+  }
+
+  @media (hover: hover) {
+    .pa-tile__pick:hover .pa-tile__pick-icon {
+      transform: translateX(2px);
+    }
+  }
+
+  /* ---- The product page in miniature ---- */
+  .pa-mini {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 16px;
+    border: 0;
+    background: transparent;
+    overflow: hidden;
+  }
+
+  .pa-mini[open] {
+    display: grid;
+    place-items: center;
+  }
+
+  .pa-mini::backdrop {
+    background: transparent;
+  }
+
+  .pa-mini__scrim {
+    position: absolute;
+    inset: 0;
+    background: rgb(255 255 255 / 0.6);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+
+  .pa-mini__card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: min(360px, 100%);
+    max-height: calc(100svh - 32px);
+    padding: 16px;
+    border-radius: 24px;
+    background: #ffffff;
+    color: #121212;
+    box-sizing: border-box;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    box-shadow: 0 0 0 1px rgb(18 18 18 / 0.06), 0 24px 60px rgb(18 18 18 / 0.22);
+  }
+
+  .pa-mini__close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 50%;
+    background: rgb(18 18 18 / 0.05);
+    color: #121212;
+    cursor: pointer;
+    transition: background-color 0.18s ease;
+  }
+
+  @media (hover: hover) {
+    .pa-mini__close:hover {
+      background: rgb(18 18 18 / 0.1);
+    }
+  }
+
+  .pa-mini__stage {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 4 / 3;
+    margin-bottom: 10px;
+    border-radius: 16px;
+    background: #f1f5f9;
+  }
+
+  .pa-mini__stage img {
+    width: 84%;
+    height: 84%;
+    object-fit: contain;
+    mix-blend-mode: multiply;
+  }
+
+  .pa-mini__title {
+    margin: 0;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  .pa-mini__price {
+    margin: 2px 0 0;
+    color: rgb(18 18 18 / 0.6);
+    font-size: 0.875rem;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+
+  /* Room here for the sizes the site writes everywhere else: big numbers, no boxes */
+  .pa-mini .pa-sizes {
+    gap: 2px;
+    margin: 10px 0 2px;
+    margin-inline-start: -10px;
+  }
+
+  .pa-mini .pa-size {
+    min-width: 46px;
+    min-height: 44px;
+    padding: 0 10px;
+    color: #121212;
+    font-size: 1.125rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  /* One line, not the mosaic's stacked key: the sheet is wide enough */
+  .pa-mini .pa__add {
+    flex-direction: row;
+    gap: 6px;
+    min-height: 48px;
+    padding: 0 14px;
+    font-size: 0.9375rem;
+  }
+
+  .pa-mini .pa__add .pa__sep,
+  .pa-mini .pa__add .pa__now {
+    display: revert;
+  }
+
+  .pa-mini .pa__card {
+    margin: 10px 0 0;
+  }
+
+  .pa-mini__full {
+    margin-top: 10px;
+    color: rgb(18 18 18 / 0.55);
+    font-size: 0.75rem;
+    font-weight: 480;
+    letter-spacing: -0.01em;
+    text-align: center;
+    text-decoration: underline;
+    text-underline-offset: 2px;
   }
 
   .pa__add[disabled],
   .pa__add--out {
     opacity: 0.45;
     cursor: default;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pa-size,
+    .pa-tile__pick,
+    .pa-tile__pick-icon,
+    .pa-mini__close {
+      transition: none;
+    }
   }
 
   .pa__size {
@@ -1428,6 +1668,72 @@
       if (now && pill.dataset.price) now.innerHTML = pill.dataset.price;
     });
 
+    /* ---- The product page in miniature ---- */
+    function openMini(tile) {
+      var mini = tile.querySelector('[data-pa-mini]');
+      if (!mini || mini.open) return;
+      mini.showModal();
+      var title = mini.querySelector('.pa-mini__title');
+      if (title) title.focus({ preventScroll: true });
+      if (reduced()) return;
+      mini.querySelector('.pa-mini__scrim').animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: 300,
+        easing: 'linear'
+      });
+      mini.querySelector('[data-pa-mini-card]').animate(
+        [{ opacity: 0, transform: 'translateY(16px) scale(0.96)' }, { opacity: 1, transform: 'none' }],
+        { duration: 550, easing: EASE }
+      );
+    }
+
+    function closeMini(mini) {
+      if (!mini.open || mini.dataset.closing) return;
+      mini.dataset.closing = '1';
+      var finish = function () {
+        mini.close();
+        delete mini.dataset.closing;
+      };
+      if (reduced()) return finish();
+      mini.querySelector('.pa-mini__scrim').animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: 220,
+        easing: 'linear',
+        fill: 'forwards'
+      });
+      mini
+        .querySelector('[data-pa-mini-card]')
+        .animate(
+          [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(8px) scale(0.98)' }],
+          { duration: 200, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }
+        )
+        .finished.then(function () {
+          finish();
+          mini.getAnimations({ subtree: true }).forEach(function (a) { a.cancel(); });
+        });
+    }
+
+    document.addEventListener('click', function (event) {
+      var opener = event.target.closest('[data-pa-mini-open]');
+      if (opener) {
+        var tile = opener.closest('.pa-tile');
+        /* The picture and the count are a link and a button to the product page without scripting;
+           with it they open the sheet instead. */
+        if (tile && tile.querySelector('[data-pa-mini]')) {
+          event.preventDefault();
+          openMini(tile);
+        }
+        return;
+      }
+      var closer = event.target.closest('[data-pa-mini-close]');
+      if (closer) closeMini(closer.closest('[data-pa-mini]'));
+    });
+
+    document.addEventListener('cancel', function (event) {
+      if (event.target.matches && event.target.matches('[data-pa-mini]')) {
+        event.preventDefault();
+        closeMini(event.target);
+      }
+    }, true);
+
     document.addEventListener('click', function (event) {
       var btn = event.target.closest('[data-pa-add]');
       if (!btn || btn.hasAttribute('disabled')) return;
@@ -1453,20 +1759,31 @@
             })
           );
 
-          /* In the popup: the button shows it landed, then the popup closes and the cart opens
-             (closePop), so closing the cart goes back to the product page, not the popup.
+          /* In the popup or the sheet: the button shows it landed, then what it was added from
+             closes and the cart opens, so closing the cart goes back to the product page.
              Elsewhere: show the shopper it landed in the drawer (the theme's own component, so
              only ask if it is actually there and openable). */
+          var inMini = btn.closest('[data-pa-mini]');
           var inPop = btn.closest('[data-pa-pop]');
-          if (inPop) {
+          var openDrawer = function () {
+            var d = document.querySelector('cart-drawer-component');
+            if (d && typeof d.open === 'function') d.open();
+          };
+          if (inMini || inPop) {
             btn.classList.add('is-added');
             var label = btn.querySelector('.pa__add-label, [data-pa-add-text]');
             if (label) label.textContent = '\u2713 Added';
-            setTimeout(function () { closePop(inPop); }, reduced() ? 0 : 450);
+            setTimeout(
+              function () {
+                if (inMini) closeMini(inMini);
+                if (inPop) closePop(inPop);
+                else openDrawer();
+              },
+              reduced() ? 0 : 450
+            );
             return;
           }
-          var drawer = document.querySelector('cart-drawer-component');
-          if (drawer && typeof drawer.open === 'function') drawer.open();
+          openDrawer();
 
           btn.removeAttribute('disabled');
         })
