@@ -116,7 +116,7 @@
     {{ block.shopify_attributes }}
   >
     {%- render 'oce-verified', size: 15 -%}
-    {{- block.settings.genuine_text | default: 'Genuine original' | escape -}}
+    {{- block.settings.genuine_text | default: 'Genuine Original' | escape -}}
   </p>
 {%- elsif meta_text != blank -%}
   <p
@@ -194,7 +194,7 @@
       "type": "text",
       "id": "genuine_text",
       "label": "Product page: text beside the verified tick",
-      "default": "Genuine original"
+      "default": "Genuine Original"
     },
     {
       "type": "checkbox",
