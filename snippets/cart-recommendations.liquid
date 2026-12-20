@@ -1,6 +1,9 @@
 {%- doc -%}
   "You might also like": two small tiles side by side (photo, name, price, foil coin to add) at the
-  top of the cart items; more than two scroll sideways. Products are chosen in Theme settings → Cart.
+  top of the cart items. On phones they wrap two to a row (an odd one out takes the whole row), so
+  nothing in the drawer scrolls sideways; on desktop more than two scroll sideways. A product with
+  sizes opens the site's mini product page from its coin (rendered from layout/theme.liquid).
+  Products are chosen in Theme settings → Cart.
 {%- enddoc -%}
 
 {%- liquid
@@ -79,7 +82,7 @@
             {%- endif -%}
           </a>
 
-          <a class="cart-recs__text" href="{{ p.url }}">
+          <a class="cart-recs__text" href="{{ p.url }}"{% unless can_add %} data-wlq-open="{{ p.handle }}"{% endunless %}>
             <span class="cart-recs__title">{{ p.title }}</span>
             <span class="cart-recs__price">
               {%- if p.compare_at_price > p.price -%}
@@ -102,14 +105,18 @@
           {%- else -%}
             {%- comment -%}
               More than one variant, so a size has to be picked. Adding the
-              first one here would quietly put the wrong size in the cart.
+              first one here would quietly put the wrong size in the cart, so the
+              coin opens the mini product page to pick one (the add-on popup's
+              "Select a size"); without scripting it is a link to the product.
             {%- endcomment -%}
             <a
               class="cart-recs__coin oce-disk"
               href="{{ p.url }}"
+              data-wlq-open="{{ p.handle }}"
+              aria-haspopup="dialog"
               aria-label="{{ settings.cart_recs_choose_label | default: 'Choose' }} {{ p.title | escape }}"
             >
-              {%- render 'gicon', name: 'arrow_forward', size: 16 -%}
+              {%- render 'gicon', name: 'add', size: 16 -%}
             </a>
           {%- endif -%}
         </div>
@@ -276,6 +283,40 @@
     outline: 2px solid #3897f0;
     outline-offset: 2px;
   }
+
+  /* Phones: no sideways scroller. Two to a row, and an odd tile out takes the whole row, its
+     photo the width of the photos above and its name and price beside it. */
+  @media screen and (max-width: 749px) {
+    .cart-recs__row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      overflow: visible;
+      scroll-snap-type: none;
+      padding: 0;
+    }
+
+    .cart-recs__tile:nth-child(odd):last-child {
+      grid-column: 1 / -1;
+      flex-direction: row;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .cart-recs__tile:nth-child(odd):last-child .cart-recs__media {
+      flex: 0 0 calc(50% - 13px);
+      aspect-ratio: 4 / 3;
+      background: #ffffff;
+    }
+
+    .cart-recs__tile:nth-child(odd):last-child .cart-recs__media img {
+      object-fit: contain;
+    }
+
+    .cart-recs__tile:nth-child(odd):last-child .cart-recs__text {
+      flex: 1;
+      margin-top: 0;
+    }
+  }
 {% endstylesheet %}
 
 <script>
@@ -293,6 +334,12 @@
       });
       return ids.join(',');
     }
+
+    /* A size picked in the mini product page opened from here: add it and stay in the cart
+       (the cart refreshes itself from the add) rather than going straight on to checkout */
+    document.addEventListener('wlq:add-mode', function (event) {
+      if (event.target.closest && event.target.closest('.cart-recs')) event.detail.stay = true;
+    });
 
     document.addEventListener('click', function (event) {
       var btn = event.target.closest('[data-cart-recs-add]');

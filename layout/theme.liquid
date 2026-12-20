@@ -109,5 +109,24 @@
     {%- unless template.name == 'cart' or template.name == 'password' or template.directory == 'customers' or template.name == 'gift_card' -%}
       {%- render 'boot-match-nudge' -%}
     {%- endunless -%}
+    {%- comment -%}
+      The mini product page for the cart's suggestions (snippets/cart-recommendations.liquid): a
+      suggestion with sizes opens it from its coin. Only when one of them has sizes; a page that
+      already has the window keeps its own (the first one wires up).
+    {%- endcomment -%}
+    {%- liquid
+      assign recs_need_sizes = false
+      if settings.cart_recs_show != false
+        for rec in settings.cart_recs_products
+          if rec.variants.size > 1
+            assign recs_need_sizes = true
+            break
+          endif
+        endfor
+      endif
+    -%}
+    {%- if recs_need_sizes -%}
+      {%- render 'quickview-dialog' -%}
+    {%- endif -%}
 {%- render "ecom_footer"-%}</body>
 </html>

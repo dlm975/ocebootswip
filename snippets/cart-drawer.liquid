@@ -176,6 +176,17 @@
     overflow: hidden;
   }
 
+  /* Phones: the items scroll up and down only. A list that scrolls one way scrolls the other too
+     whenever anything in it is a pixel too wide, and phones let it wobble sideways even when
+     nothing is. */
+  @media screen and (max-width: 749px) {
+    .cart-drawer .cart-drawer__items {
+      overflow-x: hidden;
+      overscroll-behavior-x: none;
+      touch-action: pan-y;
+    }
+  }
+
   .cart-drawer__content {
     height: calc(100% - var(--header-height));
     display: flex;
