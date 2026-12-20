@@ -112,7 +112,7 @@
 
 {%- if meta_genuine -%}
   <p
-    class="product-meta product-meta--genuine"
+    class="product-meta product-meta--genuine{% if block.settings.genuine_pill %} product-meta--pill{% endif %}"
     {{ block.shopify_attributes }}
   >
     {%- render 'oce-verified', size: 15 -%}
@@ -154,7 +154,17 @@
     align-items: center;
     gap: 6px;
     font-weight: 500;
-    color: rgb(var(--color-foreground-rgb) / 0.75);
+    color: #121212;
+  }
+
+  /* As a pill: mist, with the shop's hairline */
+  .product-meta--pill {
+    align-self: flex-start;
+    gap: 5px;
+    padding: 4px 11px 4px 6px;
+    border-radius: 999px;
+    background: #f1f5f9;
+    box-shadow: inset 0 0 0 1px rgb(18 18 18 / 0.04);
   }
 
   .product-meta__link {
@@ -185,6 +195,12 @@
       "id": "genuine_text",
       "label": "Product page: text beside the verified tick",
       "default": "Genuine original"
+    },
+    {
+      "type": "checkbox",
+      "id": "genuine_pill",
+      "label": "Product page: tick and text in a pill",
+      "default": false
     }
   ],
   "presets": [
