@@ -127,7 +127,7 @@
         -%}
         <div class="cart-recs__tile">
           <div class="cart-recs__pic">
-          <a class="cart-recs__media" href="{{ p.url }}" tabindex="-1" aria-hidden="true">
+          {%- capture pic -%}
             {%- if p.featured_image -%}
               <img
                 src="{{ p.featured_image | image_url: width: 400 }}"
@@ -138,7 +138,34 @@
                 decoding="async"
               >
             {%- endif -%}
-          </a>
+          {%- endcapture -%}
+          {%- comment -%}
+            The whole photo does what the coin does (adds, or opens the mini product page to pick a
+            size), so a tap that misses the small coin still lands. The coin stays the one keyboard
+            and screen reader control; the name is the link to the product page.
+          {%- endcomment -%}
+          {%- if can_add -%}
+            <button
+              type="button"
+              class="cart-recs__media"
+              data-cart-recs-add
+              data-variant-id="{{ variant.id }}"
+              tabindex="-1"
+              aria-hidden="true"
+            >
+              {{- pic -}}
+            </button>
+          {%- else -%}
+            <a
+              class="cart-recs__media"
+              href="{{ p.url }}"
+              data-wlq-open="{{ p.handle }}"
+              tabindex="-1"
+              aria-hidden="true"
+            >
+              {{- pic -}}
+            </a>
+          {%- endif -%}
 
           {%- if can_add -%}
             <button
@@ -280,6 +307,11 @@
 
   .cart-recs__media {
     display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
     aspect-ratio: 1.25;
     border-radius: 8px;
     overflow: hidden;
@@ -354,8 +386,17 @@
     height: 15px;
   }
 
-  .cart-recs__coin:active {
+  .cart-recs__coin:active,
+  .cart-recs__media:active + .cart-recs__coin {
     transform: scale(0.92);
+  }
+
+  .cart-recs__media[disabled] {
+    cursor: wait;
+  }
+
+  .cart-recs__media[disabled] + .cart-recs__coin {
+    opacity: 0.5;
   }
 
   .cart-recs__coin[disabled] {
@@ -487,7 +528,10 @@
       var btn = event.target.closest('[data-cart-recs-add]');
       if (!btn || btn.hasAttribute('disabled')) return;
 
-      btn.setAttribute('disabled', 'disabled');
+      /* The photo and the coin add the same thing: both wait while it's added */
+      var tile = btn.closest('.cart-recs__tile');
+      var group = tile ? Array.prototype.slice.call(tile.querySelectorAll('[data-cart-recs-add]')) : [btn];
+      group.forEach(function (el) { el.setAttribute('disabled', 'disabled'); });
 
       var url = (window.Theme && Theme.routes && Theme.routes.cart_add_url) || '/cart/add.js';
 
@@ -511,7 +555,7 @@
         })
         .catch(function (error) {
           console.error(error);
-          btn.removeAttribute('disabled');
+          group.forEach(function (el) { el.removeAttribute('disabled'); });
         });
     });
   })();
