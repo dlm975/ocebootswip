@@ -1,7 +1,8 @@
 {%- doc -%}
-  "You might also like": two small tiles side by side (photo, name, price, foil coin to add) at the
-  top of the cart items. More than two scroll sideways in their one row, with foil arrows on its
-  sides; the drawer around them stays put. A product with
+  "You might also like": three small tiles side by side (photo, foil coin to add, name, price) at
+  the top of the cart items, the stud pack for the cart's boot brand first. More than three scroll
+  sideways in their one row, with foil arrows on its sides; the drawer around them stays put. A
+  product with
   sizes opens the site's mini product page from its coin (rendered from layout/theme.liquid).
   Products are chosen in Theme settings → Cart.
 {%- enddoc -%}
@@ -25,6 +26,42 @@
     assign in_cart = in_cart | append: ',' | append: item.product_id | append: ','
   endfor
 
+  comment
+    Order. A pick named "… for <brand>" (the stud packs) that matches the brand of the first boot
+    in the cart goes first, then every pick that isn't for a brand (the Alphafly), then the other
+    brands' packs. With no Nike or Adidas boot in the cart the first pack in the settings leads.
+  endcomment
+  assign pick_ids = ''
+  for p in picks
+    assign pick_ids = pick_ids | append: ',' | append: p.id | append: ','
+  endfor
+  assign cart_brand = ''
+  for item in cart.items
+    assign needle = ',' | append: item.product_id | append: ','
+    if cart_brand == '' and item.vendor != blank
+      unless pick_ids contains needle
+        assign cart_brand = item.vendor | downcase | strip
+      endunless
+    endif
+  endfor
+  assign lead_id = ''
+  assign first_pack_id = ''
+  for p in picks
+    assign title_down = p.title | downcase
+    if title_down contains ' for '
+      if first_pack_id == ''
+        assign first_pack_id = p.id
+      endif
+      assign pack_brand = title_down | split: ' for ' | last | strip
+      if lead_id == '' and cart_brand != '' and pack_brand == cart_brand
+        assign lead_id = p.id
+      endif
+    endif
+  endfor
+  if lead_id == ''
+    assign lead_id = first_pack_id
+  endif
+
   assign shown = 0
 -%}
 
@@ -44,10 +81,30 @@
 
 {%- if show_recs and picks.size > 0 and cart.item_count > 0 -%}
   {%- capture cards -%}
+    {%- for pass in (1..3) -%}
     {%- for p in picks -%}
       {%- liquid
         assign needle = ',' | append: p.id | append: ','
         assign skip = false
+        assign title_down = p.title | downcase
+        assign is_pack = false
+        if title_down contains ' for '
+          assign is_pack = true
+        endif
+        case pass
+          when 1
+            if p.id != lead_id
+              assign skip = true
+            endif
+          when 2
+            if is_pack
+              assign skip = true
+            endif
+          else
+            if is_pack == false or p.id == lead_id
+              assign skip = true
+            endif
+        endcase
         if in_cart contains needle
           assign skip = true
         endif
@@ -69,6 +126,7 @@
           endif
         -%}
         <div class="cart-recs__tile">
+          <div class="cart-recs__pic">
           <a class="cart-recs__media" href="{{ p.url }}" tabindex="-1" aria-hidden="true">
             {%- if p.featured_image -%}
               <img
@@ -80,16 +138,6 @@
                 decoding="async"
               >
             {%- endif -%}
-          </a>
-
-          <a class="cart-recs__text" href="{{ p.url }}"{% unless can_add %} data-wlq-open="{{ p.handle }}"{% endunless %}>
-            <span class="cart-recs__title">{{ p.title }}</span>
-            <span class="cart-recs__price">
-              {%- if p.compare_at_price > p.price -%}
-                <s class="cart-recs__was">{{ p.compare_at_price | money }}</s>
-              {%- endif -%}
-              {{ p.price | money }}
-            </span>
           </a>
 
           {%- if can_add -%}
@@ -119,8 +167,20 @@
               {%- render 'gicon', name: 'add', size: 16 -%}
             </a>
           {%- endif -%}
+          </div>
+
+          <a class="cart-recs__text" href="{{ p.url }}"{% unless can_add %} data-wlq-open="{{ p.handle }}"{% endunless %}>
+            <span class="cart-recs__title">{{ p.title }}</span>
+            <span class="cart-recs__price">
+              {%- if p.compare_at_price > p.price -%}
+                <s class="cart-recs__was">{{ p.compare_at_price | money }}</s>
+              {%- endif -%}
+              {{ p.price | money }}
+            </span>
+          </a>
         </div>
       {%- endunless -%}
+    {%- endfor -%}
     {%- endfor -%}
   {%- endcapture -%}
 
@@ -150,8 +210,9 @@
 {%- endif -%}
 
 {% stylesheet %}
-  /* Two small white tiles side by side: photo, name and price, foil coin in the corner to add. No
-     heading (it is read out as the region's name); more than two scroll sideways, with arrows. */
+  /* Three small white tiles side by side: photo with a foil coin on its corner to add, name and
+     price. No heading (it is read out as the region's name); more than three scroll sideways,
+     with arrows. */
   .cart-recs {
     align-self: stretch;
     width: 100%;
@@ -180,10 +241,10 @@
     opacity: 0.65;
   }
 
-  /* Two tiles side by side; any more scroll sideways, a tile at a time */
+  /* Three tiles side by side; any more scroll sideways, a tile at a time */
   .cart-recs__row {
     display: flex;
-    gap: 10px;
+    gap: 8px;
     min-width: 0;
     max-width: 100%;
     overflow-x: auto;
@@ -200,22 +261,27 @@
 
   .cart-recs__tile {
     position: relative;
-    flex: 0 0 calc(50% - 5px);
+    flex: 0 0 calc((100% - 16px) / 3);
     min-width: 0;
     scroll-snap-align: start;
     display: flex;
     flex-direction: column;
-    padding: 8px;
-    border-radius: 14px;
+    padding: 6px;
+    border-radius: 12px;
     background: #fff;
     box-shadow: 0 0 0 1px rgb(18 18 18 / 0.05);
     box-sizing: border-box;
   }
 
+  /* The photo, with the coin on its bottom corner so the name below gets the tile's width */
+  .cart-recs__pic {
+    position: relative;
+  }
+
   .cart-recs__media {
     display: block;
-    aspect-ratio: 1.8;
-    border-radius: 9px;
+    aspect-ratio: 1.25;
+    border-radius: 8px;
     overflow: hidden;
     background: #f1f5f9;
   }
@@ -233,8 +299,7 @@
     flex-direction: column;
     gap: 2px;
     min-width: 0;
-    margin-top: 7px;
-    padding-inline-end: 36px;
+    margin-top: 6px;
     color: inherit;
     text-decoration: none;
     line-height: 1.15;
@@ -247,13 +312,14 @@
     -webkit-line-clamp: 2;
     line-clamp: 2;
     overflow: hidden;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 650;
     line-height: 1.2;
+    min-height: 2.4em;
   }
 
   .cart-recs__price {
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 400;
     font-variant-numeric: tabular-nums;
     color: rgb(18 18 18 / 0.55);
@@ -269,11 +335,11 @@
     flex: none;
     display: grid;
     place-items: center;
-    width: 30px;
-    height: 30px;
+    width: 26px;
+    height: 26px;
     position: absolute;
-    right: 8px;
-    bottom: 8px;
+    right: 5px;
+    bottom: 5px;
     padding: 0;
     border: 0;
     border-radius: 50%;
@@ -284,8 +350,8 @@
   }
 
   .cart-recs__coin svg {
-    width: 16px;
-    height: 16px;
+    width: 15px;
+    height: 15px;
   }
 
   .cart-recs__coin:active {
@@ -350,7 +416,7 @@
     outline-offset: 2px;
   }
 
-  .cart-recs:has(.cart-recs__tile:nth-child(3)):not([data-at]) .cart-recs__arrow--next,
+  .cart-recs:has(.cart-recs__tile:nth-child(4)):not([data-at]) .cart-recs__arrow--next,
   .cart-recs[data-at='start'] .cart-recs__arrow--next,
   .cart-recs[data-at='middle'] .cart-recs__arrow,
   .cart-recs[data-at='end'] .cart-recs__arrow--prev {
