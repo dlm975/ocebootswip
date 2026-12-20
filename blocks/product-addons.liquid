@@ -52,6 +52,9 @@
 
 {%- assign tiles = '' -%}
 {%- assign pop_tiles = '' -%}
+{%- assign pop_films = 0 -%}
+{%- assign pop_squares = 0 -%}
+{%- assign pop_square_handle = '' -%}
 {%- capture cards -%}
   {%- for item in picks -%}
     {%- if shown >= loop_limit -%}
@@ -312,7 +315,15 @@
       {%- if needs_size -%}{%- assign wants_quickview = true -%}{%- endif -%}
       {%- comment -%} The row on the page and the popup each take as many tiles as their own setting allows {%- endcomment -%}
       {%- if shown <= limit -%}{%- assign tiles = tiles | append: tile_html -%}{%- endif -%}
-      {%- if shown <= pop_limit -%}{%- assign pop_tiles = pop_tiles | append: tile_html -%}{%- endif -%}
+      {%- if shown <= pop_limit -%}
+        {%- assign pop_tiles = pop_tiles | append: tile_html -%}
+        {%- if has_film -%}
+          {%- assign pop_films = pop_films | plus: 1 -%}
+        {%- else -%}
+          {%- assign pop_squares = pop_squares | plus: 1 -%}
+          {%- assign pop_square_handle = item.handle -%}
+        {%- endif -%}
+      {%- endif -%}
     {%- endunless -%}
   {%- endfor -%}
 {%- endcapture -%}
@@ -357,7 +368,24 @@
         The popup has its own count, so it can offer more than the row on the page; here their
         films play by themselves when the popup opens
       {%- endcomment -%}
-      <div class="pa__list pa__list--tiles pa-pop__list">{{ pop_tiles }}</div>
+      {%- comment -%}
+        Two films and one boot on desktop: the boot's mini product page sits already open beside
+        the films (snippets/quickview-dialog.liquid mounts it into the panel), rather than a small
+        tile with white round it. Phones keep the tile; if the page can't load, so does desktop.
+      {%- endcomment -%}
+      {%- liquid
+        assign pop_pdp = false
+        if pop_films == 2 and pop_squares == 1
+          assign pop_pdp = true
+          assign wants_quickview = true
+        endif
+      -%}
+      <div class="pa__list pa__list--tiles pa-pop__list">
+        {{- pop_tiles -}}
+        {%- if pop_pdp -%}
+          <div class="pa-pop__pdp" data-wlq-inline="{{ pop_square_handle }}" data-wlq-inline-media="(min-width: 750px)"></div>
+        {%- endif -%}
+      </div>
       {%- comment -%}
         The way out is the X (back to the page) or Checkout: the site's own "text and coin" checkout
         (.oce-tc in assets/base.css, as in the cart and the mini product page). The boot is already
@@ -616,6 +644,116 @@
       grid-column: 3;
       grid-row: 1 / span 2;
       align-self: center;
+    }
+  }
+
+  /* The boot's mini product page, already open beside two films (desktop only). Until it has
+     loaded it is a mist placeholder the size of the films; if it can't load it is hidden and the
+     boot's tile comes back. */
+  .pa-pop__pdp {
+    display: none;
+  }
+
+  @media (min-width: 750px) {
+    .pa-pop__card:has(.pa-pop__pdp:not([hidden])) {
+      width: min(860px, 100%);
+    }
+
+    .pa__list.pa__list--tiles.pa-pop__list:has(> .pa-pop__pdp:not([hidden])) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+      column-gap: 20px;
+    }
+
+    /* The films start with the panel's photo and finish with its button */
+    .pa-pop__list:has(> .pa-pop__pdp:not([hidden])) > .pa-tile--film {
+      grid-column: 1;
+      grid-row: 1;
+    }
+
+    .pa-pop__list:has(> .pa-pop__pdp:not([hidden])) > .pa-tile--film ~ .pa-tile--film {
+      grid-row: 2;
+      align-self: end;
+    }
+
+    .pa-pop__list:has(> .pa-pop__pdp:not([hidden])) > .pa-tile--square {
+      display: none;
+    }
+
+    .pa-pop__pdp:not([hidden]) {
+      display: block;
+      grid-column: 2;
+      grid-row: 1 / -1;
+      min-width: 0;
+    }
+
+    .pa-pop__pdp:empty {
+      min-height: 100%;
+      border-radius: 14px;
+      background: #f1f5f9;
+    }
+
+    /* The mini product page, made for a column: one photo on mist (as the tiles' photos), the
+       thumbnails small, then the title, price, sizes and its own button */
+    .pa-pop__pdp .wlq__product {
+      display: block;
+    }
+
+    .pa-pop__pdp .wlq__gallery {
+      position: relative;
+      padding: 0;
+    }
+
+    .pa-pop__pdp .wlq__track {
+      border-radius: 14px;
+      background: #f1f5f9;
+    }
+
+    .pa-pop__pdp .wlq__slide {
+      aspect-ratio: auto;
+      height: 172px;
+    }
+
+    .pa-pop__pdp .wlq__image {
+      mix-blend-mode: multiply;
+    }
+
+    .pa-pop__pdp .wlq__counter {
+      top: 10px;
+      left: 10px;
+    }
+
+    .pa-pop__pdp .wlq__thumbs {
+      flex-wrap: nowrap;
+      gap: 5px;
+      padding: 6px 0 0;
+    }
+
+    .pa-pop__pdp .wlq__thumb {
+      width: 38px;
+      height: 38px;
+      border-radius: 7px;
+    }
+
+    .pa-pop__pdp .wlq__info {
+      padding: 10px 0 0;
+    }
+
+    .pa-pop__pdp .wlq__title {
+      padding-inline-end: 0;
+      font-size: 1.0625rem;
+      line-height: 1.25;
+    }
+
+    .pa-pop__pdp .wlq__price {
+      margin-block-start: 2px;
+      font-size: 0.9375rem;
+    }
+
+    /* Details and the link to the product page belong to the window; here the popup's own
+       Checkout follows */
+    .pa-pop__pdp :is(.wlq__details, .wlq__more) {
+      display: none;
     }
   }
 
@@ -1497,6 +1635,13 @@
       return Number(pop.dataset.paAdded || 0);
     }
 
+    /* A mini product page already open in the popup re-labels its button when the count moves */
+    function countChanged(pop) {
+      pop.querySelectorAll('[data-wlq-inline]').forEach(function (el) {
+        el.dispatchEvent(new CustomEvent('wlq:mode-change'));
+      });
+    }
+
     function checkoutUrl() {
       return (window.Theme && Theme.routes && Theme.routes.checkout_url) || '/checkout';
     }
@@ -1526,6 +1671,7 @@
       if (pop) {
         nth = addedCount(pop) + 1;
         pop.dataset.paAdded = String(nth);
+        countChanged(pop);
       }
 
       var url = (window.Theme && Theme.routes && Theme.routes.cart_add_url) || '/cart/add.js';
@@ -1564,7 +1710,10 @@
         })
         .catch(function (error) {
           console.error(error);
-          if (pop) pop.dataset.paAdded = String(Math.max(0, addedCount(pop) - 1));
+          if (pop) {
+            pop.dataset.paAdded = String(Math.max(0, addedCount(pop) - 1));
+            countChanged(pop);
+          }
           btn.removeAttribute('disabled');
         });
     });
@@ -1583,7 +1732,14 @@
       var pop = event.target.closest && event.target.closest('[data-pa-pop]');
       if (!pop) return;
       pop.dataset.paAdded = String(addedCount(pop) + 1);
+      countChanged(pop);
+      /* From a tile, or from the panel beside the films: then the boot's own (hidden) tile */
       var tile = event.target.closest('.pa-tile');
+      var handle = event.target.dataset && event.target.dataset.wlqInline;
+      if (!tile && handle) {
+        var opener = pop.querySelector('.pa-tile [data-wlq-open="' + handle + '"]');
+        tile = opener && opener.closest('.pa-tile');
+      }
       if (!tile) return;
       tile.classList.add('is-added');
       tile.querySelectorAll('[data-wlq-open]').forEach(function (el) { el.removeAttribute('data-wlq-open'); });

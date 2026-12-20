@@ -76,13 +76,13 @@
     // Checkout now, unless the window was opened from a place that keeps the shopper where they
     // are (the product page's add-on popup, blocks/product-addons.liquid): asked through the
     // opener, that place sets stay, and the button then adds and closes the window instead.
-    const staysOnAdd = () => {
-      if (!opener) return false;
+    const staysOnAdd = (from) => {
+      if (!from) return false;
       const ask = new CustomEvent('wlq:add-mode', { bubbles: true, detail: { stay: false } });
-      opener.dispatchEvent(ask);
+      from.dispatchEvent(ask);
       return ask.detail.stay === true;
     };
-    const restLabel = () => (staysOnAdd() ? 'Add to cart' : 'Checkout now');
+    const restLabel = (from) => (staysOnAdd(from) ? 'Add to cart' : 'Checkout now');
 
     const load = (handle) => {
       if (!cache.has(handle)) {
@@ -114,8 +114,13 @@
       return 'us';
     };
 
-    /** Wire up a freshly loaded product: photos, size system, sizes and the add button */
-    function setUp(root) {
+    /**
+     * Wire up a freshly loaded product: photos, size system, sizes and the add button. In the
+     * window it answers to whatever opened it; mounted in place (inline) it answers to the element
+     * it sits in, and stays put once it has added.
+     */
+    function setUp(root, inline = null) {
+      const origin = () => inline || opener;
       // Photos: a swipeable track, with a counter and thumbnails that follow it
       const track = root.querySelector('[data-wlq-track]');
       // Pinch a photo to zoom in; it eases back to normal when let go
@@ -186,14 +191,14 @@
           if (addSize) addSize.innerHTML = button.querySelector('[data-wlq-size-full]')?.innerHTML || '';
           if (addPrice) addPrice.textContent = button.dataset.price;
           add.disabled = false;
-          addText.textContent = restLabel();
+          addText.textContent = restLabel(origin());
           error.hidden = true;
         })
       );
 
       add.addEventListener('click', async () => {
         if (!selected || add.disabled) return;
-        const stay = staysOnAdd();
+        const stay = staysOnAdd(origin());
         add.disabled = true;
         addText.textContent = stay ? 'Adding…' : 'Going to checkout…';
         error.hidden = true;
@@ -220,10 +225,10 @@
           );
           // Staying: the opener's place hears it was added, and the window closes back to it
           if (stay) {
-            opener?.dispatchEvent(
+            origin()?.dispatchEvent(
               new CustomEvent('wlq:added', { bubbles: true, detail: { variantId: String(selected), productId: root.dataset.productId } })
             );
-            close();
+            if (!inline) close();
             return;
           }
           // Checkout now: straight on to checkout with it in the cart (after the journey is on the cart, at most 0.8s)
@@ -233,9 +238,17 @@
           error.textContent = e.message;
           error.hidden = false;
           add.disabled = false;
-          addText.textContent = restLabel();
+          addText.textContent = restLabel(origin());
         }
       });
+
+      // In place, the place may change its mind (the add-on popup, once something else is added):
+      // a chosen size's button says what it will now do
+      if (inline) {
+        inline.addEventListener('wlq:mode-change', () => {
+          if (selected && !add.disabled) addText.textContent = restLabel(inline);
+        });
+      }
     }
 
     /** Swap what the open window shows, easing its height and fading the new content in */
@@ -488,6 +501,35 @@
       new MutationObserver(prefetch).observe(grid, { childList: true, subtree: true });
       prefetch();
     }
+
+    /*
+     * Already open in place: an element with data-wlq-inline="<handle>" holds the mini product
+     * page itself rather than opening the window (the add-on popup's desktop panel). With
+     * data-wlq-inline-media it waits until that media query matches. If the product can't load,
+     * the element is hidden so its page can show something else.
+     */
+    const mountInline = (el) => {
+      if (el.dataset.wlqMounted) return;
+      const media = el.dataset.wlqInlineMedia;
+      if (media && !window.matchMedia(media).matches) return;
+      el.dataset.wlqMounted = '1';
+      load(el.dataset.wlqInline).then((product) => {
+        if (!product) {
+          el.hidden = true;
+          return;
+        }
+        const fresh = product.cloneNode(true);
+        // The window's title keeps its id; this copy's are made its own
+        fresh.querySelectorAll('[id]').forEach((node) => (node.id += '-inline'));
+        el.replaceChildren(fresh);
+        setUp(fresh, el);
+      });
+    };
+    document.querySelectorAll('[data-wlq-inline]').forEach((el) => {
+      mountInline(el);
+      const media = el.dataset.wlqInlineMedia;
+      if (media) window.matchMedia(media).addEventListener('change', () => mountInline(el));
+    });
 
     dialog.querySelector('[data-wlq-close]').addEventListener('click', () => close());
     scrim.addEventListener('click', () => close());
