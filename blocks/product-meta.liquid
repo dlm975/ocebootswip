@@ -1,6 +1,7 @@
 {%- doc -%}
-  Product meta line above the product title: brand · soleplate · condition, e.g. "Nike · FG · New"
-  (on the product's own page just "FG · New": the brand and generation are the breadcrumbs).
+  Product meta line above the product title: brand · soleplate · condition, e.g. "Nike · FG · New".
+  On the boot's own page it is the foil verified tick and "Genuine original" instead (the brand and
+  generation are the breadcrumbs there, and the size box shows the condition).
 
   - Brand: the first word of the title when it is a known boot brand (listings use the shop as vendor),
     otherwise the vendor unless it is the shop itself.
@@ -84,8 +85,10 @@
 
   # On the boot's own page the brand and generation are the breadcrumbs above the photos
   # (snippets/breadcrumbs.liquid), so this line keeps to soleplate · condition there
+  assign meta_genuine = false
   if template.name == 'product' and meta_product.id == product.id
     assign meta_brand = ''
+    assign meta_genuine = true
   endif
 
   assign meta_text = ''
@@ -107,7 +110,15 @@
   endfor
 -%}
 
-{%- if meta_text != blank -%}
+{%- if meta_genuine -%}
+  <p
+    class="product-meta product-meta--genuine"
+    {{ block.shopify_attributes }}
+  >
+    {%- render 'oce-verified', size: 15 -%}
+    {{- block.settings.genuine_text | default: 'Genuine original' | escape -}}
+  </p>
+{%- elsif meta_text != blank -%}
   <p
     class="product-meta"
     {{ block.shopify_attributes }}
@@ -137,6 +148,15 @@
     letter-spacing: 0.01em;
   }
 
+  /* The boot's own page: the foil verified tick and "Genuine original" */
+  .product-meta--genuine {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 500;
+    color: rgb(var(--color-foreground-rgb) / 0.75);
+  }
+
   .product-meta__link {
     color: inherit;
     text-decoration: none;
@@ -158,7 +178,13 @@
   "settings": [
     {
       "type": "paragraph",
-      "content": "Shows brand · soleplate · condition, read from the product title and the selected variant."
+      "content": "Shows brand · soleplate · condition, read from the product title and the selected variant. On the product's own page it shows the verified tick and the text below instead."
+    },
+    {
+      "type": "text",
+      "id": "genuine_text",
+      "label": "Product page: text beside the verified tick",
+      "default": "Genuine original"
     }
   ],
   "presets": [
