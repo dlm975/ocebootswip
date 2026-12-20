@@ -114,6 +114,57 @@
   </dialog>
 </cart-drawer-component>
 
+<script>
+  /*
+    While the cart is open the page behind it stays put. Safari on phones otherwise scrolls the
+    page when a swipe in the cart has nothing left to scroll (or starts on its header or
+    checkout bar), which drops the address bar and resizes the cart with it. A swipe goes
+    through only when something under the finger can still scroll that way.
+  */
+  (function () {
+    if (window.__cartDrawerTouchLock) return;
+    window.__cartDrawerTouchLock = true;
+
+    var startX = 0;
+    var startY = 0;
+
+    function canScroll(el, dx, dy) {
+      var cs = getComputedStyle(el);
+      if (Math.abs(dy) >= Math.abs(dx)) {
+        if (!/(auto|scroll)/.test(cs.overflowY) || el.scrollHeight <= el.clientHeight + 1) return false;
+        return dy > 0 ? el.scrollTop > 0 : el.scrollTop + el.clientHeight < el.scrollHeight - 1;
+      }
+      if (!/(auto|scroll)/.test(cs.overflowX) || el.scrollWidth <= el.clientWidth + 1) return false;
+      return dx > 0 ? el.scrollLeft > 0 : el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+    }
+
+    document.addEventListener(
+      'touchstart',
+      function (event) {
+        if (event.touches.length !== 1) return;
+        startX = event.touches[0].clientX;
+        startY = event.touches[0].clientY;
+      },
+      { passive: true }
+    );
+
+    document.addEventListener(
+      'touchmove',
+      function (event) {
+        if (event.touches.length !== 1 || !event.cancelable) return;
+        if (!document.querySelector('.cart-drawer__dialog[open]')) return;
+        var dx = event.touches[0].clientX - startX;
+        var dy = event.touches[0].clientY - startY;
+        for (var el = event.target; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+          if (el.nodeType === 1 && canScroll(el, dx, dy)) return;
+        }
+        event.preventDefault();
+      },
+      { passive: false }
+    );
+  })();
+</script>
+
 {% stylesheet %}
   .cart-items-component {
     width: 100%;
@@ -184,6 +235,7 @@
     .cart-drawer .cart-drawer__items {
       overflow-x: hidden;
       overscroll-behavior-x: none;
+      overscroll-behavior-y: contain;
     }
   }
 
