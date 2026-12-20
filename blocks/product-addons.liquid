@@ -660,7 +660,9 @@
     }
 
     .pa__list.pa__list--tiles.pa-pop__list:has(> .pa-pop__pdp:not([hidden])) {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      /* The films' column is the wider, so that the two films stacked are as tall as the panel
+         with its square photo */
+      grid-template-columns: minmax(0, 1.44fr) minmax(0, 1fr);
       grid-template-rows: auto 1fr;
       column-gap: 20px;
     }
@@ -680,10 +682,14 @@
       display: none;
     }
 
+    /* As tall as the films: whatever is spare goes above its button, which ends level with the
+       second film */
     .pa-pop__pdp:not([hidden]) {
-      display: block;
+      display: flex;
+      flex-direction: column;
       grid-column: 2;
       grid-row: 1 / -1;
+      align-self: stretch;
       min-width: 0;
     }
 
@@ -693,10 +699,12 @@
       background: #f1f5f9;
     }
 
-    /* The mini product page, made for a column: one photo on mist (as the tiles' photos), the
-       thumbnails small, then the title, price, sizes and its own button */
+    /* The mini product page, made for a column: a square photo on mist (as the tiles' photos),
+       and everything under it drawn smaller so the whole page fits beside the two films */
     .pa-pop__pdp .wlq__product {
-      display: block;
+      display: flex;
+      flex: 1;
+      flex-direction: column;
     }
 
     .pa-pop__pdp .wlq__gallery {
@@ -710,8 +718,8 @@
     }
 
     .pa-pop__pdp .wlq__slide {
-      aspect-ratio: auto;
-      height: 172px;
+      aspect-ratio: 1;
+      height: auto;
     }
 
     .pa-pop__pdp .wlq__image {
@@ -719,35 +727,127 @@
     }
 
     .pa-pop__pdp .wlq__counter {
-      top: 10px;
-      left: 10px;
+      top: 8px;
+      left: 8px;
+      padding: 2px 7px;
+      font-size: 0.6875rem;
     }
 
     .pa-pop__pdp .wlq__thumbs {
       flex-wrap: nowrap;
-      gap: 5px;
-      padding: 6px 0 0;
+      gap: 4px;
+      padding: 5px 0 0;
     }
 
     .pa-pop__pdp .wlq__thumb {
-      width: 38px;
-      height: 38px;
-      border-radius: 7px;
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
     }
 
     .pa-pop__pdp .wlq__info {
-      padding: 10px 0 0;
+      flex: 1;
+      align-self: stretch;
+      width: 100%;
+      min-width: 0;
+      padding: 8px 0 0;
     }
 
     .pa-pop__pdp .wlq__title {
+      display: -webkit-box;
+      overflow: hidden;
       padding-inline-end: 0;
-      font-size: 1.0625rem;
+      font-size: 0.875rem;
       line-height: 1.25;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
     }
 
     .pa-pop__pdp .wlq__price {
-      margin-block-start: 2px;
-      font-size: 0.9375rem;
+      margin-block-start: 1px;
+      font-size: 0.8125rem;
+    }
+
+    /* The size label, smaller all round */
+    .pa-pop__pdp .sbx {
+      margin-block: 6px 0;
+    }
+
+    .pa-pop__pdp .sbx.sbx.sbx .sbx__label {
+      row-gap: 2px;
+      padding: 7px 10px 8px;
+      border-radius: 10px;
+    }
+
+    .pa-pop__pdp .sbx.sbx.sbx .sbx__sys button {
+      min-width: 28px;
+      min-height: 20px;
+      padding: 0 5px;
+      font-size: 0.625rem;
+    }
+
+    .pa-pop__pdp .sbx.sbx.sbx .sbx__sizes {
+      gap: 0 9px;
+    }
+
+    .pa-pop__pdp .sbx.sbx.sbx .sbx__size {
+      min-height: 30px;
+      padding: 1px 0 2px;
+      font-size: 1.25rem;
+    }
+
+    .pa-pop__pdp .sbx.sbx.sbx .sbx__mid {
+      column-gap: 10px;
+    }
+
+    .pa-pop__pdp .sbx.sbx.sbx .sbx__hint {
+      font-size: 0.6875rem;
+    }
+
+    .pa-pop__pdp .sbx.sbx.sbx .sbx__foot {
+      gap: 8px;
+      min-height: 0;
+      padding-top: 5px;
+    }
+
+    .pa-pop__pdp .sbx__bar i {
+      width: 11px;
+      height: 4px;
+    }
+
+    .pa-pop__pdp .sbx__cond {
+      font-size: 0.6875rem;
+    }
+
+    /* Its button: the same words and coin, smaller, at the foot of the column */
+    .pa-pop__pdp .wlq__add.oce-tc.oce-tc.oce-tc {
+      min-height: 50px;
+      margin-top: auto;
+      padding-block: 6px 0 !important;
+      border-bottom-width: 0 !important;
+    }
+
+    .pa-pop__pdp .wlq__add.oce-tc .oce-tc__row {
+      gap: 10px;
+    }
+
+    .pa-pop__pdp .wlq__add.oce-tc.oce-tc .oce-tc__words {
+      font-size: clamp(1.0625rem, calc((100cqi - 150px) / 6.5), 1.375rem);
+    }
+
+    .pa-pop__pdp .wlq__add .oce-tc__details {
+      font-size: 0.6875rem;
+      line-height: 13px;
+    }
+
+    .pa-pop__pdp .wlq__add.oce-tc .oce-tc__coin.oce-disk {
+      width: 36px;
+      height: 36px;
+    }
+
+    .pa-pop__pdp .wlq__add.oce-tc .oce-tc__coin svg {
+      width: 17px;
+      height: 17px;
     }
 
     /* Details and the link to the product page belong to the window; here the popup's own
