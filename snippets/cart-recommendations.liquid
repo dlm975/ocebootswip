@@ -1,7 +1,7 @@
 {%- doc -%}
   "You might also like": two small tiles side by side (photo, name, price, foil coin to add) at the
-  top of the cart items. On phones they wrap two to a row (an odd one out takes the whole row), so
-  nothing in the drawer scrolls sideways; on desktop more than two scroll sideways. A product with
+  top of the cart items. More than two scroll sideways in their one row, with foil arrows on its
+  sides; the drawer around them stays put. A product with
   sizes opens the site's mini product page from its coin (rendered from layout/theme.liquid).
   Products are chosen in Theme settings → Cart.
 {%- enddoc -%}
@@ -126,14 +126,32 @@
 
   {%- if cards != blank -%}
     <div class="cart-recs" role="region" aria-label="{{ heading | escape }}">
-      <div class="cart-recs__row">{{ cards }}</div>
+      <div class="cart-recs__frame">
+        <div class="cart-recs__row" data-cart-recs-row>{{ cards }}</div>
+        <button
+          type="button"
+          class="cart-recs__arrow cart-recs__arrow--prev oce-disk"
+          data-cart-recs-step="-1"
+          aria-label="Previous suggestions"
+        >
+          {%- render 'gicon', name: 'arrow_back', size: 16 -%}
+        </button>
+        <button
+          type="button"
+          class="cart-recs__arrow cart-recs__arrow--next oce-disk"
+          data-cart-recs-step="1"
+          aria-label="More suggestions"
+        >
+          {%- render 'gicon', name: 'arrow_forward', size: 16 -%}
+        </button>
+      </div>
     </div>
   {%- endif -%}
 {%- endif -%}
 
 {% stylesheet %}
   /* Two small white tiles side by side: photo, name and price, foil coin in the corner to add. No
-     heading (it is read out as the region's name) and no arrows: more than two scroll sideways. */
+     heading (it is read out as the region's name); more than two scroll sideways, with arrows. */
   .cart-recs {
     align-self: stretch;
     width: 100%;
@@ -284,38 +302,66 @@
     outline-offset: 2px;
   }
 
-  /* Phones: no sideways scroller. Two to a row, and an odd tile out takes the whole row, its
-     photo the width of the photos above and its name and price beside it. */
-  @media screen and (max-width: 749px) {
-    .cart-recs__row {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      overflow: visible;
-      scroll-snap-type: none;
-      padding: 0;
-    }
+  /* Foil arrows on the row's sides, half over its edge: forward while more tiles are off to the
+     right, back once it has moved. Shown by the number of tiles at first (a fresh cart starts at
+     the left), then by where the row is. */
+  .cart-recs__frame {
+    position: relative;
+  }
 
-    .cart-recs__tile:nth-child(odd):last-child {
-      grid-column: 1 / -1;
-      flex-direction: row;
-      align-items: center;
-      gap: 10px;
-    }
+  .cart-recs__arrow.oce-disk {
+    position: absolute;
+    top: 50%;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    margin-top: -15px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s, visibility 0s 0.2s, transform 0.2s cubic-bezier(0.3, 0.7, 0.3, 1);
+  }
 
-    .cart-recs__tile:nth-child(odd):last-child .cart-recs__media {
-      flex: 0 0 calc(50% - 13px);
-      aspect-ratio: 4 / 3;
-      background: #ffffff;
-    }
+  .cart-recs__arrow svg {
+    width: 16px;
+    height: 16px;
+  }
 
-    .cart-recs__tile:nth-child(odd):last-child .cart-recs__media img {
-      object-fit: contain;
-    }
+  .cart-recs__arrow--next {
+    right: -12px;
+  }
 
-    .cart-recs__tile:nth-child(odd):last-child .cart-recs__text {
-      flex: 1;
-      margin-top: 0;
-    }
+  .cart-recs__arrow--prev {
+    left: -12px;
+  }
+
+  .cart-recs__arrow:active {
+    transform: scale(0.92);
+  }
+
+  .cart-recs__arrow:focus-visible {
+    outline: 2px solid #3897f0;
+    outline-offset: 2px;
+  }
+
+  .cart-recs:has(.cart-recs__tile:nth-child(3)):not([data-at]) .cart-recs__arrow--next,
+  .cart-recs[data-at='start'] .cart-recs__arrow--next,
+  .cart-recs[data-at='middle'] .cart-recs__arrow,
+  .cart-recs[data-at='end'] .cart-recs__arrow--prev {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.25s, visibility 0s, transform 0.2s cubic-bezier(0.3, 0.7, 0.3, 1);
+  }
+
+  /* The row swipes sideways on its own; the drawer around it doesn't follow */
+  .cart-recs__row {
+    overscroll-behavior-x: contain;
   }
 {% endstylesheet %}
 
@@ -339,6 +385,36 @@
        (the cart refreshes itself from the add) rather than going straight on to checkout */
     document.addEventListener('wlq:add-mode', function (event) {
       if (event.target.closest && event.target.closest('.cart-recs')) event.detail.stay = true;
+    });
+
+    /* Arrows: a tile at a time, and shown by where the row is (scroll doesn't bubble, so caught
+       on the way down; the cart re-renders the row from the start) */
+    function place(row) {
+      var box = row.closest('.cart-recs');
+      if (!box) return;
+      var max = row.scrollWidth - row.clientWidth;
+      var at = max <= 1 ? 'none' : row.scrollLeft <= 1 ? 'start' : row.scrollLeft >= max - 1 ? 'end' : 'middle';
+      if (box.dataset.at !== at) box.dataset.at = at;
+    }
+
+    document.addEventListener(
+      'scroll',
+      function (event) {
+        var row = event.target;
+        if (row && row.matches && row.matches('[data-cart-recs-row]')) place(row);
+      },
+      true
+    );
+
+    document.addEventListener('click', function (event) {
+      var arrow = event.target.closest('[data-cart-recs-step]');
+      if (!arrow) return;
+      var row = arrow.closest('.cart-recs').querySelector('[data-cart-recs-row]');
+      var tile = row && row.querySelector('.cart-recs__tile');
+      if (!tile) return;
+      var step = tile.getBoundingClientRect().width + parseFloat(getComputedStyle(row).columnGap || 0);
+      var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      row.scrollBy({ left: step * Number(arrow.dataset.cartRecsStep), behavior: still ? 'auto' : 'smooth' });
     });
 
     document.addEventListener('click', function (event) {
