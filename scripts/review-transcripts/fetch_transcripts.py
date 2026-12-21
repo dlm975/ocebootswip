@@ -7,14 +7,15 @@ Run this on a home computer: YouTube blocks caption requests from cloud servers.
     python fetch_transcripts.py --per-gen 3            # best 3 per generation (recommended)
     python fetch_transcripts.py                        # everything (can be re-run; it resumes)
 
-It goes slowly on purpose (15-30 seconds between videos) so YouTube doesn't block
-your home connection. If it does get blocked, it stops: wait an hour or so and run
-the same command again; it picks up where it left off.
+It goes slowly on purpose (15-30 seconds between videos, a 5-minute break every 20)
+so YouTube doesn't block your connection. If YouTube pauses it anyway, it waits an
+hour and carries on by itself. On a Mac, start it with "caffeinate -i" in front so
+the laptop doesn't sleep:  caffeinate -i python fetch_transcripts.py --per-gen 3
 
 When done it writes out/review-transcripts.zip: upload that file to Claude.
 """
 import argparse, csv, json, random, sys, time, zipfile
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 try:
@@ -99,6 +100,10 @@ def main():
     ap.add_argument("--per-gen", type=int, default=0, help="at most this many videos per generation (0 = all)")
     ap.add_argument("--limit", type=int, default=0, help="stop after this many new videos")
     ap.add_argument("--delay", type=float, nargs=2, default=(15.0, 30.0), metavar=("MIN", "MAX"))
+    ap.add_argument("--rest-every", type=int, default=20, help="take a break after this many videos")
+    ap.add_argument("--rest", type=float, default=5, help="minutes per break")
+    ap.add_argument("--block-wait", type=float, default=60, help="minutes to wait when YouTube pauses us")
+    ap.add_argument("--max-waits", type=int, default=8, help="give up after this many pauses in a row")
     ap.add_argument("--out", default=str(HERE / "out"))
     a = ap.parse_args()
 
@@ -115,7 +120,10 @@ def main():
 
     api = YouTubeTranscriptApi()
     done = 0
-    for i, v in enumerate(todo, 1):
+    waits = 0
+    i = 0
+    while i < len(todo):
+        v = todo[i]
         vid = v["video_id"]
         now = datetime.now(timezone.utc).isoformat(timespec="seconds")
         try:
@@ -129,32 +137,54 @@ def main():
             }
             (tdir / f"{vid}.json").write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
             status[vid] = {"video_id": vid, "status": "ok", "detail": f"{len(snippets)} lines", "when": now}
-            print(f"[{i}/{len(todo)}] ok    {v['channel']:8} {v['title'][:70]}")
+            print(f"[{i + 1}/{len(todo)}] ok    {v['channel']:8} {v['title'][:70]}")
             done += 1
-        except (IpBlocked, RequestBlocked) as e:
+            waits = 0
+        except (IpBlocked, RequestBlocked):
             save_status(status_path, status)
-            print("\nYouTube has paused requests from this connection. Nothing is lost:"
-                  "\nwait an hour or so, then run the same command again to carry on.")
-            break
+            write_zip(out, tdir, status_path)
+            waits += 1
+            if waits > a.max_waits:
+                print("\nStill paused after several tries. Run the same command later to carry on.")
+                break
+            back = datetime.now() + timedelta(minutes=a.block_wait)
+            print(f"\nYouTube has paused requests. Waiting {a.block_wait:.0f} min, then trying again "
+                  f"(at {back:%H:%M}, try {waits} of {a.max_waits}). Leave this window open; "
+                  f"what's fetched so far is already in the zip.")
+            time.sleep(a.block_wait * 60)
+            api = YouTubeTranscriptApi()
+            continue  # same video again
         except PERMANENT as e:
             status[vid] = {"video_id": vid, "status": "unavailable", "detail": type(e).__name__, "when": now}
-            print(f"[{i}/{len(todo)}] skip  {v['channel']:8} {v['title'][:60]}  ({type(e).__name__})")
+            print(f"[{i + 1}/{len(todo)}] skip  {v['channel']:8} {v['title'][:60]}  ({type(e).__name__})")
         except (CouldNotRetrieveTranscript, StopIteration, Exception) as e:  # retried next run
             status[vid] = {"video_id": vid, "status": "error", "detail": f"{type(e).__name__}: {str(e)[:120]}", "when": now}
-            print(f"[{i}/{len(todo)}] error {v['channel']:8} {v['title'][:60]}  ({type(e).__name__})")
+            print(f"[{i + 1}/{len(todo)}] error {v['channel']:8} {v['title'][:60]}  ({type(e).__name__})")
         save_status(status_path, status)
+        i += 1
         if a.limit and done >= a.limit:
             break
-        time.sleep(random.uniform(*a.delay))
+        if i < len(todo):
+            if a.rest_every and i % a.rest_every == 0:
+                write_zip(out, tdir, status_path)
+                print(f"   ...{a.rest:.0f} min break (helps avoid YouTube's limit)")
+                time.sleep(a.rest * 60)
+            else:
+                time.sleep(random.uniform(*a.delay))
 
+    n = write_zip(out, tdir, status_path)
+    print(f"\n{n} transcripts saved. Upload this file to Claude:\n  {(out / 'review-transcripts.zip').resolve()}")
+
+
+def write_zip(out, tdir, status_path):
     files = sorted(tdir.glob("*.json"))
-    zpath = out / "review-transcripts.zip"
-    with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
+    with zipfile.ZipFile(out / "review-transcripts.zip", "w", zipfile.ZIP_DEFLATED) as z:
         for f in files:
             z.write(f, f"transcripts/{f.name}")
-        z.write(status_path, "status.csv")
+        if status_path.exists():
+            z.write(status_path, "status.csv")
         z.write(HERE / "videos.csv", "videos.csv")
-    print(f"\n{len(files)} transcripts saved. Upload this file to Claude:\n  {zpath.resolve()}")
+    return len(files)
 
 
 if __name__ == "__main__":

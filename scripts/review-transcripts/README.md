@@ -24,11 +24,13 @@ YouTube blocks caption requests from cloud servers, so this step runs at home.
    most of them, run everything:
 
    ```
-   python fetch_transcripts.py --per-gen 3
+   caffeinate -i python fetch_transcripts.py --per-gen 3
    ```
 
-   It waits 15–30 seconds between videos, so 3 per generation takes about 1.5 hours.
-   If YouTube pauses it, wait an hour and run the same command again: it resumes.
+   (`caffeinate -i` keeps a Mac awake; leave it off on Windows.) It waits 15–30
+   seconds between videos and rests 5 minutes every 20, so 3 per generation takes
+   a few hours: fine to leave overnight. If YouTube pauses it, it waits an hour and
+   carries on by itself. Stopped early? Run the same command again: it resumes.
 3. Upload `out/review-transcripts.zip` to Claude.
 
 ## Files
