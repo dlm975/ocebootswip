@@ -4,9 +4,10 @@ Run this on a home computer: YouTube blocks caption requests from cloud servers.
 
     pip install youtube-transcript-api
     python fetch_transcripts.py --only hypervenom      # pilot: one line first
+    python fetch_transcripts.py --per-gen 3            # best 3 per generation (recommended)
     python fetch_transcripts.py                        # everything (can be re-run; it resumes)
 
-It goes slowly on purpose (a few seconds between videos) so YouTube doesn't block
+It goes slowly on purpose (15-30 seconds between videos) so YouTube doesn't block
 your home connection. If it does get blocked, it stops: wait an hour or so and run
 the same command again; it picks up where it left off.
 
@@ -28,15 +29,42 @@ LANGS = ["en", "en-GB", "en-US"]
 PERMANENT = (NoTranscriptFound, TranscriptsDisabled, VideoUnavailable)
 
 
-def load_rows(only):
+def load_rows(only, per_gen, done_ids, dead_ids):
+    """Videos to fetch, in rounds: the best video of every generation, then the second..."""
     with (HERE / "videos.csv").open(encoding="utf-8") as f:
-        rows = list(csv.DictReader(f))
+        rows = list(csv.DictReader(f))  # already ranked best-first within generation and channel
     if only:
         rows = [r for r in rows if any(o.lower() in r["generation"] for o in only)]
+    n_gens = {}
+    for r in rows:
+        n_gens[r["video_id"]] = n_gens.get(r["video_id"], 0) + 1
+    gens = {}
+    for r in rows:
+        gens.setdefault(r["generation"], {}).setdefault(r["channel"], []).append(r)
+    rounds = []
+    # generations with a store collection first; "_" ones (no collection) last
+    for gen, by_ch in sorted(gens.items(), key=lambda kv: kv[0].startswith("_")):
+        # a review of one boot before a comparison of two; then alternate channels
+        queues = [sorted(v, key=lambda r: n_gens[r["video_id"]] > 1) for v in by_ch.values()]
+        order = []
+        while any(queues):
+            for q in queues:
+                if q:
+                    order.append(q.pop(0))
+        order = [r for r in order if r["video_id"] not in dead_ids]
+        if per_gen:
+            have = [r for r in order if r["video_id"] in done_ids]
+            order = have + [r for r in order if r["video_id"] not in done_ids]
+            order = order[:per_gen]
+        for i, r in enumerate(order):
+            if len(rounds) <= i:
+                rounds.append([])
+            rounds[i].append(r)
     videos = {}
-    for r in rows:  # a video can belong to two generations (comparisons)
-        v = videos.setdefault(r["video_id"], {**r, "generations": []})
-        v["generations"].append(r["generation"])
+    for rnd in rounds:
+        for r in rnd:  # a video can belong to two generations (comparisons)
+            v = videos.setdefault(r["video_id"], {**r, "generations": []})
+            v["generations"].append(r["generation"])
     return list(videos.values())
 
 
@@ -68,8 +96,9 @@ def fetch(api, vid):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", nargs="*", help="generation words to include, e.g. hypervenom superfly-6")
+    ap.add_argument("--per-gen", type=int, default=0, help="at most this many videos per generation (0 = all)")
     ap.add_argument("--limit", type=int, default=0, help="stop after this many new videos")
-    ap.add_argument("--delay", type=float, nargs=2, default=(4.0, 9.0), metavar=("MIN", "MAX"))
+    ap.add_argument("--delay", type=float, nargs=2, default=(15.0, 30.0), metavar=("MIN", "MAX"))
     ap.add_argument("--out", default=str(HERE / "out"))
     a = ap.parse_args()
 
@@ -78,9 +107,10 @@ def main():
     tdir.mkdir(parents=True, exist_ok=True)
     status_path = out / "status.csv"
     status = load_status(status_path)
-    videos = load_rows(a.only)
-    todo = [v for v in videos if not (tdir / f"{v['video_id']}.json").exists()
-            and status.get(v["video_id"], {}).get("status") != "unavailable"]
+    done_ids = {f.stem for f in tdir.glob("*.json")}
+    dead_ids = {k for k, v in status.items() if v.get("status") == "unavailable"}
+    videos = load_rows(a.only, a.per_gen, done_ids, dead_ids)
+    todo = [v for v in videos if v["video_id"] not in done_ids]
     print(f"{len(videos)} videos selected, {len(videos) - len(todo)} already done, {len(todo)} to fetch")
 
     api = YouTubeTranscriptApi()

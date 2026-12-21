@@ -24,10 +24,10 @@ YouTube blocks caption requests from cloud servers, so this step runs at home.
    most of them, run everything:
 
    ```
-   python fetch_transcripts.py
+   python fetch_transcripts.py --per-gen 3
    ```
 
-   It waits a few seconds between videos, so the full run takes roughly an hour.
+   It waits 15–30 seconds between videos, so 3 per generation takes about 1.5 hours.
    If YouTube pauses it, wait an hour and run the same command again: it resumes.
 3. Upload `out/review-transcripts.zip` to Claude.
 
