@@ -13,8 +13,10 @@
   - 'body'        the copy shown under the products
   - 'name'        what the collection is, for the copy's heading ("Nike Mercurial Vapor football boots")
 
-  The admin's own SEO title and description are used instead when the collection's
-  custom.seo_keep metafield is true.
+  A title or description typed in the collection's own SEO fields (Search engine listing in
+  admin) is used in place of the written one, each field on its own. An empty field falls back
+  to the written copy. A store name typed at the end of a title is taken off, as the theme adds
+  " – OCEBOOTS". The custom.seo_keep metafield, when true, still uses both admin fields as they are.
 
   @param {string} mode - title | description | canonical | robots | body
   @param {object} [c] - The collection (defaults to the page's collection)
@@ -287,9 +289,39 @@
   {%- when 'name' -%}
     {%- if kind == 'size' or kind == 'condition' or kind == 'style' -%}{{ name }} football boots{%- elsif kind == 'all' -%}our football boots{%- elsif kind == 'grails' -%}Grail football boots{%- elsif kind == 'accessories' -%}Accessories{%- else -%}{{ name }} football boots{%- endif -%}
   {%- when 'title' -%}
-    {%- if keep_admin -%}{{ page_title }}{%- else -%}{{ seo_title }}{%- endif -%}
+    {%- liquid
+      capture admin_title
+        echo c.metafields.global.title_tag
+      endcapture
+      assign admin_title = admin_title | strip | replace: 'adidas', 'Adidas'
+      # The theme adds " – OCEBOOTS" itself, so a store name typed at the end is taken off
+      assign tail = admin_title | slice: -11, 11
+      if tail == ' | OCEBOOTS' or tail == ' – OCEBOOTS' or tail == ' - OCEBOOTS'
+        assign cut = admin_title.size | minus: 11
+        assign admin_title = admin_title | slice: 0, cut | strip
+      endif
+      if keep_admin
+        echo page_title
+      elsif admin_title != blank
+        echo admin_title
+      else
+        echo seo_title
+      endif
+    -%}
   {%- when 'description' -%}
-    {%- if keep_admin -%}{{ page_description }}{%- else -%}{{ seo_desc }}{%- endif -%}
+    {%- liquid
+      capture admin_desc
+        echo c.metafields.global.description_tag
+      endcapture
+      assign admin_desc = admin_desc | strip
+      if keep_admin
+        echo page_description
+      elsif admin_desc != blank
+        echo admin_desc
+      else
+        echo seo_desc
+      endif
+    -%}
   {%- when 'canonical' -%}
     {%- if canonical_to != blank and collections[canonical_to] != blank -%}{{ request.origin }}{{ collections[canonical_to].url }}{%- endif -%}
   {%- when 'robots' -%}
