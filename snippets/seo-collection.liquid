@@ -150,26 +150,34 @@
     endif
   endif
 
-  # Players, conditions, playing styles, surfaces, sales and the rest
+  # Players: handle ^ name ^ name in titles (as people search it) ^ the boots, short ^ about them ^
+  # the collections of the boots they wore (handle:label, separated by |). A new player is one row.
+  capture players
+    echo 'cr7^Cristiano Ronaldo (CR7)^Ronaldo CR7^Nike Mercurial Vapor & Superfly^Cristiano Ronaldo has worn Nike’s Mercurial for most of his career, in both the low-cut Vapor and the sock-collared Superfly, and Nike has made signature CR7 editions of many generations along the way, including the CR7 Chapter series. This collection brings together every Mercurial we have: the CR7 editions and the same boots in other colourways.^superfly-copy:Mercurial Vapor|mercurial:Mercurial Superfly|nike-mercurial:every Mercurial~'
+    echo 'neymar-jr^Neymar Jr^Neymar Jr^Nike Hypervenom & Mercurial^Neymar Jr was one of the faces of the Nike Hypervenom from its launch in 2013, with Neymar editions of the Hypervenom Phantom, before moving to the Mercurial Vapor later in his Nike years. This collection covers both: the Hypervenom Phantom generations and the Mercurials he wore.^nike-hypervenom-phantom-1:Hypervenom Phantom|nike-hypervenom-phantom-2:Hypervenom Phantom 2|nike-hypervenom-phantom-3:Hypervenom Phantom 3|superfly-copy:Mercurial Vapor~'
+    echo 'messi-1^Lionel Messi^Messi^Adidas F50, Nemeziz & X^Lionel Messi is an adidas athlete, and his boots trace the brand’s speed line: the F50 adizero, including the 2014 F50 adizero Messi, then the Nemeziz Messi, and more recently Messi editions of the X Speedflow, X Crazyfast and the returning F50.^adidas-f50-adizero:F50 adizero|adidas-nemeziz-17:Nemeziz 17|adidas-nemeziz-18:Nemeziz 18|adidas-nemeziz-19:Nemeziz 19|adidas-x-speedflow:X Speedflow|adidas-x-crazyfast:X Crazyfast|adidas-f50-elite:F50 Elite~'
+    echo 'pogba^Paul Pogba^Paul Pogba^Nike Magista & Adidas Predator^Paul Pogba wore Nike early in his career, most memorably the Magista, before signing with adidas in 2016, where he wore the Ace PureControl and then the Predator, with signature Pogba editions along the way. This collection covers both chapters: his Nike Magista and CTR360 years and his adidas Ace and Predator boots.^magista-1:Magista|ctr360-1:CTR360|adidas-ace-16:Ace 16|adidas-ace-17:Ace 17|predator-1:Predator~'
+    echo 'olise^Michael Olise^Michael Olise^Nike Hypervenom Phantom 3^Michael Olise is known for sticking with the Nike Hypervenom Phantom 3 long after Nike discontinued it, which has made it one of the most sought-after retired boots. Every pair here is the boot he plays in, new and pre-owned.^nike-hypervenom-phantom-3:Hypervenom Phantom 3|hypervenom-1:every Hypervenom~'
+  endcapture
+  assign players = players | split: '~'
+  assign player = ''
+  assign player_h = h
+  if h == 'messi'
+    assign player_h = 'messi-1'
+    assign canonical_to = 'messi-1'
+  endif
+  for row in players
+    assign f = row | split: '^'
+    if f[0] == player_h
+      assign player = f
+      assign kind = 'player'
+      assign name = f[1]
+      break
+    endif
+  endfor
+
+  # Conditions, playing styles, surfaces, sales and the rest
   case h
-    when 'neymar-jr'
-      assign kind = 'player'
-      assign name = 'Neymar Jr'
-    when 'cr7'
-      assign kind = 'player'
-      assign name = 'Cristiano Ronaldo (CR7)'
-    when 'messi-1', 'messi'
-      assign kind = 'player'
-      assign name = 'Lionel Messi'
-      if h == 'messi'
-        assign canonical_to = 'messi-1'
-      endif
-    when 'pogba'
-      assign kind = 'player'
-      assign name = 'Paul Pogba'
-    when 'olise'
-      assign kind = 'player'
-      assign name = 'Michael Olise'
     when 'new'
       assign kind = 'condition'
       assign name = 'New'
@@ -202,9 +210,13 @@
       assign name = title_clean | replace: '-', ' '
     when 'black-friday-2026', 'pre-season-sale', 'outlet'
       assign kind = 'sale'
-    when 'all-football-boots'
+    when 'all-football-boots', 'all'
       assign kind = 'all'
       assign name = 'All'
+      # Shopify's built-in /collections/all ("Products") is the same range: one page for search
+      if h == 'all'
+        assign canonical_to = 'all-football-boots'
+      endif
     when 'grails'
       assign kind = 'grails'
       assign name = 'Grail'
@@ -250,8 +262,8 @@
       assign seo_title = name | append: ' Football Boots'
       assign seo_desc = 'Football boots in ' | append: name | append: ': ' | append: count | append: ' pairs from Nike, adidas, Puma and Mizuno, new and pre-owned, each with condition notes and real photos.'
     when 'player'
-      assign seo_title = name | append: ' Football Boots'
-      assign seo_desc = 'Shop ' | append: name | append: ' football boots at OCEBOOTS: signature editions and the models they wore, new and pre-owned, with real photos.'
+      assign seo_title = player[2] | append: ' Boots & Cleats | ' | append: player[3]
+      assign seo_desc = player[2] | append: '’s boots and cleats: ' | append: player[3] | append: ', new and pre-owned, each with its exact size, condition and real photos.'
     when 'condition'
       assign seo_title = name | append: ' Football Boots'
       if seo_title.size <= 24
@@ -352,7 +364,28 @@
         <p>Every football boot we have in {{ name | escape }}: {{ count }} pairs across Nike, adidas, Puma and Mizuno, new and pre-owned.</p>
         <p>Sizes are listed as US, UK and EU. Nike and adidas convert UK to EU slightly differently (adidas uses thirds, such as EU 42⅔), so go by the US or UK size you usually wear; see the <a href="/pages/football-boot-size-guide">football boot size guide</a>. Speed boots like the Mercurial and X tend to fit snug; leather boots like the Tiempo and Copa give a little with wear.</p>
       {%- when 'player' -%}
-        <p>Football boots linked to {{ name | escape }}: signature editions, special colourways and the models they made famous, new and pre-owned.</p>
+        <p>{{ player[4] }}</p>
+        {%- liquid
+          assign boot_links = ''
+          assign pairs = player[5] | split: '|'
+          for pair in pairs
+            assign bits = pair | split: ':'
+            assign bc = collections[bits[0]]
+            if bc != blank and bc.all_products_count > 0
+              capture boot_link
+                echo '<a href="' | append: bc.url | append: '">' | append: bits[1] | append: '</a>'
+              endcapture
+              assign boot_links = boot_links | append: boot_link | append: '^'
+            endif
+          endfor
+          assign boot_links = boot_links | split: '^'
+        -%}
+        <p>
+          {%- if boot_links.size > 0 -%}
+            Shop by boot: {{ boot_links | join: ', ' }}.{{ ' ' }}
+          {%- endif -%}
+          Each pair is listed with its exact size, its <a href="/pages/oceboots-condition-scale">condition grade</a> and real photos of that pair. Check your size in the <a href="/pages/football-boot-size-guide">size guide</a>.
+        </p>
       {%- when 'condition' -%}
         <p>On the OCEBOOTS <a href="/pages/oceboots-condition-scale">condition scale</a>, {{ name | escape }} means {{ grade }}. We grade every pair by hand so you know exactly what you are getting, and the photos on each listing are of that pair.</p>
       {%- when 'style' -%}

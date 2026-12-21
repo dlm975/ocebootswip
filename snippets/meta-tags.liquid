@@ -77,9 +77,12 @@
     assign seo_robots = 'noindex'
   endif
 
-  # A filtered or sorted collection is the same page: it stays out of search results
+  # A tag-filtered collection is the same page: it stays out of search results. (Filter, sort and
+  # tracking parameters need nothing here: the canonical already points to the plain collection.)
+  # Page 2 onwards repeats page 1's title and copy and only competes with it, so only page 1 is
+  # for search results; the links on later pages are still followed, so their boots are still found.
   if request.page_type == 'collection' and seo_robots == blank
-    if current_tags or request.path contains '+'
+    if current_tags or request.path contains '+' or current_page > 1
       assign seo_robots = 'noindex'
     endif
   endif
