@@ -3626,7 +3626,7 @@
     "settings": [
       {
         "type": "paragraph",
-        "content": "Shortly after a collection page loads, the size drawer opens and asks shoppers for their size, with the page behind dimmed and greyed. If they close it without choosing, it stays away for the rest of their visit."
+        "content": "Shortly after a collection page loads, the size drawer opens and asks shoppers for their size, with the page behind dimmed and greyed. It asks once a visit: the size they choose is applied to every collection they open after that."
       },
       {
         "type": "checkbox",

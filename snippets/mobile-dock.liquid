@@ -9,8 +9,9 @@
   - Size prompt: a moment after a collection finishes loading, the same sheet comes up by itself
     asking for the shopper's size, the page behind dimmed and greyed (desktop too, where the nav
     itself doesn't show). Theme settings › Size prompt turns it off or changes the delay. Not when a
-    size is already chosen, on a size's own collection, or where there are no sizes to choose; closed
-    without choosing, it stays away for the rest of the visit.
+    size is already chosen, on a size's own collection, or where there are no sizes to choose. It asks
+    once a visit: a size chosen carries over to the next collections
+    (snippets/collection-in-stock-default.liquid).
   Only where shoppers browse boots: not on the home page, product pages (where the floating buy bar
   sits at the bottom), or reading pages (guides, FAQ, policies, blog posts, contact, account).
   Animations: Motion.
@@ -336,11 +337,11 @@
         const usualTitle = title.textContent;
         let promptTimer = null;
 
-        // Closed without choosing: not asked again this visit
+        // Asked once a visit, whether or not a size is chosen
         const PROMPT_KEY = 'oce-size-prompt';
-        const rememberPrompt = (asked) => {
+        const rememberPrompt = () => {
           try {
-            asked ? sessionStorage.setItem(PROMPT_KEY, '1') : sessionStorage.removeItem(PROMPT_KEY);
+            sessionStorage.setItem(PROMPT_KEY, '1');
           } catch (e) {}
         };
         const alreadyAsked = () => {
@@ -360,7 +361,7 @@
         };
 
         const startPrompt = () => {
-          rememberPrompt(true);
+          rememberPrompt();
           // Only the sizes this collection has
           const values = sheet.dataset.sizePrompt.split('|').filter(Boolean);
           sheet.querySelectorAll('.size-drill__size[data-size-values]').forEach((link) => {
@@ -494,8 +495,9 @@
           const values = link.dataset.sizeValues.split('|').filter(Boolean);
           if (!values.length) return;
           event.preventDefault();
-          rememberPrompt(false);
+          window.OceSize?.remember(link.dataset.sizePick.slice(0, 2), values);
           const url = window.OceFilterUrl?.expand(window.location.href) ?? new URL(window.location.href);
+          const hadSize = url.searchParams.has('filter.v.option.size');
           url.searchParams.delete('filter.v.option.size');
           url.searchParams.delete('page');
           values.forEach((value) => url.searchParams.append('filter.v.option.size', value));
@@ -505,7 +507,9 @@
           {%- else %}
           url.searchParams.delete('pick');
           {%- endif %}
-          window.location.assign(url.toString());
+          // The first choice takes the unfiltered page's place, so Back leads to the page before it
+          if (hadSize) window.location.assign(url.toString());
+          else window.location.replace(url.toString());
         });
         {%- endif %}
       }

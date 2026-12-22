@@ -15,8 +15,34 @@
      that choice is remembered for the collection for the rest of their visit.
      Needs the Availability filter enabled in the Search & Discovery app.
 
+  3. The size carries over. A size chosen on one collection (the size drawer, the filters or a size
+     link) is applied to every collection opened after it, for the rest of the visit, in the same
+     reload as 2. It is matched by its number in the shopper's system, so US 8.5 finds both brands'
+     "US 8.5"s. A collection without that size shows everything instead. Taking the size off
+     forgets it. Size collections keep their own size. window.OceSize.remember is used by the size
+     drawer (snippets/mobile-dock.liquid).
+
   Skipped in the theme editor.
 {%- enddoc -%}
+
+{%- liquid
+  # Same collections as the size prompt (snippets/mobile-dock.liquid)
+  assign size_carries = false
+  assign size_values = '' | split: ''
+  if template.name == 'collection' and collection
+    assign own_size_prefixes = 'us-,uk-,eu-,us7,us8,uk6' | split: ','
+    assign own_suffixes = 'size,wishlist,bootmatch' | split: ','
+    assign handle_prefix = collection.handle | slice: 0, 3
+    unless own_size_prefixes contains handle_prefix or own_suffixes contains template.suffix
+      assign size_carries = true
+      for filter in collection.filters
+        if filter.param_name == 'filter.v.option.size'
+          assign size_values = filter.values | map: 'value'
+        endif
+      endfor
+    endunless
+  endif
+-%}
 
 {%- if template.name == 'collection' or template.name == 'search' -%}
   <script>
@@ -70,6 +96,45 @@
 
       window.OceFilterUrl = { expand: expand, compact: compact };
 
+      /* The size chosen this visit: { system: 'us', sizes: ['8.5'], values: [the full names in use] } */
+      var SIZE_KEY = 'oce-size';
+      var visit = {
+        get: function (key) { try { return JSON.parse(sessionStorage.getItem(key)); } catch (e) { return null; } },
+        set: function (key, value) {
+          try { value === null ? sessionStorage.removeItem(key) : sessionStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+        },
+      };
+
+      /* "US 9 - UK 8 - EU 42 2/3" in 'eu' -> "43" (a third is the nearest whole size, as in the filters) */
+      function sizeIn(system, value) {
+        var m = new RegExp('\\b' + system + '\\s*([0-9]+(?:\\.[0-9]+)?)(?:\\s+([12])/3)?', 'i').exec(value);
+        if (!m) return null;
+        return String(m[2] ? Math.round(parseFloat(m[1]) + m[2] / 3) : parseFloat(m[1]));
+      }
+
+      function remember(system, values) {
+        if (!system) {
+          try { system = localStorage.getItem('csh-size-system'); } catch (e) {}
+        }
+        system = /^(us|uk|eu)$/i.test(system || '') ? system.toLowerCase() : 'us';
+        var sizes = values
+          .map(function (v) { return sizeIn(system, v); })
+          .filter(function (n, i, all) { return n && all.indexOf(n) === i; });
+        if (!sizes.length) return;
+        visit.set(SIZE_KEY, { system: system, sizes: sizes, values: values });
+        visit.set('oce-size-prompt', 1); // chosen: the size drawer needn't ask
+      }
+
+      /* The address already has a size: that's the one from here on (unless it's the one we know) */
+      function rememberFrom(url) {
+        var values = url.searchParams.getAll(SIZE);
+        var known = visit.get(SIZE_KEY);
+        var same = known && known.values.slice().sort().join('|') === values.slice().sort().join('|');
+        if (values.length && !same) remember((url.searchParams.get('pick') || '').slice(0, 2), values);
+      }
+
+      window.OceSize = { remember: remember };
+
       {% if request.design_mode == false %}
         var current = new URL(location.href);
         var target = expand(current);
@@ -88,6 +153,48 @@
             target.searchParams.set(AVAILABILITY, '1');
             mustReload = true;
           }
+
+          {% if size_carries %}
+            var skipKey = 'oce-size-skip:' + location.pathname;
+            var carried = visit.get('oce-size-carried') === location.pathname;
+            visit.set('oce-size-carried', null);
+
+            if (carried && target.searchParams.has(SIZE) && {{ collection.products_count | json }} === 0) {
+              // Every boot in that size is sold out here: show the whole collection, keep the size for the next one
+              visit.set(skipKey, 1);
+              target.searchParams.delete(SIZE);
+              mustReload = true;
+            } else if (target.searchParams.has(SIZE)) {
+              rememberFrom(target);
+            } else if (!visit.get(skipKey)) {
+              var chosen = visit.get(SIZE_KEY);
+              var matches = chosen
+                ? {{ size_values | json }}.filter(function (v) { return chosen.sizes.indexOf(sizeIn(chosen.system, v)) > -1; })
+                : [];
+              if (matches.length) {
+                matches.forEach(function (v) { target.searchParams.append(SIZE, v); });
+                target.searchParams.delete('page');
+                chosen.values = matches;
+                visit.set(SIZE_KEY, chosen);
+                visit.set('oce-size-carried', location.pathname);
+                mustReload = true;
+              }
+            }
+
+            // Size changed in the filters: carry the new one. Taken off: forget it
+            var hadSize = target.searchParams.has(SIZE);
+            document.addEventListener('filter:update', function () {
+              var now = expand(location.href);
+              var hasSize = now.searchParams.has(SIZE);
+              if (hasSize) {
+                visit.set(skipKey, null);
+                rememberFrom(now);
+              } else if (hadSize) {
+                visit.set(SIZE_KEY, null);
+              }
+              hadSize = hasSize;
+            });
+          {% endif %}
 
           // Filters changed by the shopper: remember whether they chose to see sold-out products.
           document.addEventListener('filter:update', function () {
