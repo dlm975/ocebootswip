@@ -110,7 +110,8 @@ class Snip:
 class YtdlpCaptions:
     """Captions through yt-dlp, signed in with the browser's YouTube login (limited far less)."""
     BLOCK_HINTS = ("sign in to confirm", "429", "too many requests", "rate-limit", "rate limit")
-    GONE_HINTS = ("private video", "video unavailable", "has been removed", "not available", "members-only")
+    GONE_HINTS = ("private video", "video unavailable", "has been removed", "this video is not available",
+                  "members-only", "join this channel")
 
     def __init__(self, browser):
         try:
@@ -121,6 +122,8 @@ class YtdlpCaptions:
         self.ydl = yt_dlp.YoutubeDL({
             "skip_download": True, "quiet": True, "no_warnings": True,
             "cookiesfrombrowser": (browser,),
+            # only the captions are wanted: don't fail when no video format can be picked
+            "ignore_no_formats_error": True,
         })
 
     def fetch(self, vid):
@@ -215,7 +218,9 @@ def main():
     status_path = out / "status.csv"
     status = load_status(status_path)
     done_ids = {f.stem for f in tdir.glob("*.json")}
-    dead_ids = {k for k, v in status.items() if v.get("status") == "unavailable"}
+    # "unavailable" from a format error was a bug in an earlier version, not a missing video: retry those
+    dead_ids = {k for k, v in status.items() if v.get("status") == "unavailable"
+                and "format is not available" not in v.get("detail", "")}
     videos = load_rows(a.only, a.per_gen, done_ids, dead_ids)
     todo = [v for v in videos if v["video_id"] not in done_ids]
     print(f"{len(videos)} videos selected, {len(videos) - len(todo)} already done, {len(todo)} to fetch")
