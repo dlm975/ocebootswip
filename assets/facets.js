@@ -35,6 +35,15 @@ const compactFilterURL = (url) =>
   (/** @type {any} */ (window).OceFilterUrl?.compact(url) ?? new URL(String(url), window.location.href)).toString();
 
 /**
+ * Collections always hide sold-out products (snippets/collection-in-stock-default.liquid). There is no
+ * Availability control in the filters, so it is put back whenever the filters rewrite the address.
+ * @param {URLSearchParams} parameters
+ */
+const keepInStock = (parameters) => {
+  if (/** @type {any} */ (window).OceInStockOnly) parameters.set('filter.v.availability', '1');
+};
+
+/**
  * The collection's (or search's) own sort order, as rendered on the sort dropdown.
  * @param {Element} element - Any element inside the results section
  * @returns {string | undefined}
@@ -67,6 +76,8 @@ class FacetsFormComponent extends Component {
 
     const searchQuery = this.#getSearchQuery();
     if (searchQuery) newParameters.set(SEARCH_QUERY, searchQuery);
+
+    keepInStock(newParameters);
 
     return newParameters;
   }
@@ -128,7 +139,9 @@ class FacetsFormComponent extends Component {
    * @param {string} url - The URL to update filters with
    */
   updateFiltersByURL(url) {
-    history.pushState('', '', compactFilterURL(url));
+    const target = expandFilterURL(url);
+    keepInStock(target.searchParams);
+    history.pushState('', '', compactFilterURL(target));
     this.dispatchEvent(new FilterUpdateEvent(this.createURLParameters()));
     this.#updateSection();
   }

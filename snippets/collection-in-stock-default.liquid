@@ -11,8 +11,7 @@
 
   2. In-stock default (collections only). Shopify can only hide sold-out products through the
      Availability filter, so a collection opened without that filter is reloaded once with it applied.
-     Shoppers who turn the filter off themselves (or clear all filters) see sold-out products again;
-     that choice is remembered for the collection for the rest of their visit.
+     window.OceInStockOnly tells assets/facets.js to keep it on when filters change or are cleared.
      Needs the Availability filter enabled in the Search & Discovery app.
 
   3. The size carries over. A size chosen on one collection (the size drawer, the filters or a size
@@ -141,15 +140,9 @@
         var mustReload = current.searchParams.has(SHORT);
 
         {% if template.name == 'collection' %}
-          var key = 'show-sold-out:' + location.pathname;
-          var storage = {
-            get: function () { try { return sessionStorage.getItem(key); } catch (e) { return null; } },
-            set: function (on) {
-              try { on ? sessionStorage.setItem(key, '1') : sessionStorage.removeItem(key); } catch (e) {}
-            },
-          };
+          window.OceInStockOnly = true;
 
-          if (!target.searchParams.has(AVAILABILITY) && !storage.get()) {
+          if (!target.searchParams.has(AVAILABILITY)) {
             target.searchParams.set(AVAILABILITY, '1');
             mustReload = true;
           }
@@ -195,11 +188,6 @@
               hadSize = hasSize;
             });
           {% endif %}
-
-          // Filters changed by the shopper: remember whether they chose to see sold-out products.
-          document.addEventListener('filter:update', function () {
-            storage.set(!new URL(location.href).searchParams.has(AVAILABILITY));
-          });
         {% endif %}
 
         if (mustReload) {

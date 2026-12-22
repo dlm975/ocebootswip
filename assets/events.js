@@ -280,6 +280,9 @@ export class FilterUpdateEvent extends Event {
   }
 
   shouldShowClearAll() {
-    return [...this.detail.queryParams.entries()].filter(([key]) => key.startsWith('filter.')).length > 0;
+    // Hiding sold-out products isn't the shopper's choice, so there is nothing to clear
+    return [...this.detail.queryParams.keys()].some(
+      (key) => key.startsWith('filter.') && key !== 'filter.v.availability'
+    );
   }
 }
