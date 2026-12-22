@@ -3622,6 +3622,31 @@
     ]
   },
   {
+    "name": "Size prompt",
+    "settings": [
+      {
+        "type": "paragraph",
+        "content": "Shortly after a collection page loads, the size drawer opens and asks shoppers for their size, with the page behind dimmed and greyed. If they close it without choosing, it stays away for the rest of their visit."
+      },
+      {
+        "type": "checkbox",
+        "id": "size_prompt_enabled",
+        "label": "Enable",
+        "default": true
+      },
+      {
+        "type": "range",
+        "id": "size_prompt_delay",
+        "label": "Delay after page load",
+        "min": 0,
+        "max": 15,
+        "step": 1,
+        "unit": "s",
+        "default": 2
+      }
+    ]
+  },
+  {
     "name": "Flying banner",
     "settings": [
       {

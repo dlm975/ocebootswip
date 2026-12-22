@@ -6,6 +6,11 @@
     and the bar moves to the top to make room for them.
   - Size slides up a sheet with the size picker (snippets/size-drill-menu.liquid, as in the menu
     drawer): US / UK / EU, each opening its sizes, each size linking to its boots.
+  - Size prompt: a moment after a collection finishes loading, the same sheet comes up by itself
+    asking for the shopper's size, the page behind dimmed and greyed (desktop too, where the nav
+    itself doesn't show). Theme settings › Size prompt turns it off or changes the delay. Not when a
+    size is already chosen, on a size's own collection, or where there are no sizes to choose; closed
+    without choosing, it stays away for the rest of the visit.
   Only where shoppers browse boots: not on the home page, product pages (where the floating buy bar
   sits at the bottom), or reading pages (guides, FAQ, policies, blog posts, contact, account).
   Animations: Motion.
@@ -30,6 +35,40 @@
   endcase
   if template.directory == 'customers'
     assign dock_hidden = true
+  endif
+-%}
+{%- liquid
+  # Collections where a size filters the page being looked at (not a size's own collection)
+  assign dock_filters = false
+  assign size_prompt = false
+  if template.name == 'search'
+    assign dock_filters = true
+  elsif template.name == 'collection' and collection
+    assign dock_prefix = collection.handle | slice: 0, 3
+    unless dock_prefix == 'us-' or dock_prefix == 'uk-' or dock_prefix == 'eu-'
+      assign dock_filters = true
+    endunless
+
+    # The size prompt: only where there are sizes to choose and none is chosen yet
+    assign prompt_suffixes = 'size,wishlist,bootmatch' | split: ','
+    assign size_page_prefixes = 'us7,us8,uk6' | split: ','
+    assign prompt_sizes = ''
+    if settings.size_prompt_enabled and dock_filters and request.design_mode == false
+      unless prompt_suffixes contains template.suffix or size_page_prefixes contains dock_prefix
+        for filter in collection.filters
+          if filter.param_name == 'filter.v.option.size' and filter.active_values.size == 0
+            for value in filter.values
+              if value.count > 0
+                assign prompt_sizes = prompt_sizes | append: value.value | append: '|'
+              endif
+            endfor
+          endif
+        endfor
+      endunless
+    endif
+    if prompt_sizes != ''
+      assign size_prompt = true
+    endif
   endif
 -%}
 {%- unless dock_hidden -%}
@@ -177,6 +216,10 @@
       id="mdock-sizes"
       aria-labelledby="mdock-sizes-title"
       data-mdock-sheet
+      {% if size_prompt %}
+        data-size-prompt="{{ prompt_sizes | escape }}"
+        data-size-prompt-delay="{{ settings.size_prompt_delay }}"
+      {% endif %}
     >
       <div
         class="mdock-sheet__scrim"
@@ -194,6 +237,7 @@
           <h2
             class="mdock-sheet__title"
             id="mdock-sizes-title"
+            tabindex="-1"
           >
             Shop by size
           </h2>
@@ -206,6 +250,14 @@
             {%- render 'gicon', name: 'close', size: 22 -%}
           </button>
         </div>
+        {%- if size_prompt -%}
+          <p
+            class="mdock-sheet__sub"
+            id="mdock-sizes-sub"
+          >
+            Choose it to see only the boots that fit you.
+          </p>
+        {%- endif -%}
         <div class="mdock-sheet__body">
           {% render 'size-drill-menu', parent_link: size_link, variant: 'drawer', id: 'mdock-size' %}
         </div>
@@ -227,6 +279,15 @@
       if (locks++ > 0) return;
       lockedAt = window.scrollY;
       const body = document.body.style;
+      // Desktop: hiding the overflow is enough; the scrollbar's width is kept so nothing shifts
+      if (window.matchMedia('(min-width: 750px)').matches) {
+        const root = document.documentElement;
+        root.classList.remove(className);
+        const gap = window.innerWidth - root.clientWidth;
+        root.classList.add(className);
+        if (gap > 0) body.paddingRight = gap + 'px';
+        return;
+      }
       body.position = 'fixed';
       body.top = -lockedAt + 'px';
       body.left = '0';
@@ -237,7 +298,9 @@
       if (--locks > 0) return;
       locks = 0;
       const body = document.body.style;
-      ['position', 'top', 'left', 'right'].forEach((p) => body.removeProperty(p));
+      const pinned = body.position === 'fixed';
+      ['position', 'top', 'left', 'right', 'padding-right'].forEach((p) => body.removeProperty(p));
+      if (!pinned) return;
       window.scrollTo({ top: lockedAt, behavior: 'instant' });
     };
 
@@ -265,7 +328,100 @@
           });
           sheet.close();
           unlockPage('mdock-open');
+          endPrompt();
         };
+
+        /* ---------- The size prompt: the sheet comes up by itself, asking ---------- */
+        const title = sheet.querySelector('#mdock-sizes-title');
+        const usualTitle = title.textContent;
+        let promptTimer = null;
+
+        // Closed without choosing: not asked again this visit
+        const PROMPT_KEY = 'oce-size-prompt';
+        const rememberPrompt = (asked) => {
+          try {
+            asked ? sessionStorage.setItem(PROMPT_KEY, '1') : sessionStorage.removeItem(PROMPT_KEY);
+          } catch (e) {}
+        };
+        const alreadyAsked = () => {
+          try {
+            return sessionStorage.getItem(PROMPT_KEY) === '1';
+          } catch (e) {
+            return false;
+          }
+        };
+
+        // Back to the plain "Shop by size" sheet, and no prompt to come
+        const endPrompt = () => {
+          clearInterval(promptTimer);
+          sheet.classList.remove('mdock-sheet--prompt');
+          sheet.removeAttribute('aria-describedby');
+          title.textContent = usualTitle;
+        };
+
+        const startPrompt = () => {
+          rememberPrompt(true);
+          // Only the sizes this collection has
+          const values = sheet.dataset.sizePrompt.split('|').filter(Boolean);
+          sheet.querySelectorAll('.size-drill__size[data-size-values]').forEach((link) => {
+            const has = link.dataset.sizeValues.split('|').some((value) => values.includes(value));
+            link.parentElement.toggleAttribute('data-none-here', !has);
+          });
+          sheet.classList.add('mdock-sheet--prompt');
+          sheet.setAttribute('aria-describedby', 'mdock-sizes-sub');
+          title.textContent = "What's your size?";
+          // Sizes already open, in the system they last used, so choosing is one tap
+          if (!sheet.querySelector('[data-size-system][aria-expanded="true"]')) {
+            let system = 'us';
+            try {
+              system = localStorage.getItem('csh-size-system') || system;
+            } catch (e) {}
+            const button =
+              sheet.querySelector('[aria-controls="mdock-size-' + CSS.escape(system) + '"]') ||
+              sheet.querySelector('[data-size-system]');
+            button?.click();
+          }
+          open();
+          title.focus({ preventScroll: true });
+        };
+
+        // Something else has the shopper's attention: wait for it to finish
+        const busy = () =>
+          document.visibilityState !== 'visible' ||
+          Boolean(
+            document.querySelector(
+              'dialog[open], header-drawer details[open], [data-msearch]:not([hidden]), [data-bm-nudge]:not([hidden])'
+            )
+          ) ||
+          document.documentElement.classList.contains('cs-locked') ||
+          Boolean(document.activeElement?.matches('input, select, textarea'));
+
+        const tryPrompt = () => {
+          const params = new URLSearchParams(window.location.search);
+          // Chosen a size, or gone to the filters, in the meantime
+          if (
+            params.has('size') ||
+            params.has('filter.v.option.size') ||
+            document.querySelector('#filters-drawer dialog[open]')
+          ) {
+            endPrompt();
+            return;
+          }
+          if (busy()) return;
+          clearInterval(promptTimer);
+          startPrompt();
+        };
+
+        if (sheet.dataset.sizePrompt && !alreadyAsked()) {
+          const wait = () => {
+            promptTimer = setTimeout(() => {
+              promptTimer = setInterval(tryPrompt, 500);
+              tryPrompt();
+            }, (parseFloat(sheet.dataset.sizePromptDelay) || 0) * 1000);
+          };
+          if (document.readyState === 'complete') wait();
+          else window.addEventListener('load', wait, { once: true });
+        }
 
         // Opening (or reopening while it slides away): from wherever the sheet is now
         const open = () => {
@@ -305,12 +461,22 @@
           ]).then(done, () => {});
         };
 
-        dock.querySelector('[data-mdock-size]')?.addEventListener('click', open);
+        dock.querySelector('[data-mdock-size]')?.addEventListener('click', () => {
+          endPrompt();
+          open();
+        });
         sheet.querySelector('[data-mdock-close]').addEventListener('click', close);
         scrim.addEventListener('click', close);
         sheet.addEventListener('cancel', (event) => {
           event.preventDefault();
           close();
+        });
+        // The browser can close it outright (Escape before the page has been touched): tidy up after it
+        sheet.addEventListener('close', () => {
+          if (state !== 'closed' && !sheet.open) {
+            token++;
+            finish();
+          }
         });
         // Choosing a size goes to its boots: close the sheet behind it
         sheet.addEventListener('click', (event) => {
@@ -320,17 +486,6 @@
         // On a collection or search page, a size filters the page being looked at (keeping its
         // other filters and sort) rather than leaving for All Football Boots. A size collection's
         // own page goes to the other size as before.
-        {%- liquid
-          assign dock_filters = false
-          if template.name == 'search'
-            assign dock_filters = true
-          elsif template.name == 'collection' and collection
-            assign dock_prefix = collection.handle | slice: 0, 3
-            unless dock_prefix == 'us-' or dock_prefix == 'uk-' or dock_prefix == 'eu-'
-              assign dock_filters = true
-            endunless
-          endif
-        -%}
         {%- if dock_filters %}
         sheet.classList.add('mdock-sheet--filters');
         sheet.addEventListener('click', (event) => {
@@ -339,6 +494,7 @@
           const values = link.dataset.sizeValues.split('|').filter(Boolean);
           if (!values.length) return;
           event.preventDefault();
+          rememberPrompt(false);
           const url = window.OceFilterUrl?.expand(window.location.href) ?? new URL(window.location.href);
           url.searchParams.delete('filter.v.option.size');
           url.searchParams.delete('page');
@@ -608,6 +764,133 @@
     display: none;
   }
 
+  /* The size sheet */
+  .mdock-sheet[open] {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: flex-end;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    overflow: hidden;
+  }
+
+  .mdock-sheet__scrim {
+    position: absolute;
+    inset: 0;
+    touch-action: none;
+    background: rgb(0 0 0 / 0.45);
+  }
+
+  .mdock-sheet__panel {
+    position: relative;
+    width: 100%;
+    max-height: 88vh;
+    max-height: 88dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 18px 0 calc(20px + env(safe-area-inset-bottom, 0px));
+    border-radius: 20px 20px 0 0;
+    background: #ffffff;
+    color: #121212;
+    box-shadow: 0 -10px 40px rgb(0 0 0 / 0.2);
+  }
+
+  .mdock-sheet__grabber {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 40px;
+    height: 4px;
+    margin-left: -20px;
+    border-radius: 2px;
+    background: rgb(18 18 18 / 0.2);
+  }
+
+  .mdock-sheet__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 16px 4px 20px;
+  }
+
+  .mdock-sheet__title {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 750;
+    letter-spacing: -0.02em;
+  }
+
+  .mdock-sheet__close {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgb(18 18 18 / 0.06);
+    color: #121212;
+    cursor: pointer;
+  }
+
+  .mdock-sheet__body {
+    padding-inline: 20px;
+  }
+
+  .mdock-sheet__title:focus {
+    outline: none;
+  }
+
+  html.mdock-open {
+    overflow: hidden;
+  }
+
+  /* The size prompt: the page behind goes grey as well as dim */
+  .mdock-sheet--prompt .mdock-sheet__scrim {
+    -webkit-backdrop-filter: grayscale(1);
+    backdrop-filter: grayscale(1);
+  }
+
+  .mdock-sheet__sub {
+    display: none;
+    margin: 0;
+    padding: 0 20px 6px;
+    font-size: 0.9375rem;
+    line-height: 1.4;
+    color: rgb(18 18 18 / 0.65);
+  }
+
+  .mdock-sheet--prompt .mdock-sheet__sub {
+    display: block;
+  }
+
+  .mdock-sheet--prompt [data-none-here] {
+    display: none;
+  }
+
+  /* Desktop: the same sheet, a panel at the bottom middle */
+  @media screen and (min-width: 750px) {
+    .mdock-sheet[open] {
+      justify-content: center;
+    }
+
+    .mdock-sheet__panel {
+      width: min(520px, 100%);
+      padding: 22px 12px 28px;
+    }
+
+    .mdock-sheet__grabber {
+      display: none;
+    }
+  }
+
   @media screen and (max-width: 749px) {
     /* The floating nav: a white pill at the bottom middle */
     .mdock {
@@ -705,87 +988,6 @@
       background: rgb(18 18 18 / 0.12);
     }
 
-    /* The size sheet */
-    .mdock-sheet[open] {
-      position: fixed;
-      inset: 0;
-      display: flex;
-      align-items: flex-end;
-      width: 100%;
-      height: 100%;
-      max-width: none;
-      max-height: none;
-      margin: 0;
-      padding: 0;
-      border: 0;
-      background: transparent;
-      overflow: hidden;
-    }
-
-    .mdock-sheet__scrim {
-      position: absolute;
-      inset: 0;
-      touch-action: none;
-      background: rgb(0 0 0 / 0.45);
-    }
-
-    .mdock-sheet__panel {
-      position: relative;
-      width: 100%;
-      max-height: 88vh;
-      max-height: 88dvh;
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      padding: 18px 0 calc(20px + env(safe-area-inset-bottom, 0px));
-      border-radius: 20px 20px 0 0;
-      background: #ffffff;
-      color: #121212;
-      box-shadow: 0 -10px 40px rgb(0 0 0 / 0.2);
-    }
-
-    .mdock-sheet__grabber {
-      position: absolute;
-      top: 8px;
-      left: 50%;
-      width: 40px;
-      height: 4px;
-      margin-left: -20px;
-      border-radius: 2px;
-      background: rgb(18 18 18 / 0.2);
-    }
-
-    .mdock-sheet__head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 6px 16px 4px 20px;
-    }
-
-    .mdock-sheet__title {
-      margin: 0;
-      font-size: 1.5rem;
-      font-weight: 750;
-      letter-spacing: -0.02em;
-    }
-
-    .mdock-sheet__close {
-      display: grid;
-      place-items: center;
-      width: 40px;
-      height: 40px;
-      padding: 0;
-      border: 0;
-      border-radius: 50%;
-      background: rgb(18 18 18 / 0.06);
-      color: #121212;
-      cursor: pointer;
-    }
-
-    .mdock-sheet__body {
-      padding-inline: 20px;
-    }
-
-    html.mdock-open,
     html.msearch-open {
       overflow: hidden;
     }
