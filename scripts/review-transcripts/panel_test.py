@@ -46,25 +46,57 @@ def find_all(node, key):
             yield from find_all(v, key)
 
 
+def page_config(html):
+    """Merge every ytcfg.set({...}) block on the page: the settings the page itself sends with."""
+    cfg = {}
+    dec = json.JSONDecoder()
+    for m in re.finditer(r"ytcfg\.set\(\s*\{", html):
+        try:
+            obj, _ = dec.raw_decode(html, m.end() - 1)
+        except ValueError:
+            continue
+        if isinstance(obj, dict):
+            cfg.update(obj)
+    return cfg
+
+
 def panel_transcript(s, sapisid, vid):
     """Returns [(seconds, text)], or raises RuntimeError with what went wrong."""
     r = s.get(f"https://www.youtube.com/watch?v={vid}&hl=en", headers={"Accept-Language": "en"})
     if r.status_code != 200:
         raise RuntimeError(f"video page: HTTP {r.status_code}")
     html = r.text
-    key = re.search(r'"INNERTUBE_API_KEY":"([^"]+)"', html)
-    ver = re.search(r'"INNERTUBE_CLIENT_VERSION":"([^"]+)"', html)
+    cfg = page_config(html)
+    key = cfg.get("INNERTUBE_API_KEY")
+    context = cfg.get("INNERTUBE_CONTEXT")
     params = re.search(r'"getTranscriptEndpoint":\{"params":"([^"]+)"', html)
-    if not (key and ver):
-        raise RuntimeError("video page didn't look normal (no API key): YouTube may want a consent or bot check")
+    if not (key and context):
+        raise RuntimeError("video page didn't look normal (no settings block): YouTube may want a consent or bot check")
     if not params:
         raise RuntimeError("no transcript panel on this video")
-    body = {"context": {"client": {"clientName": "WEB", "clientVersion": ver.group(1), "hl": "en"}},
-            "params": params.group(1)}
-    r = s.post(f"https://www.youtube.com/youtubei/v1/get_transcript?key={key.group(1)}&prettyPrint=false",
-               json=body, headers=auth_headers(sapisid))
+    client = context.get("client", {})
+    headers = auth_headers(sapisid)
+    headers.update({
+        "X-Youtube-Client-Name": str(cfg.get("INNERTUBE_CONTEXT_CLIENT_NAME", 1)),
+        "X-Youtube-Client-Version": client.get("clientVersion", cfg.get("INNERTUBE_CLIENT_VERSION", "")),
+        "Referer": f"https://www.youtube.com/watch?v={vid}",
+    })
+    visitor = client.get("visitorData") or cfg.get("VISITOR_DATA")
+    if visitor:
+        headers["X-Goog-Visitor-Id"] = visitor
+    if cfg.get("DELEGATED_SESSION_ID"):
+        headers["X-Goog-PageId"] = cfg["DELEGATED_SESSION_ID"]
+    context.setdefault("client", {})["originalUrl"] = f"https://www.youtube.com/watch?v={vid}"
+    body = {"context": context, "params": params.group(1)}
+    r = s.post(f"https://www.youtube.com/youtubei/v1/get_transcript?key={key}&prettyPrint=false",
+               json=body, headers=headers)
     if r.status_code != 200:
-        raise RuntimeError(f"transcript panel: HTTP {r.status_code} {r.text[:200]}")
+        try:
+            err = r.json().get("error", {})
+            detail = f"{err.get('message')} ({', '.join(e.get('reason', '') for e in err.get('errors', []))})"
+        except Exception:
+            detail = r.text[:200]
+        raise RuntimeError(f"transcript panel: HTTP {r.status_code} {detail}")
     out = []
     for seg in find_all(r.json(), "transcriptSegmentRenderer"):
         text = "".join(run.get("text", "") for run in seg.get("snippet", {}).get("runs", [])).strip()
